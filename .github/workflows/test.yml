@@ -1,0 +1,16 @@
+# The repo records each regression together with the test that pins it; that note
+# only stays true while something actually runs them. 20 test files, no runner.
+name: Tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # No install step: package.json declares no dependencies.
+      - run: npm test
