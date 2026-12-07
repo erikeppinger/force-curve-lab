@@ -1,0 +1,24 @@
+# Runs the test suite, so every regression pinned by a test stays pinned.
+name: Tests
+
+on:
+  # Branches are tested through their pull request; main after each merge.
+  push:
+    branches: [main]
+  pull_request:
+
+# The tests only read the repo.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # No install step: package.json declares no dependencies.
+      - run: npm test
