@@ -1,12 +1,20 @@
-# The repo records each regression together with the test that pins it; that note
-# only stays true while something actually runs them. 20 test files, no runner.
+# Runs the test suite, so every regression pinned by a test stays pinned.
 name: Tests
 
-on: [push, pull_request]
+on:
+  # Branches are tested through their pull request; main after each merge.
+  push:
+    branches: [main]
+  pull_request:
+
+# The tests only read the repo.
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
