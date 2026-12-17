@@ -15,7 +15,7 @@
 
 import { G, interp, rangeOf } from "./physics.js";
 import { proSupOf } from "./armmodel.js";
-import { legPress3d, squat3d, bench3d, press3d, hinge3d, split3d, hipThrust3d, row3d, pull3d, jointScaleAt } from "./multijoint3d.js";
+import { legPress3d, squat3d, bench3d, pushUp3d, press3d, hinge3d, split3d, hipThrust3d, row3d, pull3d, pullOne3d, chop3d, jointScaleAt } from "./multijoint3d.js";
 export { jointScaleAt };
 
 const rad = (d) => (d * Math.PI) / 180;
@@ -42,7 +42,13 @@ const weight = (at, kg) => ({ at, f: { x: 0, y: -kg * G } });
 const SENSE = { "hip-extension": -1, "knee-extension": 1, "plantarflexion": -1, "shoulder-flexion": 1, "shoulder-extension": -1, "elbow-flexion": 1,
   // Holds with the body as a beam (planks): the free side is the legs' end, and the working
   // muscles keep the middle from sagging (hip flexors, abdominals; side-bend and hip abductors).
-  "hip-flexion": 1, "trunk-flexion": 1, "side-bend": 1, "hip-abduction": 1, "trunk-rotation": 1, "trunk-extension": -1 };
+  "hip-flexion": 1, "trunk-flexion": 1, "side-bend": 1, "hip-abduction": 1, "trunk-rotation": 1, "trunk-extension": -1,
+  // Nordic curl: the body above the knee leans forward, the knee flexors hold it.
+  "knee-flexion": -1,
+  // Copenhagen plank (front view, lying on the left side, feet towards −x): the top leg's adductors
+  // pull its foot down onto the bench; the bottom leg's inner side faces up, so its adductors turn
+  // the other way.
+  "hip-adduction": 1, "hip-adduction-lower": -1 };
 const senseOf = (action, side) => SENSE[action] * (side === "proximal" ? -1 : 1);
 
 /**
@@ -500,6 +506,92 @@ function plank(ex, v, x, { loadKg, bodyMassKg: kg, body }) {
 }
 
 /**
+ * Copenhagen plank (Copenhagen adduction; driver: how far the hips have sagged below the straight
+ * line, as the top hip's abduction, degrees). Front view, lying on the left side, feet towards −x:
+ * the top leg rests on a bench at the ankle (long lever) or the knee (short lever, `contact`), the
+ * lower forearm on the floor with the upper arm upright under the shoulder. The bottom leg is held
+ * up in line with the trunk, its foot free. Statics: two vertical supports (bench, elbow), the
+ * top hip's adductors hold the body up through the top leg (per leg: that hip), the bottom hip's
+ * adductors hold the bottom leg up, the trunk's side-benders keep the lower back straight.
+ */
+function copenhagen(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
+  const P = { contact: "ankle", benchHeight: 0.45, ...v.params, ...placement };
+  const L = body.lengths, m = body.mass, c = body.com, tp = body.trunkParts;
+  const ankle = P.contact === "ankle";
+  const legLen = ankle ? L.thigh + L.shank : L.thigh; // contact → top hip
+  const B = { x: 0, y: Number(P.benchHeight) + 0.05 }; // the leg's inner side on the bench pad
+  const th = rad(x), hw = L.hipHalfWidth;
+  // Leg slope a (down towards the hip); the trunk turns up from the leg's line by the sag. The
+  // shoulder sits the upper arm's length above the floor, over the elbow.
+  const pose = (a) => {
+    const d1 = { x: Math.cos(a), y: -Math.sin(a) }, d2 = { x: Math.cos(th - a), y: Math.sin(th - a) };
+    const Ht = add(B, d1, legLen), n2 = { x: -d2.y, y: d2.x };
+    const Pc = add(Ht, n2, -hw), S = add(Pc, d2, L.trunk);
+    return { d1, d2, n2, Ht, Pc, S };
+  };
+  const { x: a } = solve((q) => pose(q).S.y - L.upperArm, rad(-40), rad(85));
+  const { d1, d2, n2, Ht, Pc, S } = pose(a);
+  const E = { x: S.x, y: 0 }, Hb = add(Pc, n2, -hw), L5 = add(Pc, d2, tp.l5s1);
+  // Top leg: knee and ankle along the line from the hip back to the bench (long lever: the foot
+  // past the bench; short lever: the lower leg straight on past the knee).
+  const Kt = add(Ht, d1, -L.thigh), At = add(Kt, d1, -L.shank), toeT = add(At, d1, -0.06);
+  // The bottom leg in line with the trunk, unless that would put its foot through the floor: then
+  // it is lifted (adducted) until the foot just clears the ground (Ishøi et al.'s lowered position).
+  const botLen = L.thigh + L.shank, slopeT = Math.atan2(d2.y, d2.x);
+  const slope = Math.min(slopeT, Math.asin(Math.min(1, Math.max(-1, (Hb.y - 0.04) / botLen))));
+  const db = { x: Math.cos(slope), y: Math.sin(slope) }, botAdd = deg(slopeT - slope); // bottom hip adducted from the trunk's line
+  const Kb = add(Hb, db, -L.thigh), Ab = add(Kb, db, -L.shank);
+  const topLeg = [weight(lerp(Kt, Ht, c.thigh), m.thigh * kg), weight(lerp(At, Kt, c.shank), m.shank * kg), weight(add(At, d1, -0.03), m.foot * kg)];
+  const botLeg = [weight(lerp(Kb, Hb, c.thigh), m.thigh * kg), weight(lerp(Ab, Kb, c.shank), m.shank * kg), weight(add(Ab, db, -0.03), m.foot * kg)];
+  const pelvis = weight(add(Pc, d2, 0.04), tp.lowerTrunk * kg);
+  const upperKg = (m.headTrunk - tp.lowerTrunk) * kg;
+  const upper = weight(add(Pc, d2, (m.headTrunk * c.headTrunk * L.trunk - tp.lowerTrunk * 0.04) / (m.headTrunk - tp.lowerTrunk)), upperKg);
+  const armTop = weight(add(lerp(Pc, S, 0.6), n2, 0.1), (m.upperArm + m.forearmHand) * kg); // resting along the body
+  const armLow = weight(lerp(S, E, 0.5), (m.upperArm + m.forearmHand) * kg);
+  const plateAt = add(Ht, n2, 0.1); // a plate on the top hip (O'Connor et al. added weight; where is an assumption)
+  const plate = loadKg > 0 ? [weight(plateAt, loadKg)] : [];
+  const all = [...topLeg, ...botLeg, pelvis, upper, armTop, armLow, ...plate];
+  const W = -all.reduce((t, f) => t + f.f.y, 0);
+  const benchR = all.reduce((t, f) => t - f.f.y * (f.at.x - E.x), 0) / (B.x - E.x);
+  const elbowR = W - benchR;
+  const bench = { at: B, f: { x: 0, y: benchR } };
+  const topHip = jointTorque(Ht, [bench, ...topLeg], "hip-adduction", "distal");
+  const botHip = jointTorque(Hb, botLeg, "hip-adduction-lower", "distal");
+  const lumbar = jointTorque(L5, [bench, ...topLeg, ...botLeg, pelvis, ...plate], "side-bend", "distal");
+  const head = add(S, d2, 0.22);
+  return {
+    joints: {
+      lumbar: { at: L5, angle: 0, ...lumbar, noDraw: true },
+      // The bench's push and the leg's weight nearly cancel, so their resultant's line lies far away:
+      // draw the bench's own lever instead (the moment itself is unchanged).
+      hip: { at: Ht, angle: x, ...topHip, momentArm: Ht.x - B.x, foot: { x: B.x, y: Ht.y } },
+      hipLower: { at: Hb, angle: -botAdd, ...botHip, noDraw: true },
+    },
+    // For tests: the top hip's moment from the trunk's side must agree.
+    check: { weight: W, benchR, elbowR, hipFromTrunk: jointTorque(Ht, [{ at: E, f: { x: 0, y: elbowR } }, ...botLeg, pelvis, upper, armTop, armLow, ...plate], "hip-adduction", "proximal").torque },
+    segs: { trunk: [Pc, S], thigh: [Kt, Ht], shank: [At, Kt], thighLow: [Kb, Hb], shankLow: [Ab, Kb] },
+    draw: [{ a: Ab, b: Hb, w: 0.12, cls: "body back", leg: true }, { a: add(Ab, db, -0.06), b: Ab, w: 0.07, cls: "body back", leg: true },
+      { a: toeT, b: At, w: 0.07, cls: "body", leg: true }, { a: At, b: Kt, w: 0.1, cls: "body", leg: true }, { a: Kt, b: Ht, w: 0.14, cls: "body", leg: true },
+      { a: Hb, b: Ht, w: 0.2, cls: "body", one: true }, { a: Pc, b: S, w: 0.24, cls: "body", trunk: true }, { circle: head, r: 0.11, cls: "body" }],
+    // The 3D trunk view (js/trunk3d.js): this front view already holds both legs (the top one the
+    // right); the feet point forward, square to the legs.
+    legs3d: [{ hip: Ht, knee: Kt, ankle: At, side: 0, left: false }, { hip: Hb, knee: Kb, ankle: Ab, side: 0, left: true }],
+    arms: [{ from: S, to: { x: E.x, y: E.y + 0.03 }, elbow: lerp(S, { x: E.x, y: E.y + 0.03 }, 0.5) },
+      // The top arm lies along the body's upper side, the hand on the hip.
+      { from: add(S, n2, 0.1), to: add(lerp(Pc, S, 0.12), n2, 0.1), elbow: add(lerp(Pc, S, 0.55), n2, 0.11) }],
+    loads: loadKg > 0 ? [{ at: plateAt, kind: "plate" }] : [],
+    props: [{ a: { x: B.x - 0.25, y: B.y - 0.07 }, b: { x: B.x + 0.15, y: B.y - 0.07 }, w: 0.08, cls: "equipment" },
+      { a: { x: B.x - 0.2, y: B.y - 0.1 }, b: { x: B.x - 0.2, y: 0 }, w: 0.04, cls: "equipment" }, { a: { x: B.x + 0.1, y: B.y - 0.1 }, b: { x: B.x + 0.1, y: 0 }, w: 0.04, cls: "equipment" }],
+    balance: null,
+    reactions: { bench: benchR, elbow: elbowR, weight: W },
+    holding: [neckHold(d2, tp.head * kg, true),
+      { id: "shoulder-blades", name: "Shoulder blades (serratus anterior)", kgPerSide: elbowR / G - (m.upperArm + m.forearmHand) * kg,
+        note: "The supporting arm: the serratus anterior holds the ribcage up between the shoulder blades." }],
+    info: [{ text: `${x ? `Hips ${Math.round(x)}° below the straight line. ` : "Body straight. "}The bench carries ${Math.round((100 * benchR) / W)}% of the weight (${Math.round(benchR)} N at the ${ankle ? "ankle" : "knee"}), the forearm the rest.${botAdd > 0.5 ? ` The bottom foot just clears the floor (bottom leg lifted ${Math.round(botAdd)}° from the trunk's line).` : ""}` }],
+  };
+}
+
+/**
  * Pallof press (driver: reach, % from the hands at the chest to the arms straight in front). Top
  * view: x towards the cable's anchor side, y forward. The cable pulls the hands sideways; the
  * trunk must stop it twisting (cable force × the hands' distance in front of the spine) and
@@ -604,16 +696,104 @@ function backExtension(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
   };
 }
 
-const SOLVERS = { backExtension, plank, pallof, standing, split, hipThrust, seatedRow, legPress3d, squat3d, bench3d, press3d, hinge3d, split3d, hipThrust3d, row3d, pull3d };
+/**
+ * Nordic curl (driver: how far the knees have opened from the start, degrees; 0 = kneeling upright
+ * with the thighs square to the lower legs). Knees on a pad, ankles held by a hook or partner; the
+ * body above the knees leans forward as one piece and the knee flexors (hamstrings) lower it. The
+ * lower legs may rise towards the ankles (`slope`, degrees): the thighs then start leaning back by
+ * that much, so the same lean comes with the knees straighter. `hipFlex` (placement, degrees) bends
+ * the trunk further forward than the thighs. Per leg: the knee (moments of everything above it)
+ * and the hip; the lower back (L5/S1) for the whole trunk.
+ */
+function nordic(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
+  const P = { slope: 0, hipFlex: 0, ...v.params, ...placement };
+  const L = body.lengths, m = body.mass, c = body.com, tp = body.trunkParts;
+  const s = rad(P.slope), h = Number(P.hipFlex);
+  const lean = x - P.slope; // thighs from vertical, + = forward
+  const dir = (a) => ({ x: Math.sin(rad(a)), y: Math.cos(rad(a)) });
+  const K = { x: 0, y: 0.1 }; // knee on a pad
+  const shank = { x: -Math.cos(s), y: Math.sin(s) }; // knee → ankle, rising by the slope
+  const A = add(K, shank, L.shank);
+  // The feet: toes pointing down and back, at 45° to the lower leg (tucked under, the heel up
+  // against the hook), 14 cm from the ankle to the toes.
+  const down = { x: -shank.y, y: shank.x }; // square to the lower leg, towards the board
+  const toe = add(add(A, shank, 0.1), down, 0.1);
+  const t = dir(lean), q = dir(lean + h);
+  const H = add(K, t, L.thigh);
+  const L5 = add(H, q, tp.l5s1), M = add(H, q, L.trunk / 2), S = add(H, q, L.trunk), head = add(S, q, 0.2);
+  // Masses (de Leva): thighs (centre 59.1% up from the knee), pelvis below L5/S1, the middle and
+  // upper trunk, the head 13 cm above the shoulders, the arms along the body with the elbows a
+  // little bent (as Šarabon et al. had them): their centre about 0.3 m below the shoulders.
+  const thighs = weight(lerp(K, H, c.thigh), 2 * m.thigh * kg);
+  const pelvis = weight(add(H, q, 0.04), tp.lowerTrunk * kg);
+  const front = { x: q.y, y: -q.x }; // the chest's side
+  const elbow = add(add(S, q, -L.upperArm), front, 0.03), hand = add(add(elbow, q, 0.12), front, 0.28);
+  const above = [weight(add(L5, q, 0.7 * (L.trunk / 2 - tp.l5s1)), tp.middleTrunk * kg), weight(add(M, q, L.trunk / 4), tp.upperTrunk * kg),
+    weight(add(S, q, 0.13), tp.head * kg), weight(lerp(S, elbow, c.upperArm), 2 * m.upperArm * kg), weight(lerp(elbow, hand, c.forearmHand), 2 * m.forearmHand * kg)];
+  const vestAt = add(add(M, q, 0.15), front, 0.1);
+  if (loadKg > 0) above.push(weight(vestAt, loadKg)); // a plate held to the chest
+  const half = (fs) => fs.map((f) => ({ at: f.at, f: { x: f.f.x / 2, y: f.f.y / 2 } }));
+  const knee = jointTorque(K, half([thighs, pelvis, ...above]), "knee-flexion", "proximal");
+  const hip = jointTorque(H, half([pelvis, ...above]), "hip-extension", "proximal");
+  const lumbar = jointTorque(L5, above, "trunk-extension", "proximal");
+  // The hook holds each ankle down with the knee's moment over the lower leg (its own weight aside).
+  const hook = Math.max(0, knee.torque) / L.shank;
+  return {
+    joints: {
+      knee: { at: K, angle: 90 - x, ...knee },
+      hip: { at: H, angle: h, ...hip },
+      lumbar: { at: L5, angle: 0, ...lumbar },
+    },
+    segs: { shank: [K, A], thigh: [K, H], pelvis: [H, L5], trunk: [L5, M], upperBack: [M, S] },
+    draw: [{ a: K, b: A, w: 0.1, cls: "body", leg: true }, { a: A, b: toe, w: 0.06, cls: "body", leg: true }, // foot, toes down and back to the floor
+      { a: K, b: H, w: 0.14, cls: "body", leg: true }, { a: H, b: L5, w: 0.26, cls: "body", trunk: true }, { a: L5, b: M, w: 0.26, cls: "body", trunk: true }, { a: M, b: S, w: 0.26, cls: "body", trunk: true }, { circle: head, r: 0.11, cls: "body" }],
+    // The 3D trunk view (js/trunk3d.js): both legs alike, side by side (side: × the hip half-width).
+    legs3d: [1, -1].map((side) => ({ hip: H, knee: K, ankle: A, toe, side, left: side < 0 })),
+    arms: [{ from: S, to: hand, elbow }],
+    loads: loadKg > 0 ? [{ at: vestAt, kind: "plate" }] : [],
+    // Knee pad, the board under the lower legs (sloped), the ankle hook above the heels.
+    props: [{ a: add(K, { x: 0.08, y: -0.05 }), b: add(K, { x: -0.12, y: -0.05 }), w: 0.06, cls: "pad" },
+      { a: add(add(K, shank, -0.05), down, 0.068), b: add(add(A, shank, 0.1), down, 0.068), w: 0.035, cls: "equipment" },
+      { a: add(add(A, shank, 0.03), down, -0.08), b: add(add(A, shank, -0.05), down, -0.08), w: 0.06, cls: "pad" }],
+    balance: null,
+    holding: [neckHold(q, tp.head * kg)],
+    check: { hookPerLeg: hook, lean },
+    info: [{ text: `Thighs ${Math.round(Math.abs(lean))}° ${lean >= 0 ? "forward of" : "back from"} vertical${h ? `, the trunk bent ${Math.round(h)}° further at the hips` : ""}; knees bent ${Math.round(90 - x)}°. The ankle hook holds each heel down with about ${Math.round(hook)} N.` }],
+  };
+}
+
+const SOLVERS = { backExtension, nordic, copenhagen, plank, pallof, chop: chop3d, standing, split, hipThrust, seatedRow, legPress3d, squat3d, bench3d, pushUp3d, press3d, hinge3d, split3d, hipThrust3d, row3d, pull3d, pullOne3d };
 
 /** Full analysis at one driver value: posture, forces and per-joint torque, capacity and effort. */
+/**
+ * The body with your proportions (data/body.json `proportions`): `height` in cm scales every length
+ * (the default body is `referenceHeightCm`); `thighShin` splits the same leg length into thigh ÷ shin;
+ * `trunk` scales hip → shoulder and gives the difference to the legs (the height stays); `arms` scales
+ * the upper arm and forearm. Masses stay fractions of body mass. Typical values give the body itself.
+ */
+export function proportionedBody(body, p = {}) {
+  const ref = body.proportions?.referenceHeightCm ?? 175, L0 = body.lengths;
+  const { height = ref, thighShin = L0.thigh / L0.shank, trunk = 1, arms = 1 } = p;
+  if (height === ref && Math.abs(thighShin - L0.thigh / L0.shank) < 1e-9 && trunk === 1 && arms === 1) return body;
+  const k = height / ref;
+  const L = Object.fromEntries(Object.entries(L0).map(([n, v]) => [n, v * k]));
+  const leg = L.thigh + L.shank + L.trunk * (1 - trunk);
+  L.trunk *= trunk;
+  L.thigh = (leg * thighShin) / (1 + thighShin);
+  L.shank = leg / (1 + thighShin);
+  L.upperArm *= arms;
+  L.forearm *= arms;
+  return { ...body, lengths: L, typical: body }; // typical: the squat keeps its trunk lean by thigh angle (squatPose)
+}
+
 export function analyzeMulti(exercise, variant, x, opts) {
   const r = SOLVERS[exercise.solver](exercise, variant, x, opts);
   const scale = (opts.strengthPct ?? 100) / 100;
   // Two-sided components (e.g. hip adductors / abductors) use the `negative` group's strength
   // when the torque is negative; `passive` ones (knee valgus) have no muscle capacity.
   const raw = r.joints;
-  r.joints = exercise.joints.map((j) => {
+  // A joint the solver leaves out for this variant (the axe chop's hips, seated) isn't listed.
+  r.joints = exercise.joints.filter((j) => raw[j.id]).map((j) => {
     const s = raw[j.id];
     if (j.passive) return { ...j, ...s, capacity: null, effort: null };
     const neg = s.torque < 0 && j.negative;
@@ -632,7 +812,12 @@ export function analyzeMulti(exercise, variant, x, opts) {
     return { ...h, capacity: cap, effort: (n.nm != null ? Math.max(0, h.torque) : h.kgPerHand) / cap };
   });
   // The arm model's forearm rotation for this variant's grip (js/armmodel.js, drawing only).
-  if (exercise.armModel) r.armRotation = { proSup: proSupOf(exercise, variant) };
+  // `trunkRatio`: the rib cage and shoulder blade scale with the trunk, not with the arms (the
+  // "Arms" proportion lengthens the arm alone).
+  if (exercise.armModel) {
+    const L = opts.body?.lengths, T = opts.body?.typical?.lengths;
+    r.armRotation = { proSup: proSupOf(exercise, variant), trunkRatio: L && T ? (L.shoulderHalfWidth / T.shoulderHalfWidth) / (L.upperArm / T.upperArm) : 1 };
+  }
   return r;
 }
 

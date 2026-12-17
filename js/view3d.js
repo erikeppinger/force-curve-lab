@@ -7,6 +7,7 @@
 import { add3, sub3, unit3, v3 } from "./multijoint3d.js";
 import { legMusclePaths, LEG_MAP, LEG_MUSCLE_NAMES } from "./legmodel.js";
 import { armMusclePaths, ARM_MAP, ARM_MUSCLE_NAMES } from "./armmodel.js";
+import { trunkScene3d } from "./trunk3d.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const S = 150; // px per metre
@@ -44,14 +45,24 @@ export function scene3d(exercise, result, activation) {
   // path, shaded by the exercise muscle it belongs to; the bars of those muscles are left out.
   // Model muscles no exercise muscle claims are drawn faintly, for orientation.
   const claimed = new Set();
-  const drawModel = (paths, map, names, strip) => {
+  // The left limb: by default the right one mirrored in the world's mid-plane. A solver whose left
+  // limb isn't that mirror (the axe chop: the body turned over planted feet) gives its own frames,
+  // `framesLeft`; the model is then run on them in a mirrored world (where the left limb is a right
+  // one: sideways axes flip, "lateral"/"right" also change sign) and mirrored back.
+  const mirrorFrames = (fr) => Object.fromEntries(Object.entries(fr).map(([k, f]) => [k, Object.fromEntries(Object.entries(f).map(([q, p]) => {
+    if (!p || typeof p.x !== "number") return [q, p];
+    const m = mirrorZ(p);
+    return [q, q === "lateral" || q === "right" ? neg(m) : m];
+  }))]));
+  const leftPaths = (fn) => (result.framesLeft ? fn(mirrorFrames(result.framesLeft))?.map((m) => ({ ...m, pts: m.pts.map(mirrorZ) })) : null);
+  const drawModel = (paths, map, names, strip, left = null) => {
     const owner = {};
     for (const m of exercise.muscles) for (const n of map[m.id] ?? []) { owner[n] = m; claimed.add(m.id); }
-    for (const { name, fmax, pts } of paths) {
+    paths.forEach(({ name, fmax, pts }, idx) => {
       const short = name.replace(strip, ""), m = owner[short], w = 0.006 + 0.00022 * Math.sqrt(fmax);
       const own = names[short] ?? short, Own = own[0].toUpperCase() + own.slice(1);
       const title = m ? `${Own} · part of ${m.name}: ${Math.round((act[m.id] ?? 0) * 100)}%` : `${Own} (not estimated here)`;
-      for (const side of result.asymmetric ? [pts] : [pts, pts.map(mirrorZ)]) {
+      for (const side of result.asymmetric ? [pts] : [pts, left ? left[idx].pts : pts.map(mirrorZ)]) {
         for (let i = 1; i < side.length; i++) {
           if (m) {
             line(side[i - 1], side[i], w, "muscle-base", { title, model: true });
@@ -59,12 +70,14 @@ export function scene3d(exercise, result, activation) {
           } else line(side[i - 1], side[i], w * 0.7, "muscle-idle", { title, model: true });
         }
       }
-    }
+    });
   };
   const legPaths = exercise.legModel?.geometry ? legMusclePaths(exercise.legModel.geometry, result.frames) : null;
-  if (legPaths) drawModel(legPaths, exercise.legModel.map ?? LEG_MAP, LEG_MUSCLE_NAMES, /_r$/);
+  if (legPaths) drawModel(legPaths, exercise.legModel.map ?? LEG_MAP, LEG_MUSCLE_NAMES, /_r$/, leftPaths((f) => legMusclePaths(exercise.legModel.geometry, f)));
   const armPaths = exercise.armModel?.geometry && result.armRotation ? armMusclePaths(exercise.armModel.geometry, result.frames, result.armRotation) : null;
-  if (armPaths) drawModel(armPaths, { ...ARM_MAP, ...exercise.armModel.map }, ARM_MUSCLE_NAMES, /^$/); // the exercise's map adds to the default
+  if (armPaths) drawModel(armPaths, { ...ARM_MAP, ...exercise.armModel.map }, ARM_MUSCLE_NAMES, /^$/, leftPaths((f) => armMusclePaths(exercise.armModel.geometry, f, result.armRotation))); // the exercise's map adds to the default
+  // The lumbar spine model (`lumbarModel`: the axe chop), placed and twisted by the solver (`lumbarPlace`).
+  if (exercise.lumbarModel?.data && result.lumbarPlace) prims.push(...trunkScene3d(exercise.lumbarModel.data, exercise, activation, result.lumbarPlace));
   for (const m of exercise.muscles.filter((x) => x.draw3d && result.frames[x.draw3d.seg] && !claimed.has(x.id))) {
     const d = m.draw3d, fr = result.frames[d.seg];
     const dir = unit3(sub3(fr.to, fr.from));
@@ -87,7 +100,13 @@ export function scene3d(exercise, result, activation) {
       continue;
     }
     const trunk = d.seg === "trunk";
-    const sides = trunk ? [[add3(a, fr.lateral, d.spread ?? 0.06), add3(b, fr.lateral, d.spread ?? 0.06), host], [add3(a, fr.lateral, -(d.spread ?? 0.06)), add3(b, fr.lateral, -(d.spread ?? 0.06)), host]]
+    // Trunk muscles: on the back or front, a strip each side of the spine (`spread`); on the side
+    // (`lateral`), one strip there and its twin on the other side. A one-sided lift (`asymmetric`)
+    // shows the working side (the trunk's +lateral) only.
+    const sp = d.spread ?? 0.06, onSide = d.side === "lateral" || d.side === "medial";
+    const sides = trunk
+      ? (onSide ? [[a, b, host], [add3(a, off, -2 * d.offset), add3(b, off, -2 * d.offset), host]]
+        : [[add3(a, fr.lateral, sp), add3(b, fr.lateral, sp), host], [add3(a, fr.lateral, -sp), add3(b, fr.lateral, -sp), host]]).slice(0, result.asymmetric ? 1 : 2)
       : result.asymmetric ? [[a, b, host]] : [[a, b, host], [mirrorZ(a), mirrorZ(b), hostL]];
     for (const [p, q, h] of sides) {
       line(p, q, d.w, "muscle-base", { title: m.name, host: h });
@@ -100,16 +119,22 @@ export function scene3d(exercise, result, activation) {
     line(at, add3(at, dir, 0.28), 0.014, "force", { top: true, arrow: true });
   }
   for (const j of result.joints) {
+    if (j.noDraw) continue; // rows with nothing to draw (the axe chop's lower back, hips, shoulders)
     if (j.foot && !prims.some((p) => p.kind === "dot" && p.c === j.at)) prims.push({ kind: "dot", c: j.at, r: 0.022, cls: "joint", top: true });
     if (j.momentArm > 0.005) line(j.at, j.foot, 0.012, `moment-arm ma-${j.id}`, { top: true, label: `${Math.round(j.momentArm * 100)} cm` });
   }
   return prims;
 }
 
-/** Screen-space bounds of a set of scenes for a camera. */
+/**
+ * Screen-space bounds of a set of scenes for a camera, the same size from every camera angle, so
+ * turning the figure never rescales it: as wide as the scenes reach round their vertical axis (a
+ * turn about it leaves that width) and as tall as their full 3D radius (no tilt can exceed it),
+ * centred on the scenes' middle as this camera sees it.
+ */
 export function bounds3d(scenes, cam, margin = 0.12) {
-  const xs = [], ys = [];
-  const put = (p, r = 0) => { const q = project(p, cam); xs.push(q.x - r, q.x + r); ys.push(q.y - r, q.y + r); };
+  const pts = [];
+  const put = (p, r = 0) => pts.push([p, r]);
   for (const prims of scenes) {
     for (const p of prims) {
       if (p.kind === "line") { put(p.a, p.w / 2); put(p.b, p.w / 2); }
@@ -117,8 +142,16 @@ export function bounds3d(scenes, cam, margin = 0.12) {
       else p.pts.forEach((q) => put(q));
     }
   }
-  const m = margin;
-  return { x0: Math.min(...xs) - m, x1: Math.max(...xs) + m, y0: Math.min(...ys) - m, y1: Math.max(...ys) + m };
+  const mid = (k) => { const v = pts.map(([p]) => p[k]); return (Math.min(...v) + Math.max(...v)) / 2; };
+  const c = { x: mid("x"), y: mid("y"), z: mid("z") };
+  let rxz = 0, r3 = 0;
+  for (const [p, r] of pts) {
+    const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z;
+    rxz = Math.max(rxz, Math.hypot(dx, dz) + r);
+    r3 = Math.max(r3, Math.hypot(dx, dy, dz) + r);
+  }
+  const q = project(c, cam), m = margin;
+  return { x0: q.x - rxz - m, x1: q.x + rxz + m, y0: q.y - r3 - m, y1: q.y + r3 + m };
 }
 
 /**

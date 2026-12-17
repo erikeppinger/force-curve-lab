@@ -2,9 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { analyzeMulti, sampleMulti, jointTorque, ik2, jointScaleAt } from "../js/multijoint.js";
+import { analyzeMulti, sampleMulti, jointTorque, ik2, jointScaleAt, proportionedBody } from "../js/multijoint.js";
 import { G, interp } from "../js/physics.js";
 import { muscleActivation } from "../js/muscles.js";
+import { pushUpProtraction, protractedShoulder, len3 as len } from "../js/multijoint3d.js";
 
 const body = JSON.parse(readFileSync(new URL("../data/body.json", import.meta.url)));
 const load = (id) => JSON.parse(readFileSync(new URL(`../data/exercises/${id}.json`, import.meta.url)));
@@ -932,3 +933,275 @@ test("hip thrust holding loads: with a massless body only the bench's push acts 
     close(h.neck.torque, 0, 1e-12); // no head weight
   }
 });
+
+// ---------- body proportions ----------
+test("proportionedBody: typical values give the body itself; height, thigh ÷ shin, torso and arms change only the lengths", () => {
+  assert.equal(proportionedBody(body, {}), body);
+  assert.equal(proportionedBody(body, { height: body.proportions.referenceHeightCm, thighShin: body.lengths.thigh / body.lengths.shank, trunk: 1, arms: 1 }), body);
+  const L0 = body.lengths;
+  const tall = proportionedBody(body, { height: 1.1 * body.proportions.referenceHeightCm }).lengths;
+  for (const k of Object.keys(L0)) close(tall[k], 1.1 * L0[k], 1e-12);
+  const longThigh = proportionedBody(body, { thighShin: 1.2 }).lengths;
+  close(longThigh.thigh / longThigh.shank, 1.2, 1e-12);
+  close(longThigh.thigh + longThigh.shank, L0.thigh + L0.shank, 1e-12); // same leg length
+  const torso = proportionedBody(body, { trunk: 1.1 }).lengths;
+  close(torso.trunk, 1.1 * L0.trunk, 1e-12);
+  close(torso.trunk + torso.thigh + torso.shank, L0.trunk + L0.thigh + L0.shank, 1e-12); // height stays
+  const arms = proportionedBody(body, { arms: 0.9 }).lengths;
+  close(arms.upperArm, 0.9 * L0.upperArm, 1e-12);
+  close(arms.forearm, 0.9 * L0.forearm, 1e-12);
+  assert.equal(proportionedBody(body, { arms: 0.9 }).mass, body.mass); // masses stay fractions of body mass
+  for (const p of body.proportions.presets) {
+    for (const k of ["thighShin", "trunk", "arms"]) {
+      const [lo, hi] = body.proportions.ranges[k];
+      assert.ok(p[k] >= lo && p[k] <= hi, `${p.id} ${k} inside the slider range`);
+    }
+  }
+});
+
+test("squat with long thighs (Demers et al. 2018, Lee et al. 2025): same trunk lean for the thigh angle, shin further forward, more knee torque; balanced", () => {
+  const ex = load("squat");
+  const v = ex.variants[0];
+  const shin = (r) => { const knee = J(r, "knee").at, ankle = J(r, "ankle").at; return Math.atan2(knee.x - ankle.x, knee.y - ankle.y); };
+  const at = (thighShin) => analyzeMulti(ex, v, 90, { ...opts, body: proportionedBody(body, { thighShin }) });
+  const short = at(0.87), typical = at(1), long = at(1.15);
+  for (const r of [short, typical, long]) {
+    assert.ok(r.balance.ok);
+    close(r.balance.com, r.balance.x, 1e-6);
+  }
+  assert.ok(J(long, "knee").torque > J(typical, "knee").torque && J(typical, "knee").torque > J(short, "knee").torque, "knee torque grows with thigh ÷ shin");
+  assert.ok(shin(long) > shin(short), "the shin leans further with long thighs");
+  close(J(long, "hip").torque, J(short, "hip").torque, 0.1 * J(typical, "hip").torque); // the trunk keeps its lean
+  // Typical proportions: the variant's own rule, unchanged.
+  close(J(typical, "knee").torque, J(analyzeMulti(ex, v, 90, opts), "knee").torque, 1e-9);
+});
+
+test("squat with other proportions: no jumps as thigh ÷ shin changes (the wide stance's thigh angle folds back past ~130° knee)", () => {
+  const ex = load("squat");
+  for (const v of ex.variants) for (const x of [60, 90, 110, 120]) {
+    let prev = null;
+    for (let ts = 0.84; ts <= 1.16; ts += 0.01) {
+      const r = analyzeMulti(ex, v, x, { ...opts, body: proportionedBody(body, { thighShin: ts }) });
+      const now = { knee: J(r, "knee").torque, hip: J(r, "hip").torque };
+      if (prev) for (const k of ["knee", "hip"]) assert.ok(Math.abs(now[k] - prev[k]) < 5, `${v.id} ${x}° thigh ÷ shin ${ts.toFixed(2)}: ${k} ${prev[k].toFixed(1)} → ${now[k].toFixed(1)} Nm`);
+      prev = now;
+    }
+  }
+});
+
+test("deadlift with long or short arms: still balanced off the floor", () => {
+  for (const arms of [0.94, 1.06]) {
+    const r = run("deadlift", "conventional", 0, { ...opts, body: proportionedBody(body, { arms }) });
+    assert.ok(r.balance.ok);
+    close(r.balance.com, r.balance.x, 1e-6);
+  }
+});
+
+// ---------- push-up in 3D ----------
+{
+  const ex = load("push-up");
+  const preset = (vid) => ex.variants.find((v) => v.id === vid);
+  const at = (vid, x, placement, o = opts) => analyzeMulti(ex, preset(vid), x, { ...o, loadKg: 0, placement });
+  const BM = opts.bodyMassKg * G;
+
+  test("push-up: hands and toes carry the whole weight; the hip moment is the same from the legs' side and the trunk's", () => {
+    for (const v of ex.variants) {
+      for (const x of [0, 50, 100]) {
+        const r = at(v.id, x);
+        close(r.check.handsR + r.check.toeR, r.check.weight, 1e-6);
+        close(J(r, "hip").torque, r.check.hipFromTrunk, 1e-6);
+        assert.ok(J(r, "lumbar").torque > 0 && J(r, "hip").torque > 0, `${v.id}@${x}: the abdominals and hip flexors hold the body from sagging`);
+      }
+    }
+  });
+
+  test("push-up: the lower back's moment lies between the toes' push × its lever and that less the legs' whole weight on the same lever", () => {
+    // Straight on the floor at lockout: every force is vertical, so moments are force × horizontal distance.
+    const r = at("regular", 100);
+    const L5 = J(r, "lumbar").at, toe = r.forces[2].at, m = body.mass, kg = opts.bodyMassKg;
+    const u = { x: J(r, "hip").at.x - L5.x, y: J(r, "hip").at.y - L5.y };
+    assert.ok(u.x < 0, "the hips lie towards the toes");
+    const toeMoment = r.check.toeR * (L5.x - toe.x);
+    // The weights below L5/S1 (both legs, the pelvis) all sit between the toes and L5/S1: they reduce it.
+    const legsKg = 2 * (m.foot + m.shank + m.thigh) * kg + body.trunkParts.lowerTrunk * kg;
+    assert.ok(J(r, "lumbar").torque < toeMoment && J(r, "lumbar").torque > toeMoment - legsKg * G * (L5.x - toe.x));
+  });
+
+  test("push-up: the hands' share of the body near Suprak et al.'s static measurements", () => {
+    const share = (vid, x) => at(vid, x).check.handsR / BM;
+    close(share("regular", 100), 0.69, 0.03); close(share("regular", 0), 0.75, 0.03); // 69%, 75%
+    close(share("knees", 100), 0.54, 0.03); close(share("knees", 0), 0.62, 0.03); // 54%, 62%
+    // Hands set further towards the head carry less: they sit further from the body's weight.
+    assert.ok(at("regular", 100, { handFwd: 0.15 }).check.handsR < at("regular", 100).check.handsR);
+  });
+
+  test("push-up: elbow moments in Donkers et al.'s order (together > normal > apart; towards the head > normal > towards the feet)", () => {
+    const peak = (vid, placement) => Math.max(...[0, 10, 20, 30, 40, 50].map((x) => J(at(vid, x, placement), "elbow").torque));
+    const n = peak("regular");
+    assert.ok(peak("narrow") > n && n > peak("wide"));
+    assert.ok(peak("regular", { handFwd: 0.15 }) > n && n > peak("regular", { handFwd: -0.15 }));
+    // The model's elbow runs high: within 1.5–2.5× the measured 23 Nm (70 kg; scaled to 75 kg here),
+    // and the triceps stays below its maximum in the regular push-up (measured: 56% of it).
+    const measured = 23.06 * 75 / 70;
+    assert.ok(n > 1.5 * measured && n < 2.5 * measured, `${n}`);
+    for (const x of [0, 10, 20, 30, 50]) assert.ok(J(at("regular", x), "elbow").effort < 1);
+  });
+
+  test("push-up: the shoulder blades' measured turn (Suprak et al. 2013 less Ludewig et al. 2009's standing 41.1°), by elbow angle", () => {
+    close(pushUpProtraction(105), 44.50 - 41.1, 1e-9); close(pushUpProtraction(35), 59.54 - 41.1, 1e-9);
+    close(pushUpProtraction(70), (51.00 + 52.93) / 2 - 41.1, 1e-9); // halfway between 75° and 65°
+    close(pushUpProtraction(150), pushUpProtraction(105), 1e-9); close(pushUpProtraction(0), pushUpProtraction(35), 1e-9); // ends hold
+  });
+
+  test("push-up: turning the shoulder blade carries the shoulder joint round the collarbone's inner end", () => {
+    // With the model's own shoulder width (17 cm) the joint sits 14.45 cm out and 2.39 cm back from
+    // the sternoclavicular joint; turned until it points straight out, it has come 2.39 cm forward.
+    const L = { shoulderHalfWidth: 0.17 }, front = { x: 1, y: 0, z: 0 };
+    const d = protractedShoulder((Math.atan2(0.0239, 0.1445) * 180) / Math.PI, L, front);
+    close(d.x, 0.0239, 1e-9); close(d.z, Math.hypot(0.1445, 0.0239) - 0.1445, 1e-9); close(d.y, 0, 1e-12);
+    close(len(protractedShoulder(0, L, front)), 0, 1e-12);
+  });
+
+  test("push-up: the upper arm stands from the trunk as Suprak et al. 2013 measured (elbow 105° to 35°); the arms still lock out", () => {
+    const meanElevation = (vid) => {
+      const el = [];
+      for (let x = 0; x <= 100; x += 2) { const r = at(vid, x); const e = J(r, "elbow").angle; if (e <= 105 && e >= 35) el.push(J(r, "shoulder-flex").angle); }
+      return el.reduce((a, b) => a + b, 0) / el.length;
+    };
+    close(meanElevation("regular"), 53.6, 3); // self-chosen
+    close(meanElevation("narrow"), 35.5, 3); // arms brushing the sides
+    for (const v of ex.variants) assert.ok(J(at(v.id, 100), "elbow").angle < 25, `${v.id}: nearly straight at the top`);
+  });
+}
+
+// ---------- Nordic curl ----------
+{
+  const ex = load("nordic-curl");
+  const preset = (vid) => ex.variants.find((v) => v.id === vid);
+  const at = (vid, x, placement = {}, kg = 75) => analyzeMulti(ex, preset(vid), x, { body, bodyMassKg: kg, loadKg: 0, placement });
+
+  test("Nordic curl: upright, only the arms held a little forward load the knee; leaning, the moment grows", () => {
+    const k0 = J(at("standard", 0), "knee").torque;
+    assert.ok(k0 > 0 && k0 < 5, `${k0}`);
+    let prev = k0;
+    for (let x = 10; x <= 90; x += 10) { const k = J(at("standard", x), "knee").torque; assert.ok(k > prev); prev = k; }
+  });
+
+  test("Nordic curl: the knee moment by hand (per leg): half of Σ m·g × horizontal distance from the knee", () => {
+    const r = at("standard", 40), K = J(r, "knee").at, kg = 75, m = body.mass, tp = body.trunkParts, L = body.lengths;
+    // Body straight 40° forward: everything above the knee lies on one line; the arms hang 3 cm in front of it.
+    const s = Math.sin((40 * Math.PI) / 180), c = Math.cos((40 * Math.PI) / 180);
+    const along = [[2 * m.thigh, body.com.thigh * L.thigh], [tp.lowerTrunk, L.thigh + 0.04], [tp.middleTrunk, L.thigh + tp.l5s1 + 0.7 * (L.trunk / 2 - tp.l5s1)],
+      [tp.upperTrunk, L.thigh + 0.75 * L.trunk], [tp.head, L.thigh + L.trunk + 0.13]];
+    // Arms along the body, the elbow 3 cm towards the chest, the hand 12 cm up the trunk and 31 cm out
+    // (the solver's set-up); a point d along the body and f towards the chest lies d·sin + f·cos in front.
+    const top = L.thigh + L.trunk, cu = body.com.upperArm, cf = body.com.forearmHand;
+    along.push([2 * m.upperArm, top - cu * L.upperArm, 0.03 * cu], [2 * m.forearmHand, top - L.upperArm + 0.12 * cf, 0.03 + 0.28 * cf]);
+    const M = along.reduce((t, [f, d, fr = 0]) => t + f * kg * G * (d * s + fr * c), 0);
+    close(J(r, "knee").torque, M / 2, 1e-6);
+    close(K.x, 0, 1e-12);
+  });
+
+  test("Nordic curl: near Šarabon et al.'s peak (298 Nm, both legs, 74 kg, 56° from the start, hips bent 9°) and Opar et al.'s hook force", () => {
+    const r = at("standard", 56, { hipFlex: 9.4 }, 74);
+    const both = 2 * J(r, "knee").torque;
+    assert.ok(both > 298 * 0.9 && both < 298 * 1.15, `${both}`);
+    assert.ok(r.check.hookPerLeg > 300 && r.check.hookPerLeg < 420, `${r.check.hookPerLeg}`); // Opar: 345–361 N
+  });
+
+  test("Nordic curl: a slope moves the same moment to knees straighter by the slope; the break comes later, as Šarabon et al. measured", () => {
+    close(J(at("slope20", 70), "knee").torque, J(at("standard", 50), "knee").torque, 1e-9);
+    const brk = (vid) => { for (let x = 0; x <= 90; x += 1) if (J(at(vid, x), "knee").effort >= 1) return x; return 91; };
+    const b0 = brk("standard"), b20 = brk("slope20"), b40 = brk("slope40");
+    assert.ok(Math.abs(b0 - 56) <= 8 && Math.abs(b20 - 75) <= 8 && Math.abs(b40 - 88) <= 8, `${b0} ${b20} ${b40}`);
+  });
+}
+
+// ---------- Copenhagen plank ----------
+{
+  const ex = load("copenhagen-plank");
+  const preset = (vid) => ex.variants.find((v) => v.id === vid);
+  const at = (vid, x, kg = 75, loadKg = 0) => analyzeMulti(ex, preset(vid), x, { body, bodyMassKg: kg, loadKg, placement: {} });
+
+  test("Copenhagen plank: bench + elbow carry the weight; the top hip's moment is the same from both sides", () => {
+    for (const vid of ["long", "short", "partner"]) for (const x of [0, 15, 30]) {
+      const r = at(vid, x, 75, 10);
+      close(r.reactions.bench + r.reactions.elbow, (75 + 10) * G, 1e-6);
+      close(J(r, "hip").torque, r.check.hipFromTrunk, 1e-6);
+    }
+  });
+
+  test("Copenhagen plank: the top hip by hand: bench push × its distance − the top leg's weight × its distance", () => {
+    const r = at("long", 0), H = J(r, "hip").at, kg = 75, m = body.mass, c = body.com, L = body.lengths;
+    const [K, Hh] = r.segs.thigh, [A] = r.segs.shank, B = A; // long lever: the bench is under the ankle
+    const lerpX = (p, q, t) => p.x + (q.x - p.x) * t;
+    const legM = (m.thigh * (H.x - lerpX(K, Hh, c.thigh)) + m.shank * (H.x - lerpX(A, K, c.shank))) * kg * G;
+    const d1 = { x: (H.x - A.x) / (L.thigh + L.shank) }; // the foot's centre 3 cm past the ankle along the leg
+    const footM = m.foot * kg * G * (H.x - (A.x - 0.03 * d1.x));
+    close(J(r, "hip").torque, r.reactions.bench * (H.x - B.x) - legM - footM, 1e-6);
+  });
+
+  test("Copenhagen plank: the bench's push near O'Connor et al.'s 3.3 N per kg (long lever, held straight); the short lever loads the top hip less", () => {
+    const r = at("long", 0, 96.4);
+    const perKg = r.reactions.bench / 96.4;
+    assert.ok(perKg > 3.29 * 0.85 && perKg < 3.29 * 1.15, `${perKg}`);
+    assert.ok(J(at("short", 0), "hip").torque < 0.75 * J(at("long", 0), "hip").torque);
+  });
+}
+
+// One-arm pull-up / chin-up (pullOne3d): the whole body hangs from one hand.
+{
+  const ex = load("one-arm-pull-up");
+  const preset = (vid) => ex.variants.find((v) => v.id === vid);
+  const at = (vid, x, placement = {}, kg = 75, loadKg = 0) => analyzeMulti(ex, preset(vid), x, { body, bodyMassKg: kg, loadKg, placement });
+
+  test("one-arm pull-up: hanging still, the centre of mass is straight under the hand (every variant and set-up)", () => {
+    for (const vid of ["one-arm-pull-up", "one-arm-chin-up", "assisted"]) for (const x of [0, 30, 60, 100]) {
+      for (const placement of [{}, { legs: "relaxed" }, { girdle: "passive" }, { turn: 0, swing: 0 }]) {
+        const r = at(vid, x, placement, 75, 5);
+        close(r.check.com.x, r.check.hand.x, 1e-5);
+        close(r.check.com.z, r.check.hand.z, 1e-5);
+      }
+    }
+  });
+
+  test("one-arm pull-up: the hand carries the whole weight and any belt load; the free hand's pull on the wrist comes off it", () => {
+    close(at("one-arm-chin-up", 40, {}, 75, 10).parts.F, 85 * G, 1e-9);
+    close(at("assisted", 40, {}, 75, 0).parts.F, 75 * G * 0.7, 1e-9);
+    const solo = J(at("one-arm-chin-up", 50), "elbow").torque, helped = J(at("assisted", 50), "elbow").torque;
+    assert.ok(helped < 0.8 * solo, `${helped} vs ${solo}`);
+  });
+
+  test("one-arm pull-up: hanging from a straight arm, plumb under the hand, the shoulder carries the body with almost no turning moment", () => {
+    const r = at("one-arm-chin-up", 0);
+    for (const id of ["shoulder-ext", "shoulder-add", "shoulder-rotation"]) assert.ok(Math.abs(J(r, id).torque) < 1, `${id} ${J(r, id).torque}`);
+  });
+
+  test("one-arm pull-up: the lower back's side-bend by hand: what hangs below L5/S1 × its sideways reach (tipped by the tilt)", () => {
+    const r = at("one-arm-chin-up", 0, { turn: 90, swing: 0 }), kg = 75, m = body.mass, tp = body.trunkParts, L = body.lengths;
+    const legsKg = 2 * (m.thigh + m.shank + m.foot) * kg, legLen = L.thigh + L.shank;
+    const tilt = (r.parts.tilt * Math.PI) / 180, lean = (r.parts.lean * Math.PI) / 180;
+    // Straight legs in line with the trunk: everything below L5 hangs along the trunk's axis; the
+    // two hips' sideways offsets cancel. The lean (near 0 here) tips that axis in the other plane.
+    const reach = tp.lowerTrunk * kg * (tp.l5s1 - 0.04) + legsKg * (tp.l5s1 + 0.45 * legLen);
+    close(Math.abs(J(r, "lumbar-side").torque), G * reach * Math.sin(tilt) * Math.cos(lean), 0.05);
+  });
+
+  test("one-arm pull-up: on \"auto\", one turn and one swing for the whole pull (no twisting back and forth)", () => {
+    for (const v of ex.variants) {
+      const parts = [0, 17, 18, 19, 50, 100].map((x) => at(v.id, x).parts);
+      for (const p of parts) {
+        close(p.turn, parts[0].turn, 1e-9);
+        close(p.swing, parts[0].swing, 1e-9);
+      }
+      assert.ok(parts[0].turn >= 0 && parts[0].turn <= 90 && parts[0].swing >= 0 && parts[0].swing <= 0.3);
+    }
+  });
+  test("one-arm pull-up: the 90° lock-off at typical strength needs more than Labott et al.'s climbers held (0.88 × body weight)", () => {
+    const v = preset("lock-off"), r = at("lock-off", v.hold.angle);
+    close(J(r, "elbow").angle, 90, 8);
+    const worst = Math.max(...r.joints.filter((j) => j.effort != null).map((j) => j.effort));
+    // Typical (untrained) strength lifts 1/worst of the body weight one-armed: below the climbers' 0.88.
+    assert.ok(1 / worst < 0.88 && 1 / worst > 0.4, `${1 / worst}`);
+  });
+}

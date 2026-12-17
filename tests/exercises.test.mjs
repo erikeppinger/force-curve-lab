@@ -23,7 +23,7 @@ for (const id of multi) {
   const ex = load(id);
   test(`${id}: multi-joint shape`, () => {
     assert.equal(ex.id, id);
-    assert.ok(["standing", "split", "plank", "pallof", "backExtension", "legPress3d", "hipThrust", "squat3d", "bench3d", "press3d", "seatedRow", "hinge3d", "split3d", "hipThrust3d", "row3d", "pull3d"].includes(ex.solver));
+    assert.ok(["standing", "split", "plank", "pallof", "chop", "backExtension", "nordic", "copenhagen", "legPress3d", "hipThrust", "squat3d", "bench3d", "pushUp3d", "press3d", "seatedRow", "hinge3d", "split3d", "hipThrust3d", "row3d", "pull3d", "pullOne3d"].includes(ex.solver));
     assert.ok(ex.joints.length >= 1);
     for (const j of ex.joints) {
       assert.ok(sorted(j.strength.points) && j.strength.note && j.strength.source, j.id);
@@ -169,4 +169,14 @@ test("references: every cited paper is listed, and every listed paper is cited",
     if (r.url) assert.match(r.url, /^https:\/\//);
   }
   assert.equal(new Set(refs.references.map((r) => r.key)).size, refs.references.length);
+});
+
+test("references: every paper says who it measured (sex and sample), unchecked ones say TODO", () => {
+  const refs = JSON.parse(readFileSync(new URL("../data/references.json", import.meta.url)));
+  for (const r of refs.references) {
+    assert.ok(["men", "women", "both", "none", "unknown"].includes(r.sex), `${r.key}: sex "${r.sex}"`);
+    assert.ok(typeof r.sample === "string" && r.sample.length > 3, `${r.key}: no sample`);
+    if (r.sex === "unknown") assert.ok(/TODO|not given/.test(r.sample), `${r.key}: unknown sex needs TODO or "not given"`);
+    if (r.uses) assert.equal(r.sex, "both", `${r.key}: \`uses\` is for mixed studies`);
+  }
 });

@@ -105,6 +105,17 @@ export function citedRefs(src, refs) {
   return refs.references.map((r) => ({ r, i: at(r) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i).map((x) => x.r);
 }
 
+/** "men only" / "women only" for a one-sex study (`sex` in data/references.json), else null. */
+export const sexTag = (r) => (r?.sex === "men" || r?.sex === "women" ? `${r.sex} only` : null);
+
+/** Who a study measured, as one line: its sample without the TODO note, and which group's values the app uses. */
+export function sampleText(r) {
+  if (!r?.sample) return "";
+  const s = r.sample.replace(/;?\s*TODO:.*$/, "").trim();
+  const who = r.sex === "unknown" ? [s, "sex not checked yet"].filter(Boolean).join("; ") : s;
+  return `Sample: ${who}.` + (r.uses ? ` Values used: ${r.uses}.` : "");
+}
+
 /** "Label: Key 2007 · Key 2010" with links to the papers; an unchecked (TODO) source says so. */
 export function sourceLine(src, refs, label = "Source") {
   const p = el("p", { className: "src-line" });
@@ -117,6 +128,7 @@ export function sourceLine(src, refs, label = "Source") {
   list.forEach((r, i) => {
     if (i) p.append(" · ");
     p.append(r.url ? el("a", { href: r.url, target: "_blank", rel: "noopener", textContent: r.key }) : r.key);
+    if (sexTag(r)) p.append(" ", el("span", { className: "sex-tag", title: sampleText(r), textContent: sexTag(r) }));
   });
   if (/TODO/.test(src)) p.append(" (in part still an estimate)");
   return p;
@@ -151,7 +163,7 @@ export function renderExpertInline(strengthBox, chartBox, ex, variant, refs) {
     s.push(sourceLine(ex.finger.momentArmsSource, refs, "Tendon moment arms"), sourceLine(ex.finger.pulleyStrengthSource, refs, "Pulley strength"),
       sourceLine(ex.finger.referenceTensionSource, refs, "Tendon tension check"));
     if (variant?.source) s.push(sourceLine(variant.source, refs, "Grip posture"));
-  }
+  } else if (variant?.source) s.push(sourceLine(variant.source, refs, "This variant's set-up and checks"));
   if (variant?.strengthScale?.source) s.push(sourceLine(variant.strengthScale.source, refs, "Correction for this variant"));
   for (const cam of variant?.load?.camProfiles ?? []) s.push(sourceLine(cam.source, refs, `Cam "${cam.label}"`));
   strengthBox.replaceChildren(...s);
@@ -164,5 +176,7 @@ export function renderExpertInline(strengthBox, chartBox, ex, variant, refs) {
 export function muscleSourceLine(ex, m, refs) {
   if (m?.driver === "tendon") return sourceLine(ex.finger?.momentArmsSource, refs, "Computed from the finger statics (no curated share); moment arms");
   if (m?.parts && ex.handModel) return sourceLine(ex.handModel.source, refs, "Computed by the ARMS hand model (non-commercial use only; no curated share)");
+  // Another body's hip model (the female one, js/physics.js withSex): its own paper, not the male model's.
+  if (ex.sex && m?.driver === "hipModel" && m.osim?.length && ex.hipModel?.source) return sourceLine(ex.hipModel.source, refs, `Muscle share (${ex.sex} hip model, non-commercial use only)`);
   return sourceLine(m?.source, refs, "Muscle share");
 }

@@ -40,11 +40,15 @@ export function legMusclePaths(data, frames) {
   const H = thigh.from, K = thigh.to, A = shank.to;
   const dT = unit(sub(K, H)), dS = unit(sub(A, K));
   // The knee's bending axis points to the left for a right leg bending normally (cross(thigh,
-  // shank) = −z); nearly straight, fall back to the body's side-to-side axis.
+  // shank) = −z); nearly straight, fall back to the body's side-to-side axis (`thigh.lateral`, the
+  // body's right, where that isn't the world's z: a body lying on its side).
   const c = cross(dT, dS);
-  const zLeg = len(c) > 0.05 ? unit(v3(-c.x, -c.y, -c.z)) : Z;
+  const zLeg = len(c) > 0.05 ? unit(v3(-c.x, -c.y, -c.z)) : thigh.lateral ?? Z;
   const kneeDeg = (Math.acos(Math.max(-1, Math.min(1, dot(dT, dS)))) * 180) / Math.PI;
-  const pelvis = axes(unit(sub(trunk.to, trunk.from)), Z);
+  // The pelvis: frames.pelvis where it turns apart from the trunk (the axe chop), its `lateral` the
+  // body's right; else the trunk's direction with the world's side-to-side axis.
+  const pf = frames.pelvis ?? trunk;
+  const pelvis = axes(unit(sub(pf.to, pf.from)), frames.pelvis?.lateral ?? Z);
   const femur = axes(v3(-dT.x, -dT.y, -dT.z), zLeg), tibia = axes(v3(-dS.x, -dS.y, -dS.z), zLeg);
   const fwd = unit(sub(foot.to, foot.from));
   const shinUp = v3(-dS.x, -dS.y, -dS.z), up = unit(add(shinUp, fwd, -dot(shinUp, fwd)));

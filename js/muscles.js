@@ -47,6 +47,7 @@ export function muscleActivation(exercise, variant, result, angleDeg) {
       const mod = variant.muscleModifiers?.[m.id] ?? 1;
       const value = Math.max(...(m.joints ?? [m.joint]).map((id) => {
         const j = result.joints.find((x) => x.id === id);
+        if (!j) return 0; // a joint this variant doesn't have (the axe chop's hips when seated)
         // Two-sided joints: a muscle with `sign` only works when the torque has that sign.
         // `jointSign` sets it per joint (the hip thrust's hamstrings: hip extension, knee flexion).
         const sign = m.jointSign?.[id] ?? m.sign;

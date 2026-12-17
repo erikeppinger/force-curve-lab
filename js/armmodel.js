@@ -61,14 +61,22 @@ export function armBones(frames, { proSup = 0, shoulderRot = 0 } = {}) {
 /**
  * The right arm's model muscles as polylines in the solver's frame: [{ name, fmax, pts }]. Needs
  * frames.trunk, upperArm (shoulder → elbow) and forearm (elbow → hand); `proSup` is the forearm's
- * rotation (−90 supinated, 0 neutral, 90 pronated). Null if a frame is missing.
+ * rotation (−90 supinated, 0 neutral, 90 pronated); `trunkRatio` scales the thorax bone's points
+ * (rib cage, collarbone, shoulder blade) against the arm's. Null if a frame is missing. The model's hand
+ * lies in line with the forearm; with `frames.hand` (wrist → knuckles, a hand bent at the wrist:
+ * the push-up's flat palm) the points past the model's wrist (the wrist muscles' ends on the hand)
+ * are turned about the wrist to follow it.
  */
 export function armMusclePaths(data, frames, opts = {}) {
   const set = armBones(frames, opts);
   if (!data || !set) return null;
   const { bones, q } = set;
+  // Scale: the app's upper arm over the model's; the trunk's bones (rib cage, collarbone, shoulder
+  // blade) by `trunkRatio` on top, where the arms are longer or shorter than the trunk's size.
   const s = len(sub(frames.upperArm.to, frames.upperArm.from)) / data.lengths.humerus;
-  const place = (b, p) => add(add(add(b.o, b.x, p[0] * s), b.y, p[1] * s), b.z, p[2] * s);
+  const sT = s * (opts.trunkRatio ?? 1);
+  const sOf = (b) => (b === bones.thorax ? sT : s);
+  const place = (b, p) => { const k = sOf(b); return add(add(add(b.o, b.x, p[0] * k), b.y, p[1] * k), b.z, p[2] * k); };
   const turn = (b, p) => add(add(add(v3(0, 0, 0), b.x, p[0]), b.y, p[1]), b.z, p[2]);
   const value = (e) => (e.by ? lookup(e.grid, e.by, data.grids, q) : e.p ?? e.cax);
   const surf = {};
@@ -78,16 +86,30 @@ export function armMusclePaths(data, frames, opts = {}) {
     if (!w) return (surf[name] = null);
     const b = bones[w.bone], v = value(w);
     const c = place(b, v.slice(0, 3)), ax = [0, 1, 2].map((i) => unit(turn(b, v.slice(3 + 3 * i, 6 + 3 * i))));
-    const radii = (Array.isArray(w.radius) ? w.radius : [w.radius, w.radius, w.radius]).map((r) => r * s);
+    const radii = (Array.isArray(w.radius) ? w.radius : [w.radius, w.radius, w.radius]).map((r) => r * sOf(b));
     return (surf[name] = { type: w.type, c, ax, radii, quadrant: w.quadrant });
   };
   const wrapOne = (a, b, w) => (w.type === "cylinder"
     ? wrapOverCylinder(a, b, { c: w.c, ax: w.ax, r: w.radii[0], quadrant: w.quadrant && (w.quadrant.length === 1 ? `+${w.quadrant}` : w.quadrant) })
     : wrapOverEllipsoid(a, b, w, w.quadrant));
+  // The hand bent at the wrist: Rodrigues' turn taking the forearm's direction onto the hand's.
+  const bend = (() => {
+    const h = frames.hand, u = bones.ulna, Lf = data.lengths.forearm;
+    if (!h || !u) return (e, p) => p;
+    const dF = v3(-u.y.x, -u.y.y, -u.y.z), dH = unit(sub(h.to, h.from)), ax = cross(dF, dH);
+    const sn = len(ax), cs = dF.x * dH.x + dF.y * dH.y + dF.z * dH.z;
+    if (sn < 1e-6) return (e, p) => p;
+    const k = unit(ax), W = place(u, [0, -Lf, 0]);
+    return (e, p) => {
+      if (e.bone !== "ulna" || value(e)[1] > -Lf) return p;
+      const r = sub(p, W), kr = cross(k, r), kd = k.x * r.x + k.y * r.y + k.z * r.z;
+      return add(add(add(W, r, cs), kr, sn), k, kd * (1 - cs));
+    };
+  })();
   return Object.entries(data.muscles).map(([name, m]) => {
     // Points outside their range (`when`: a joint angle's span) drop out, as in SIMM.
     const kept = m.points.map((e, i) => ({ e, i: i + 1 })).filter(({ e }) => !e.when || (q[e.when[0]] >= e.when[1] && q[e.when[0]] <= e.when[2]));
-    let pts = kept.map(({ e }) => place(bones[e.bone], value(e)));
+    let pts = kept.map(({ e }) => bend(e, place(bones[e.bone], value(e))));
     let idx = kept.map(({ i }) => i); // the original point numbers (wrap ranges count them); inserted points: NaN
     for (const wr of m.wraps ?? []) {
       const w = surface(wr.name);

@@ -31,5 +31,91 @@
   },
   "holdingStrengthNote": "Rough capacities for the holding (isometric) loads, so they can show an effort: men's values, scaled by the strength slider (an entry {nm} for a torque, {kgPerHand} for the grip). The upper back, neck and shoulder blades have no usable norm yet (Garcés et al. 2002's neck values are given in N in the text but labelled N·m in the tables).",
   "massNote": "mass: fraction of body mass per segment (one leg or arm; the masses sum to 1 for the whole body). com: centre of mass as a fraction of segment length, measured from the ankle (shank), knee (thigh), hip (head + trunk), shoulder (upper arm) or elbow (forearm + hand, along elbow → grip). From de Leva's table for young adult males; head + trunk is the mass-weighted combination (head centre of mass placed about 0.13 m above the trunk's top), which lands at 66% of hip → shoulder.",
-  "source": "de Leva P (1996). Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters. J Biomech 29(9):1223–1230. doi:10.1016/0021-9290(95)00178-6 (Table 4, males)"
+  "source": "de Leva P (1996). Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters. J Biomech 29(9):1223–1230. doi:10.1016/0021-9290(95)00178-6 (Table 4, males)",
+  "proportions": {
+    "referenceHeightCm": 175,
+    "ranges": {
+      "height": [
+        145,
+        200,
+        1
+      ],
+      "thighShin": [
+        0.84,
+        1.16,
+        0.01
+      ],
+      "trunk": [
+        0.87,
+        1.12,
+        0.01
+      ],
+      "arms": [
+        0.93,
+        1.08,
+        0.01
+      ]
+    },
+    "presets": [
+      {
+        "id": "typical",
+        "label": "Typical",
+        "thighShin": 1,
+        "trunk": 1,
+        "arms": 1
+      },
+      {
+        "id": "long-thighs",
+        "label": "Long thighs, short shins",
+        "thighShin": 1.1,
+        "trunk": 1,
+        "arms": 1
+      },
+      {
+        "id": "short-thighs",
+        "label": "Short thighs, long shins",
+        "thighShin": 0.9,
+        "trunk": 1,
+        "arms": 1
+      },
+      {
+        "id": "long-torso",
+        "label": "Long torso, short legs",
+        "thighShin": 1,
+        "trunk": 1.08,
+        "arms": 1
+      },
+      {
+        "id": "short-torso",
+        "label": "Short torso, long legs",
+        "thighShin": 1,
+        "trunk": 0.91,
+        "arms": 1
+      },
+      {
+        "id": "long-arms",
+        "label": "Long arms",
+        "thighShin": 1,
+        "trunk": 1,
+        "arms": 1.05
+      },
+      {
+        "id": "short-arms",
+        "label": "Short arms",
+        "thighShin": 1,
+        "trunk": 1,
+        "arms": 0.95
+      },
+      {
+        "id": "woman",
+        "label": "Typical woman's proportions (1.63 m)",
+        "height": 163,
+        "thighShin": 0.96,
+        "trunk": 0.98,
+        "arms": 0.99
+      }
+    ],
+    "note": "Your own proportions for the multi-joint lifts (js/multijoint.js proportionedBody). Height scales every length (the default body is about 1.75 m, the median of the ANSUR II men). Thigh ÷ shin splits the same leg length differently. Torso lengthens or shortens hip → shoulder and gives the difference to the legs, so the height stays. Arms scales the upper arm and forearm. Segment masses stay the same fractions of body mass, and strength and the muscles' moment arms don't change: only the levers and the posture do. Ranges and presets from ANSUR II (4,082 men and 1,986 women of the US Army, measured 2010–2012; own analysis of the public data), scaled to this body (1 = the men's median): the sliders span the 1st to 99th percentile of men and women (thigh ÷ shin as greater trochanter → lateral femoral epicondyle ÷ epicondyle → lateral malleolus: men 0.85–1.11, median 0.98; women 0.82–1.10, median 0.94; torso = acromion height − trochanterion height, per stature: 0.87–1.11 of the median; arm = acromion → radiale + radiale → stylion, per stature: 0.93–1.08), the long and short presets are the 95th and 5th percentiles, and the woman's preset is the women's medians against the men's (stature 162.6 cm). In men a long torso goes with relatively short thighs (r = −0.42), in women only weakly (−0.11). The squat keeps the typical body's trunk lean for the same thigh angle and lets the shin lean as balance needs, as Demers et al. 2018 measured (thigh ÷ shank changed knee and ankle angles, not hip flexion) and Lee et al. 2025 found (longer thighs: knees further forward and a larger knee extension moment), up to the 50° of the weight-bearing lunge test (Bennell et al. 1998); beyond it the trunk leans instead. Military personnel, not the general population.",
+    "source": "Gordon CC, Blackwell CL, Bradtmiller B, et al. (2014). 2012 Anthropometric Survey of U.S. Army Personnel: Methods and Summary Statistics. Natick/TR-15/007; Demers E, Pendenza J, Radevich V, Preuss R (2018). The effect of stance width and anthropometrics on joint range of motion in the lower extremities during a back squat. Int J Exerc Sci 11(1):764–775; Lee J, Kwon M, Park J (2025). Influence of thigh and shank lengths and ratios on kinematic and kinetic characteristics of the knee joint during barbell back squat. Appl Sci 15:9448; Bennell K, Talbot R, et al. (1998). weight-bearing lunge test"
+  }
 }

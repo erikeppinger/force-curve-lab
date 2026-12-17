@@ -62,9 +62,9 @@
 // Rendered from the exercise data files; text only (no HTML from the data is interpreted).
 const EXERCISES = [
   "biceps-curl", "triceps-extension", "wrist-curl", "reverse-wrist-curl", "edge-lift", "lateral-raise", "front-raise", "chest-fly", "straight-arm-pulldown",
-  "leg-extension", "leg-curl", "calf-raise", "hip-abduction", "hip-adduction", "glute-kickback",
-  "squat", "romanian-deadlift", "deadlift", "split-squat", "leg-press", "hip-thrust", "bench-press", "overhead-press", "bent-over-row", "seated-row", "lat-pulldown", "pull-up",
-  "crunch", "leg-raise", "back-extension", "plank", "side-plank", "pallof-press",
+  "leg-extension", "leg-curl", "nordic-curl", "calf-raise", "hip-abduction", "hip-adduction", "glute-kickback",
+  "squat", "romanian-deadlift", "deadlift", "split-squat", "leg-press", "hip-thrust", "bench-press", "push-up", "overhead-press", "bent-over-row", "seated-row", "lat-pulldown", "pull-up", "one-arm-pull-up",
+  "crunch", "leg-raise", "back-extension", "plank", "side-plank", "copenhagen-plank", "pallof-press", "axe-chop",
 ];
 
 const h = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
@@ -94,6 +94,10 @@ const SINGLE = () => [
 
 const SOLVERS = {
   standing: "Both feet flat; the centre of mass of body + load stays over the mid-foot. A squat sets the shin angle from the knee angle and solves the trunk lean; a hinge sets the knee bend from the hip angle and solves the shin angle. Torques per leg.",
+  chop: "Seen from above, the cable from the side; the slider is the shoulders' turn. The twist about the spine is the cable's pull × how far its line passes from the spine: with straight arms that is small turned towards the cable and largest about facing forward; with a gym ball the cable wraps round, the line stays a ball radius off the ball's centre and the twist is much more even. Seated the trunk does all of the turn; standing the hips take part of it and carry the same twist. The pull at hand height also bends the lower back sideways and, once turned, forward or back. In the diagonal chops (high-to-low, low-to-high) the straight arms also go from high to low or the reverse: part of the pull then lifts the arms or pulls them down (the shoulders hold) and tips the trunk back or forward.",
+  nordic: "Knees on a pad, ankles held; the body above the knees leans forward as one piece (the hips may be set bent) and the hamstrings lower it. Each joint carries the moments of everything above it: the knee and hip per leg, the lower back for the whole trunk. The ankle hook's force per leg is the knee moment ÷ the lower leg's length.",
+  copenhagen: "Front view, lying on the left side: the top leg on a bench (at the ankle or the knee), the lower forearm on the floor under the shoulder; the hips lowered by the slider. Two upward supports share the weight by moments about the elbow; the top hip's adductors carry the bench's push and the top leg's weight, the bottom hip's adductors hold the bottom leg up (in line with the trunk, or lifted until its foot clears the floor), the trunk's side-benders the rest.",
+  pullOne3d: "In 3D: the whole body hangs from one hand, so it settles with its centre of mass under that hand: the solver finds the sideways tilt and the lean. The trunk's turn sets the plane of the pull (facing the bar: the arm comes in to the side; side-on: it comes down in front); turn and swing are least effort unless set. Working arm and the lower back's side-bend analysed.",
   split: "Front foot flat, rear foot on a bench or the floor; the weight splits between them by where the centre of mass is. Torques for the front leg.",
   hipThrust: "Shoulders on the bench, feet flat, bar on the hips; both contacts push straight up and the reactions come from moment balance.",
   seatedRow: "Hips fixed on a seat (or the chest on a pad), trunk held at the variant's angle, hands pulling in a straight line from full reach to the belly; the cable pulls each hand towards the pulley with half the stack.",
@@ -161,7 +165,7 @@ function exerciseSection(ex, refs) {
 
   // Other notes the exercise file carries (contact forces, ranges of motion, the 3D trunk view ...).
   const NAMES = { thighCalf: "Thigh–calf contact", ankleRange: "Ankle range of motion", hipRange: "Hip range of motion", trunk3d: "3D trunk view", handModel: "Hand model", placementStrength: "Set-up and strength" };
-  const SHOWN = new Set(["wger", "strengthCurve", "segments", "hipModel", "jointScale", "defaults", "ui", "finger", "fingers", "pinch", "pincer", "arm"]);
+  const SHOWN = new Set(["wger", "strengthCurve", "segments", "hipModel", "sexes", "jointScale", "defaults", "ui", "finger", "fingers", "pinch", "pincer", "arm"]);
   const extra = Object.entries(ex).filter(([k, v]) => !SHOWN.has(k) && v && typeof v === "object" && !Array.isArray(v) && typeof v.note === "string");
   if (extra.length) {
     out.push(h("h3", {}, "Other data"));
@@ -193,6 +197,16 @@ function exerciseSection(ex, refs) {
     out.push(h("h3", {}, "Body segments"));
     out.push(para(`${ex.segments.note ?? ""} ${ex.segments.massNote}`));
     out.push(sourceLine(ex.segments.massSource));
+  }
+
+  // Another body (the "Body" choice, `sexes` in the exercise file): what it replaces. The sections above are the male body.
+  for (const [id, b] of Object.entries(ex.sexes ?? {})) {
+    out.push(h("h3", {}, `${b.label ?? id} body (the "Body" choice)`));
+    out.push(para(`${b.note ?? ""} The sections above describe the male body; this one replaces their numbers.`));
+    if (b.defaults) out.push(para(`Defaults: ${[b.defaults.peakTorqueNm != null ? `peak ${b.defaults.peakTorqueNm} Nm` : "", b.defaults.bodyMassKg != null ? `body mass ${b.defaults.bodyMassKg} kg` : ""].filter(Boolean).join(", ")}.`));
+    if (b.strengthCurve?.note) { out.push(para(b.strengthCurve.note)); out.push(sourceLine(b.strengthCurve.source)); }
+    if (b.hipModel?.note) { out.push(para(`Muscle shares: ${b.hipModel.note}`)); out.push(sourceLine(b.hipModel.source)); }
+    if (b.segments?.massNote) { out.push(para(`Body segments: ${b.segments.note ?? ""} ${b.segments.massNote}`)); out.push(sourceLine(b.segments.massSource)); }
   }
 
   out.push(h("h3", {}, "Muscles"));

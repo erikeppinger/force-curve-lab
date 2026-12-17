@@ -1,5 +1,5 @@
 {
-  "note": "Every paper cited in the exercise files, with what it's used for. Each entry's `match` text must appear in at least one `source` field (tests/exercises.test.mjs checks both ways).",
+  "note": "Every paper cited in the exercise files, with what it's used for. `sex`: who the study measured: men, women, both, none (models, patents, reviews, machines) or unknown (`sample` says TODO where not checked yet); `uses`: which group's values the app takes from a mixed study. Each entry's `match` text must appear in at least one `source` field (tests/exercises.test.mjs checks both ways).",
   "references": [
     {
       "key": "Anderson 2007",
@@ -7,7 +7,9 @@
       "group": "Strength curves",
       "citation": "Anderson DE, Madigan ML, Nussbaum MA (2007). Maximum voluntary joint torque as a function of joint angle and angular velocity: model development and application to the lower limb. J Biomech 40(14):3105–3113.",
       "url": "https://doi.org/10.1016/j.jbiomech.2007.03.022",
-      "usedFor": "Hip, knee and ankle strength curves and peak torques (hip extension and flexion, knee extension and flexion, plantarflexion)."
+      "usedFor": "Hip, knee and ankle strength curves and peak torques (hip extension and flexion, knee extension and flexion, plantarflexion).",
+      "sex": "both",
+      "sample": "34 adults in three age groups (18–25, 55–65, over 65), equal numbers of women and men in each"
     },
     {
       "key": "Vuk 2023",
@@ -15,7 +17,9 @@
       "group": "Strength curves",
       "citation": "Vuk S (2023). Active Insufficiency [dataset]. Mendeley Data, v1 (University of Zagreb; CC BY 4.0).",
       "url": "https://doi.org/10.17632/jyp4jg3zxm.1",
-      "usedFor": "Leg curl: knee-flexion strength with the toes pulled up vs pointed, seated and lying (13 men, isokinetic); cross-check of the lying-vs-seated factor."
+      "usedFor": "Leg curl: knee-flexion strength with the toes pulled up vs pointed, seated and lying (13 men, isokinetic); cross-check of the lying-vs-seated factor.",
+      "sex": "men",
+      "sample": "13 physically active men"
     },
     {
       "key": "Wessel 1992",
@@ -23,7 +27,9 @@
       "group": "Strength curves",
       "citation": "Wessel J, Ford D, van Driesum D (1992). Measurement of torque of trunk flexors at different velocities. Scand J Rehabil Med 24(4):175–180.",
       "url": "https://doi.org/10.2340/1650197799224175180",
-      "usedFor": "Trunk-flexion strength curve and peak torque (crunch): isometric torque at −20° to 40°, corrected for the trunk's weight with their passive curve."
+      "usedFor": "Trunk-flexion strength curve and peak torque (crunch): isometric torque at −20° to 40°, corrected for the trunk's weight with their passive curve.",
+      "sex": "both",
+      "sample": "15 men and 15 women"
     },
     {
       "key": "Kumar 1995a",
@@ -31,7 +37,9 @@
       "group": "Strength curves",
       "citation": "Kumar S, Dufresne RM, Van Schoor T (1995). Human trunk strength profile in flexion and extension. Spine 20(2):160–168.",
       "url": "https://doi.org/10.1097/00007632-199501150-00006",
-      "usedFor": "Plank: trunk-flexion strength of men (derived from their extension value and the extension ÷ flexion ratio)."
+      "usedFor": "Plank: trunk-flexion strength of men (derived from their extension value and the extension ÷ flexion ratio).",
+      "sex": "men",
+      "sample": "41 men"
     },
     {
       "key": "Kumar 1995b",
@@ -39,7 +47,59 @@
       "group": "Strength curves",
       "citation": "Kumar S, Dufresne RM, Van Schoor T (1995). Human trunk strength profile in lateral flexion and axial rotation. Spine 20(2):169–177.",
       "url": "https://doi.org/10.1097/00007632-199501150-00007",
-      "usedFor": "Side plank and Pallof press: trunk side-bending and twisting strength (41 men, 32 women, isometric, by posture)."
+      "usedFor": "Side plank and Pallof press: trunk side-bending and twisting strength (41 men, 32 women, isometric, by posture).",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
+    },
+    {
+      "key": "Torén 1999",
+      "match": "Torén A, Öberg K",
+      "group": "Strength curves",
+      "citation": "Torén A, Öberg K (1999). Maximum isometric trunk muscle strength and activity at trunk axial rotation during sitting. Appl Ergon 30(6):515–525.",
+      "url": "https://doi.org/10.1016/S0003-6870(99)00012-5",
+      "usedFor": "Axe chop: trunk twisting strength by how far the trunk is already turned, and the trunk muscles' activity in maximal twists.",
+      "sex": "men",
+      "sample": "18 men (9 tractor drivers, 9 office workers)"
+    },
+    {
+      "key": "Fan 2014",
+      "match": "Fan JZ, Liu X, Ni GX",
+      "group": "Strength curves",
+      "citation": "Fan JZ, Liu X, Ni GX (2014). Angular velocity affects trunk muscle strength and EMG activation during isokinetic axial rotation. Biomed Res Int 2014:623191.",
+      "url": "https://doi.org/10.1155/2014/623191",
+      "usedFor": "Axe chop: which trunk muscles twist the trunk (the latissimus on the side turned towards among them); seated twisting strength as a cross-check.",
+      "sex": "men",
+      "sample": "24 healthy men"
+    },
+    {
+      "key": "Arjmand 2008",
+      "match": "Arjmand N, Shirazi-Adl A",
+      "group": "Strength curves",
+      "citation": "Arjmand N, Shirazi-Adl A, Parnianpour M (2008). Trunk biomechanics during maximum isometric axial torque exertions in upright standing. Clin Biomech 23(8):969–978.",
+      "url": "https://doi.org/10.1016/j.clinbiomech.2008.04.009",
+      "usedFor": "Axe chop: cross-check of standing twisting strength (78–97 Nm measured; the obliques as the main twisters).",
+      "sex": "none",
+      "sample": "finite-element model"
+    },
+    {
+      "key": "Delphinus 2013",
+      "match": "Delphinus EM, Sayers MGL",
+      "group": "Exercise biomechanics",
+      "citation": "Delphinus EM, Sayers MGL (2013). The interrelationship of the thorax and pelvis under varying task constraints. Ergonomics 56(4):659–666.",
+      "url": "https://doi.org/10.1080/00140139.2012.760755",
+      "usedFor": "Axe chop, standing: the hips' share (58%) of a turn.",
+      "sex": "both",
+      "sample": "57 adults (32 men, 25 women)"
+    },
+    {
+      "key": "Juan-Recio 2026",
+      "match": "Juan-Recio C, De Los Ríos-Calonge J",
+      "group": "Exercise biomechanics",
+      "citation": "Juan-Recio C, De Los Ríos-Calonge J, Miralles-Iborra A, Barbado D, Vera-Garcia FJ (2026). Same relative load, different thoracic responses: a smartphone accelerometer-based analysis of body position during the cable wood-chop. J Funct Morphol Kinesiol 11(4):520.",
+      "url": "https://doi.org/10.3390/jfmk11040520",
+      "usedFor": "Axe chop: wood-chop break forces and training loads by body position.",
+      "sex": "men",
+      "sample": "22 physically active men"
     },
     {
       "key": "Graves 1990",
@@ -47,7 +107,9 @@
       "group": "Strength curves",
       "citation": "Graves JE, Pollock ML, Carpenter DM, Leggett SH, Jones A, MacMillan M, Fulton M (1990). Quantitative assessment of full range-of-motion isometric lumbar extension strength. Spine 15(4):289–294.",
       "url": "https://doi.org/10.1097/00007632-199004000-00008",
-      "usedFor": "Lumbar extension strength range (abstract): check that the back muscles are stronger than the hips in the back extension."
+      "usedFor": "Lumbar extension strength range (abstract): check that the back muscles are stronger than the hips in the back extension.",
+      "sex": "men",
+      "sample": "56 men"
     },
     {
       "key": "Marchetti 2021",
@@ -55,7 +117,9 @@
       "group": "Strength curves",
       "citation": "Marchetti PH, Magalhaes RA, Gomes WA, da Silva JJ, Stecyk SD, Whiting WC (2021). Different knee and ankle positions affect force and muscle activation during prone leg curl in trained subjects. J Strength Cond Res 35(12):3322–3326.",
       "url": "https://doi.org/10.1519/JSC.0000000000003333",
-      "usedFor": "Leg curl: toes pulled up vs pointed (lying, isometric), the drop in knee-flexion force from a straight knee to 90°, and gastrocnemius activity."
+      "usedFor": "Leg curl: toes pulled up vs pointed (lying, isometric), the drop in knee-flexion force from a straight knee to 90°, and gastrocnemius activity.",
+      "sex": "men",
+      "sample": "15 resistance-trained men"
     },
     {
       "key": "Horsak 2017",
@@ -63,7 +127,9 @@
       "group": "Muscle activity",
       "citation": "Horsak B, Wunsch R, Bernhart P, Gorgas AM, Bichler R, Lampel K (2017). Trunk muscle activation levels during eight stabilization exercises used in the functional kinetics concept: a controlled laboratory study. J Back Musculoskelet Rehabil 30:497–508.",
       "url": "https://doi.org/10.3233/BMR-140259",
-      "usedFor": "Side plank: abdominal and back-muscle activity in the side bridge."
+      "usedFor": "Side plank: abdominal and back-muscle activity in the side bridge.",
+      "sex": "both",
+      "sample": "20 young adults (14 women, 6 men)"
     },
     {
       "key": "Christophy 2012",
@@ -71,7 +137,9 @@
       "group": "Muscle models",
       "citation": "Christophy M, Faruk Senan NA, Lotz JC, O'Reilly OM (2012). A musculoskeletal model for the lumbar spine. Biomech Model Mechanobiol 11:19–34.",
       "url": "https://doi.org/10.1007/s10237-011-0290-6",
-      "usedFor": "OpenSim lumbar spine model (MIT licence): the trunk muscles in the core exercises' 3D view, and the back muscles' active capacity against lumbar flexion (back extension)."
+      "usedFor": "OpenSim lumbar spine model (MIT licence): the trunk muscles in the core exercises' 3D view, and the back muscles' active capacity against lumbar flexion (back extension).",
+      "sex": "unknown",
+      "sample": "model from cadaver and imaging data; TODO: sex of the source data"
     },
     {
       "key": "Chen 2025",
@@ -79,7 +147,19 @@
       "group": "Strength curves",
       "citation": "Chen Z, Franklin DW (2025). Joint moment–angle/velocity relations in the hip, knee, and ankle: a meta-visualization of datasets. J Biomech 183. Read as the bioRxiv preprint (CC BY 4.0).",
       "url": "https://doi.org/10.1101/2024.06.22.600197",
-      "usedFor": "Cross-check of the leg peak strengths against several hundred isometric datasets, normalised by body mass × height; flags the hip adductor peak as high."
+      "usedFor": "Cross-check of the leg peak strengths against several hundred isometric datasets, normalised by body mass × height; flags the hip adductor peak as high.",
+      "sex": "none",
+      "sample": "collection of published datasets (both sexes)"
+    },
+    {
+      "key": "Taylor 2026",
+      "match": "Taylor JM, Pallotta H",
+      "group": "Strength curves",
+      "citation": "Taylor JM, Pallotta H, Hamilton A, Tears C, Wright MD (2026). Assessing isometric hip adductor and abductor strength in elite youth soccer players: does hip-flexion angle matter? J Strength Cond Res 40(9):e983–e990.",
+      "url": "https://doi.org/10.1519/JSC.0000000000005482",
+      "usedFor": "Hip abduction and adduction strength at 45°, 60° and 90° of hip bend: the seated machines and the hip-bend slider.",
+      "sex": "men",
+      "sample": "24 male youth soccer players"
     },
     {
       "key": "Lindahl 1972",
@@ -87,7 +167,9 @@
       "group": "Strength curves",
       "citation": "Lindahl O, Movin A, Ringqvist I (1969/1972). Isometric knee extension strength as a function of joint angle, muscle length and motor unit activity. Acta Orthop Scand 43:138–147.",
       "url": null,
-      "usedFor": "Cross-check of the knee-extension curve's shape."
+      "usedFor": "Cross-check of the knee-extension curve's shape.",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Pinter 2010",
@@ -95,7 +177,10 @@
       "group": "Strength curves",
       "citation": "Pinter IJ, Bobbert MF, van Soest AJ, Smeets JBJ (2010). Isometric torque–angle relationships of the elbow flexors and extensors in the transverse plane. J Electromyogr Kinesiol 20:923–931.",
       "url": "https://doi.org/10.1016/j.jelekin.2010.05.001",
-      "usedFor": "Elbow flexion and extension strength curves and peak torques."
+      "usedFor": "Elbow flexion and extension strength curves and peak torques.",
+      "sex": "both",
+      "sample": "men and women (TODO: count)",
+      "uses": "the mean over all participants; men 85 Nm, women 48 Nm"
     },
     {
       "key": "Mayer 1994",
@@ -103,7 +188,9 @@
       "group": "Strength curves",
       "citation": "Mayer F, Horstmann T, Röcker K, Heitkamp HC, Dickhuth HH (1994). Normal values of isokinetic maximum strength, the strength/velocity curve, and the angle at peak torque of all degrees of freedom in the shoulder. Int J Sports Med 15:S19–S25.",
       "url": "https://doi.org/10.1055/s-2007-1021105",
-      "usedFor": "Shoulder peak torques: flexion, extension, abduction, adduction, rotation."
+      "usedFor": "Shoulder peak torques: flexion, extension, abduction, adduction, rotation.",
+      "sex": "both",
+      "sample": "51 adults (32 men, 19 untrained women)"
     },
     {
       "key": "Kulig 1984",
@@ -111,7 +198,9 @@
       "group": "Strength curves",
       "citation": "Kulig K, Andrews JG, Hay JG (1984). Human strength curves. Exerc Sport Sci Rev 12:417–466.",
       "url": null,
-      "usedFor": "Shapes of the shoulder strength curves (flexion, abduction, horizontal adduction, rotation)."
+      "usedFor": "Shapes of the shoulder strength curves (flexion, abduction, horizontal adduction, rotation).",
+      "sex": "none",
+      "sample": "review"
     },
     {
       "key": "Haidar 2009",
@@ -119,7 +208,9 @@
       "group": "Strength curves",
       "citation": "Haidar SG, Lloyd J, Cox D, Deshmukh S (2009). Shoulder abduction strength: is it affected by the degree of abduction? J Bone Joint Surg Br 91-B Suppl I:160 (conference abstract).",
       "url": "https://doi.org/10.1302/0301-620X.91BSUPP_I.0910160c",
-      "usedFor": "Shoulder-abduction strength curve (lateral raise)."
+      "usedFor": "Shoulder-abduction strength curve (lateral raise).",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Neumann 1988",
@@ -127,7 +218,9 @@
       "group": "Strength curves",
       "citation": "Neumann DA, Soderberg GL, Cook TM (1988). Comparison of maximal isometric hip abductor muscle torques between hip sides. Phys Ther 68(4):496–502.",
       "url": null,
-      "usedFor": "Hip-abduction strength curve."
+      "usedFor": "Hip-abduction strength curve.",
+      "sex": "both",
+      "sample": "40 adults (20 men, 20 women)"
     },
     {
       "key": "Welsh 2020",
@@ -135,7 +228,20 @@
       "group": "Strength curves",
       "citation": "Welsh P, Howitt S, Howarth SJ (2020). The influence of hip joint angle on the ratio between adduction and abduction torque in experienced, recreational male ice hockey players. Int J Sports Phys Ther 15(1):22–33.",
       "url": "https://doi.org/10.26603/ijspt20200022",
-      "usedFor": "Hip abduction and adduction strength vs hip angle."
+      "usedFor": "Hip abduction and adduction strength vs hip angle.",
+      "sex": "men",
+      "sample": "12 male recreational ice hockey players"
+    },
+    {
+      "key": "Whiler 2017",
+      "match": "Whiler L",
+      "group": "Strength curves",
+      "citation": "Whiler L, Fong M, Kim S, Ly A, Qin Y, Yeung E, Mathur S (2017). Gluteus medius and minimus muscle structure, strength, and function in healthy adults: brief report. Physiother Can 69(3):212–216.",
+      "url": "https://doi.org/10.3138/ptc.2016-16",
+      "usedFor": "Women's hip abduction strength (side-lying, 0°): the female body's default peak in hip abduction and adduction.",
+      "sex": "both",
+      "sample": "22 young adults (10 men, 12 women)",
+      "uses": "the women's value (86 Nm)"
     },
     {
       "key": "Uritani 2012",
@@ -143,7 +249,9 @@
       "group": "Strength curves",
       "citation": "Uritani D, Fukumoto T (2012). Differences of isometric internal and external hip rotation torques among three different hip flexion positions. J Phys Ther Sci 24(9):863–865.",
       "url": "https://www.jstage.jst.go.jp/article/jpts/24/9/24_863/_article",
-      "usedFor": "Hip internal and external rotation strength by hip flexion (3D leg lifts)."
+      "usedFor": "Hip internal and external rotation strength by hip flexion (3D leg lifts).",
+      "sex": "both",
+      "sample": "20 students (6 men, 14 women)"
     },
     {
       "key": "Lategan 2002",
@@ -151,7 +259,9 @@
       "group": "Strength curves",
       "citation": "Lategan L (2002). Normative isokinetic torque values for rehabilitation in South Africa. DPhil thesis, University of Pretoria.",
       "url": "https://repository.up.ac.za/handle/2263/27346",
-      "usedFor": "Shoulder horizontal abduction (rear delts, rows) and horizontal adduction (pecs, bench) peak torques."
+      "usedFor": "Shoulder horizontal abduction (rear delts, rows) and horizontal adduction (pecs, bench) peak torques.",
+      "sex": "men",
+      "sample": "103 men aged 16–29"
     },
     {
       "key": "de Leva 1996",
@@ -159,7 +269,10 @@
       "group": "Body data",
       "citation": "de Leva P (1996). Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters. J Biomech 29(9):1223–1230.",
       "url": "https://doi.org/10.1016/0021-9290(95)00178-6",
-      "usedFor": "Segment masses and centres of mass."
+      "usedFor": "Segment masses and centres of mass.",
+      "sex": "both",
+      "sample": "Zatsiorsky's 100 men and 15 women",
+      "uses": "the male tables; the female table for the female body (hip abduction and adduction)"
     },
     {
       "key": "Guex 2012",
@@ -167,7 +280,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Guex K, Gojanovic B, Millet GP (2012). Influence of hip-flexion angle on hamstrings isokinetic activity in sprinters. J Athl Train 47(4):390–395.",
       "url": "https://doi.org/10.4085/1062-6050-47.4.04",
-      "usedFor": "Hamstring strength vs hip angle (lying vs seated leg curl)."
+      "usedFor": "Hamstring strength vs hip angle (lying vs seated leg curl).",
+      "sex": "unknown",
+      "sample": "10 sprinters; TODO: sex"
     },
     {
       "key": "Black 1993",
@@ -175,7 +290,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Black SJ, Woodhouse ML, Suttmiller S, Shall L (1993). Influence of hip position on electromyographic and torque productions in the knee. J Sport Rehabil 2(1):26–34.",
       "url": "https://doi.org/10.1123/jsr.2.1.26",
-      "usedFor": "Hamstrings weaker supine; knee extension unchanged by hip angle."
+      "usedFor": "Hamstrings weaker supine; knee extension unchanged by hip angle.",
+      "sex": "unknown",
+      "sample": "24 recreational athletes; TODO: sex"
     },
     {
       "key": "Worrell 1989",
@@ -183,7 +300,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Worrell TW, Perrin DH, Denegar CR (1989). The influence of hip position on quadriceps and hamstring peak torque and reciprocal muscle group ratio values. J Orthop Sports Phys Ther 11(3):104–107.",
       "url": null,
-      "usedFor": "Hip angle and thigh-muscle strength (cross-check)."
+      "usedFor": "Hip angle and thigh-muscle strength (cross-check).",
+      "sex": "both",
+      "sample": "12 students (7 men, 5 women)"
     },
     {
       "key": "Bampouras 2017",
@@ -191,7 +310,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Bampouras TM, Reeves ND, Baltzopoulos V, Maganaris CN (2017). The role of agonist and antagonist muscles in explaining isometric knee extension torque variation with hip joint angle. Eur J Appl Physiol 117:2039–2045.",
       "url": "https://doi.org/10.1007/s00421-017-3693-y",
-      "usedFor": "Knee extension unchanged by hip angle (rectus femoris check)."
+      "usedFor": "Knee extension unchanged by hip angle (rectus femoris check).",
+      "sex": "men",
+      "sample": "9 healthy men"
     },
     {
       "key": "Cresswell 1995",
@@ -199,7 +320,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Cresswell AG, Löscher WN, Thorstensson A (1995). Influence of gastrocnemius muscle length on triceps surae torque development and electromyographic activity in man. Exp Brain Res 105:283–290.",
       "url": "https://doi.org/10.1007/BF00240964",
-      "usedFor": "Calf strength vs knee angle (standing vs seated calf raise)."
+      "usedFor": "Calf strength vs knee angle (standing vs seated calf raise).",
+      "sex": "men",
+      "sample": "10 healthy men"
     },
     {
       "key": "Baptista 2014",
@@ -207,7 +330,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Baptista MT, Nascimento FXM, Nardes LK, Matta TT, Oliveira LF (2014). Influência de posições do joelho no torque e atividade mioelétrica do tríceps sural na flexão plantar isométrica máxima. Rev Bras Educ Fís Esporte 28(2):197–202.",
       "url": "https://doi.org/10.1590/1807-55092014000200197",
-      "usedFor": "Calf strength and gastrocnemius EMG, knee straight vs bent."
+      "usedFor": "Calf strength and gastrocnemius EMG, knee straight vs bent.",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Andersen 2021",
@@ -215,7 +340,9 @@
       "group": "Muscle activity",
       "citation": "Andersen V, Pedersen H, Fimland MS, Shaw M, Solstad TEJ, Stien N, Cumming KT, Saeterbakken AH (2021). Comparison of muscle activity in three single-joint, hip extension exercises in resistance-trained women. J Sports Sci Med 20:181–187.",
       "url": "https://doi.org/10.52082/jssm.2021.181",
-      "usedFor": "Back extension: gluteus maximus, biceps femoris and erector spinae activity on the 45° Roman chair compared with the Romanian deadlift and a back-extension machine."
+      "usedFor": "Back extension: gluteus maximus, biceps femoris and erector spinae activity on the 45° Roman chair compared with the Romanian deadlift and a back-extension machine.",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Ekstrom 2007",
@@ -223,7 +350,9 @@
       "group": "Muscle activity",
       "citation": "Ekstrom RA, Donatelli RA, Carp KC (2007). Electromyographic analysis of core trunk, hip, and thigh muscles during 9 rehabilitation exercises. J Orthop Sports Phys Ther 37(12):754–762.",
       "url": "https://doi.org/10.2519/jospt.2007.2471",
-      "usedFor": "Plank and side plank: activity of the abdominals, back extensors and gluteus medius; a check of the models' loads."
+      "usedFor": "Plank and side plank: activity of the abdominals, back extensors and gluteus medius; a check of the models' loads.",
+      "sex": "both",
+      "sample": "30 adults (19 men, 11 women)"
     },
     {
       "key": "Escamilla 2006",
@@ -231,7 +360,9 @@
       "group": "Muscle activity",
       "citation": "Escamilla RF, Babb E, DeWitt R, Jew P, Kelleher P, Burnham T, Busch J, D'Anna K, Mowbray R, Imamura RT (2006). Electromyographic analysis of traditional and nontraditional abdominal exercises: implications for rehabilitation and training. Phys Ther 86(5):656–671.",
       "url": "https://doi.org/10.1093/ptj/86.5.656",
-      "usedFor": "Crunch and leg raise: abdominal, oblique and rectus femoris activity (crunch, bent-knee sit-up, hanging knee-up)."
+      "usedFor": "Crunch and leg raise: abdominal, oblique and rectus femoris activity (crunch, bent-knee sit-up, hanging knee-up).",
+      "sex": "both",
+      "sample": "21 adults (10 men, 11 women)"
     },
     {
       "key": "Wessel 1994",
@@ -239,7 +370,9 @@
       "group": "Strength curves",
       "citation": "Wessel J, Ford D, van Driesum D (1994). Torque of trunk flexion and trunk flexion with axial rotation in healthy men and women. Spine 19(3):329–334.",
       "url": "https://doi.org/10.1097/00007632-199402000-00013",
-      "usedFor": "Crunch: men's trunk-flexion strength (about 183 Nm at 0°; women 103 Nm)."
+      "usedFor": "Crunch: men's trunk-flexion strength (about 183 Nm at 0°; women 103 Nm).",
+      "sex": "both",
+      "sample": "39 men and a group of women (TODO: count)"
     },
     {
       "key": "Coratella 2020",
@@ -247,7 +380,9 @@
       "group": "Muscle activity",
       "citation": "Coratella G, Tornatore G, Longo S, Esposito F, Cè E (2020). An electromyographic analysis of lateral raise variations and frontal raise in competitive bodybuilders. Int J Environ Res Public Health 17(17):6015.",
       "url": "https://doi.org/10.3390/ijerph17176015",
-      "usedFor": "Lateral raise: how turning the arm (thumbs up, forward, down) shifts the work between the front, middle and rear deltoid; the deltoid parts' levels."
+      "usedFor": "Lateral raise: how turning the arm (thumbs up, forward, down) shifts the work between the front, middle and rear deltoid; the deltoid parts' levels.",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Cibulka 2017",
@@ -255,7 +390,9 @@
       "group": "Muscle activity",
       "citation": "Cibulka M, Wenthe A, Boyle Z, Callier D, Schwerdt A, Jarman D, Strube MJ (2017). Variation in medial and lateral gastrocnemius muscle activity with foot position. Int J Sports Phys Ther 12(2):233–241. Open access (PMC5380866).",
       "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5380866/",
-      "usedFor": "Calf raise: the shift between the gastrocnemius heads with the toes turned in or out (standing heel rise, surface EMG, 33 participants)."
+      "usedFor": "Calf raise: the shift between the gastrocnemius heads with the toes turned in or out (standing heel rise, surface EMG, 33 participants).",
+      "sex": "unknown",
+      "sample": "33 participants; TODO: sex"
     },
     {
       "key": "Riemann 2011",
@@ -263,7 +400,9 @@
       "group": "Muscle activity",
       "citation": "Riemann BL, Limbaugh GK, Eitner JD, LeFavi RG (2011). Medial and lateral gastrocnemius activation differences during heel-raise exercise with three different foot positions. J Strength Cond Res 25(3):634–639.",
       "url": "https://doi.org/10.1519/JSC.0b013e3181cc22b8",
-      "usedFor": "Calf raise: the head shift with the toes in or out, confirmed with 130–135% body mass in the lifting and the lowering phase (20 participants)."
+      "usedFor": "Calf raise: the head shift with the toes in or out, confirmed with 130–135% body mass in the lifting and the lowering phase (20 participants).",
+      "sex": "both",
+      "sample": "20 adults (10 men, 10 women)"
     },
     {
       "key": "Nunes 2020",
@@ -271,7 +410,9 @@
       "group": "Muscle activity",
       "citation": "Nunes JP, Costa BDV, Kassiano W, Kunevaliki G, Castro-e-Souza P, Rodacki ALF, Fortes LS, Cyrino ES (2020). Different foot positioning during calf training to induce portion-specific gastrocnemius muscle hypertrophy. J Strength Cond Res 34(8):2347–2351.",
       "url": "https://doi.org/10.1519/JSC.0000000000003674",
-      "usedFor": "Calf raise: head-specific growth with the toes in or out at 45° (9 weeks, ultrasound muscle thickness)."
+      "usedFor": "Calf raise: head-specific growth with the toes in or out at 45° (9 weeks, ultrasound muscle thickness).",
+      "sex": "men",
+      "sample": "22 young men"
     },
     {
       "key": "Kovács 2024",
@@ -279,7 +420,19 @@
       "group": "Two-joint muscles and grip",
       "citation": "Kovács B, Csala D, Yang S, Tihanyi J, Gu Y, Hortobágyi T (2024). Knee position affects medial gastrocnemius and soleus activation during dynamic plantarflexion: no evidence for an inter-muscle compensation in healthy young adults. Biol Open 13:bio061810.",
       "url": "https://doi.org/10.1242/bio.061810",
-      "usedFor": "Calf torque and gastrocnemius EMG with the knee bent."
+      "usedFor": "Calf torque and gastrocnemius EMG with the knee bent.",
+      "sex": "men",
+      "sample": "30 healthy men"
+    },
+    {
+      "key": "Niess 2018",
+      "match": "Niess F",
+      "group": "Two-joint muscles and grip",
+      "citation": "Niess F, Fiedler GB, Schmid AI, Laistler E, Frass-Kriegl R, Wolzt M, Moser E, Meyerspeer M (2018). Dynamic multivoxel-localized 31P MRS during plantar flexion exercise with variable knee angle. NMR Biomed 31:e3905.",
+      "url": "https://doi.org/10.1002/nbm.3905",
+      "usedFor": "Calf raise: the gastrocnemius works less and the soleus more as the knee bends (energy use measured in each muscle).",
+      "sex": "both",
+      "sample": "12 adults (8 men, 4 women)"
     },
     {
       "key": "Guenzkofer 2012",
@@ -287,7 +440,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Guenzkofer F, Bubb H, Bengler K (2012). Maximum elbow joint torques for digital human models. Int J Human Factors Modelling and Simulation 3(2):109–132.",
       "url": "https://doi.org/10.1504/IJHFMS.2012.051092",
-      "usedFor": "Elbow strength by shoulder angle, elbow angle and grip (curls, triceps, pull-ups, pulldowns)."
+      "usedFor": "Elbow strength by shoulder angle, elbow angle and grip (curls, triceps, pull-ups, pulldowns).",
+      "sex": "men",
+      "sample": "20 young men"
     },
     {
       "key": "Chen 2026",
@@ -295,7 +450,10 @@
       "group": "Two-joint muscles and grip",
       "citation": "Chen Y, Shen P, Dong G, Zou M, Huang S, Zhang Z, Liu C, Shi Z (2026). Effects of elbow angle and forearm rotation on elbow flexion torque and elbow-flexor surface electromyographic amplitudes. Front Physiol 17:1741384.",
       "url": "https://doi.org/10.3389/fphys.2026.1741384",
-      "usedFor": "Elbow-flexion strength by grip at 60–105° (hammer curl's neutral-grip factor; reverse curl cross-check)."
+      "usedFor": "Elbow-flexion strength by grip at 60–105° (hammer curl's neutral-grip factor; reverse curl cross-check).",
+      "sex": "both",
+      "sample": "20 men and 20 women",
+      "uses": "the men's medians"
     },
     {
       "key": "Kohn 2018",
@@ -303,7 +461,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Kohn S, Smart RR, Jakobi JM (2018). Voluntary activation and twitch potentiation of the elbow flexors across supinated, neutral, and pronated forearm orientations. Physiol Rep 6(1):e13560.",
       "url": "https://doi.org/10.14814/phy2.13560",
-      "usedFor": "Elbow-flexion strength by grip."
+      "usedFor": "Elbow-flexion strength by grip.",
+      "sex": "men",
+      "sample": "11 men"
     },
     {
       "key": "Mandalidis 2001",
@@ -311,7 +471,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Mandalidis DG, O'Brien M (2001). Isokinetic strength of the elbow flexors with the forearm in supination and in the neutral position. Isokinetics and Exercise Science 9:111–117.",
       "url": null,
-      "usedFor": "Neutral vs palms-up elbow-flexion strength."
+      "usedFor": "Neutral vs palms-up elbow-flexion strength.",
+      "sex": "men",
+      "sample": "30 men"
     },
     {
       "key": "Kleiber 2015",
@@ -319,7 +481,9 @@
       "group": "Muscle activity",
       "citation": "Kleiber T, Kunz L, Disselhorst-Klug C (2015). Muscular coordination of biceps brachii and brachioradialis in elbow flexion with respect to hand position. Front Physiol 6:215.",
       "url": "https://doi.org/10.3389/fphys.2015.00215",
-      "usedFor": "Biceps and brachioradialis activity by grip."
+      "usedFor": "Biceps and brachioradialis activity by grip.",
+      "sex": "both",
+      "sample": "16 adults (12 men, 4 women)"
     },
     {
       "key": "Boland 2008",
@@ -327,7 +491,9 @@
       "group": "Muscle activity",
       "citation": "Boland MR, Spigelman T, Uhl TL (2008). The function of brachioradialis. J Hand Surg Am 33(10):1853–1859.",
       "url": "https://doi.org/10.1016/j.jhsa.2008.07.019",
-      "usedFor": "Brachioradialis activity by grip (fine-wire EMG)."
+      "usedFor": "Brachioradialis activity by grip (fine-wire EMG).",
+      "sex": "both",
+      "sample": "10 adults (9 men, 1 woman)"
     },
     {
       "key": "Marcolin 2018",
@@ -335,7 +501,9 @@
       "group": "Muscle activity",
       "citation": "Marcolin G, Panizzolo FA, Petrone N, Moro T, Grigoletto D, Piccolo D, Paoli A (2018). Differences in electromyographic activity of biceps brachii and brachioradialis while performing three variants of curl. PeerJ 6:e5165.",
       "url": "https://doi.org/10.7717/peerj.5165",
-      "usedFor": "Biceps and brachioradialis activity: dumbbell, straight-bar and EZ-bar curls."
+      "usedFor": "Biceps and brachioradialis activity: dumbbell, straight-bar and EZ-bar curls.",
+      "sex": "men",
+      "sample": "12 men"
     },
     {
       "key": "Coratella 2023",
@@ -343,7 +511,9 @@
       "group": "Muscle activity",
       "citation": "Coratella G, Tornatore G, Longo S, Toninelli N, Padovan R, Esposito F, Cè E (2023). Biceps brachii and brachioradialis excitation in biceps curl exercise: different handgrips, different synergy. Sports 11(3):64.",
       "url": "https://doi.org/10.3390/sports11030064",
-      "usedFor": "Biceps and brachioradialis activity by grip at matched effort (hammer and reverse curl factors)."
+      "usedFor": "Biceps and brachioradialis activity by grip at matched effort (hammer and reverse curl factors).",
+      "sex": "men",
+      "sample": "10 male competitive bodybuilders"
     },
     {
       "key": "Mausehund 2022",
@@ -351,7 +521,29 @@
       "group": "Exercise biomechanics",
       "citation": "Mausehund L, Werkhausen A, Bartsch J, Krosshaug T (2022). Understanding bench press biomechanics — the necessity of measuring lateral barbell forces. J Strength Cond Res 36(10):2685–2695.",
       "url": null,
-      "usedFor": "Bench press: grip widths, touch points, sideways bar forces and moment arms the model is checked against."
+      "usedFor": "Bench press: grip widths, touch points, sideways bar forces and moment arms the model is checked against.",
+      "sex": "both",
+      "sample": "35 strength-trained adults (19 men, 16 women)"
+    },
+    {
+      "key": "Noteboom 2024",
+      "match": "Noteboom L",
+      "group": "Exercise biomechanics",
+      "citation": "Noteboom L, Belli I, Hoozemans MJM, Seth A, Veeger HEJ, van der Helm FCT (2024). Effects of bench press technique variations on musculoskeletal shoulder loads and potential injury risk. Front Physiol 15:1393235.",
+      "url": "https://doi.org/10.3389/fphys.2024.1393235",
+      "usedFor": "Bench press: sideways bar forces by grip width and shoulder-blade pose (a check of the bar-spread slider); drawing the shoulder blades back lowered the chest's and rotator cuff's activity in their shoulder model.",
+      "sex": "both",
+      "sample": "10 strength athletes (9 men, 1 woman)"
+    },
+    {
+      "key": "Oyama 2010",
+      "match": "Oyama S",
+      "group": "Body data",
+      "citation": "Oyama S, Myers JB, Wassinger CA, Lephart SM (2010). Three-dimensional scapular and clavicular kinematics and scapular muscle activity during retraction exercises. J Orthop Sports Phys Ther 40(3):169–179.",
+      "url": "https://doi.org/10.2519/jospt.2010.3018",
+      "usedFor": "Bench press: how far the shoulder blades draw back (collarbone up to 18° behind standing), which sets the shoulder-blade slider's range.",
+      "sex": "both",
+      "sample": "25 young adults (14 men, 11 women; 23 analysed)"
     },
     {
       "key": "Maeo 2023",
@@ -359,7 +551,9 @@
       "group": "Training context",
       "citation": "Maeo S, Wu Y, Huang M, Sakurai H, Kusagawa Y, Sugiyama T, Kanehisa H, Isaka T (2023). Triceps brachii hypertrophy is substantially greater after elbow extension training performed in the overhead versus neutral arm position. Eur J Sport Sci 23(7):1240–1250.",
       "url": "https://doi.org/10.1080/17461391.2022.2100279",
-      "usedFor": "Overhead triceps: more growth despite lower strength."
+      "usedFor": "Overhead triceps: more growth despite lower strength.",
+      "sex": "both",
+      "sample": "21 young adults (14 men, 7 women)"
     },
     {
       "key": "Vigouroux 2006",
@@ -367,7 +561,9 @@
       "group": "Exercise biomechanics",
       "citation": "Vigouroux L, Quaine F, Labarre-Vila A, Moutet F (2006). Estimation of finger muscle tendon tensions and pulley forces during specific sport-climbing grip techniques. J Biomech 39(14):2583–2592.",
       "url": "https://doi.org/10.1016/j.jbiomech.2005.08.027",
-      "usedFor": "Edge lift: the slope-grip posture for comparison, the crimp posture of the model's check, where the edge presses, the passive moment of the bent-back fingertip joint, and the reference tendon tensions; its FDP:FDS ratios and pulley loads are the model’s check."
+      "usedFor": "Edge lift: the slope-grip posture for comparison, the crimp posture of the model's check, where the edge presses, the passive moment of the bent-back fingertip joint, and the reference tendon tensions; its FDP:FDS ratios and pulley loads are the model’s check.",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Fischer 2024",
@@ -375,7 +571,9 @@
       "group": "Exercise biomechanics",
       "citation": "Fischer G, Schneeberger M, Petter SA, Scheibler AG, Wolf P, Calcagni M, Schweizer A, Reissner L (2024). Motion analysis of the wrist and finger joints in sport climbing. Bioengineering 11(4):370. Open access (CC BY 4.0).",
       "url": "https://doi.org/10.3390/bioengineering11040370",
-      "usedFor": "Edge lift: the open-hand, half-crimp and full-crimp postures (middle finger, motion capture of elite climbers holding a 23 mm edge during climbing moves)."
+      "usedFor": "Edge lift: the open-hand, half-crimp and full-crimp postures (middle finger, motion capture of elite climbers holding a 23 mm edge during climbing moves).",
+      "sex": "unknown",
+      "sample": "11 elite climbers; TODO: sex"
     },
     {
       "key": "Schweizer 2001",
@@ -383,7 +581,9 @@
       "group": "Exercise biomechanics",
       "citation": "Schweizer A (2001). Biomechanical properties of the crimp grip position in rock climbers. J Biomech 34(2):217–223.",
       "url": "https://doi.org/10.1016/S0021-9290(00)00184-6",
-      "usedFor": "Edge lift: maximum fingertip force per finger in the crimp and open grips, and how far the flexor tendons bowstring over the middle joint under load."
+      "usedFor": "Edge lift: maximum fingertip force per finger in the crimp and open grips, and how far the flexor tendons bowstring over the middle joint under load.",
+      "sex": "both",
+      "sample": "4 recreational climbers (3 men, 1 woman)"
     },
     {
       "key": "An 1983",
@@ -391,14 +591,18 @@
       "group": "Body data",
       "citation": "An KN, Ueba Y, Chao EY, Cooney WP, Linscheid RL (1983). Tendon excursion and moment arm of index finger muscles. J Biomech 16(6):419–425.",
       "url": "https://doi.org/10.1016/0021-9290(83)90074-X",
-      "usedFor": "Edge lift: finger bone lengths and the FDP and FDS moment arms at the three finger joints."
+      "usedFor": "Edge lift: finger bone lengths and the FDP and FDS moment arms at the three finger joints.",
+      "sex": "unknown",
+      "sample": "7 hand specimens; sex not given"
     },
     {
       "key": "Murray 1995",
       "match": "Murray WM, Delp SL",
       "group": "Muscle activity",
       "citation": "Murray WM, Delp SL, Buchanan TS (1995). Variation of muscle moment arms with elbow and forearm position. J Biomech 28(5):513–525.",
-      "usedFor": "Biceps curl: how the biceps', brachialis' and brachioradialis' moment arms change with elbow angle, which sets the shape of their muscle weights."
+      "usedFor": "Biceps curl: how the biceps', brachialis' and brachioradialis' moment arms change with elbow angle, which sets the shape of their muscle weights.",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Folland 2008",
@@ -406,7 +610,9 @@
       "group": "Exercise biomechanics",
       "citation": "Folland J, Morris B (2008). Variable-cam resistance training machines: do they match the angle–torque relationship in humans? J Sports Sci 26(2):163–169.",
       "url": "https://doi.org/10.1080/02640410701370663",
-      "usedFor": "Leg extension: measured resistance profiles of knee-extension machines (mean of eight, and the two extremes) in place of an illustrative cam."
+      "usedFor": "Leg extension: measured resistance profiles of knee-extension machines (mean of eight, and the two extremes) in place of an illustrative cam.",
+      "sex": "none",
+      "sample": "machines (no participants)"
     },
     {
       "key": "Ono 2011",
@@ -414,7 +620,9 @@
       "group": "Muscle activity",
       "citation": "Ono T, Higashihara A, Fukubayashi T (2011). Hamstring functions during hip-extension exercise assessed with electromyography and magnetic resonance imaging. Res Sports Med 19(1):42–52.",
       "url": "https://doi.org/10.1080/15438627.2011.535769",
-      "usedFor": "Romanian deadlift: how the hamstrings' activity splits between biceps femoris, semitendinosus and semimembranosus (surface EMG, stiff-leg deadlift)."
+      "usedFor": "Romanian deadlift: how the hamstrings' activity splits between biceps femoris, semitendinosus and semimembranosus (surface EMG, stiff-leg deadlift).",
+      "sex": "men",
+      "sample": "6 healthy men"
     },
     {
       "key": "Messer 2018",
@@ -422,7 +630,9 @@
       "group": "Muscle activity",
       "citation": "Messer DJ, Bourne MN, Williams MD, Al Najjar A, Shield AJ (2018). Hamstring muscle use in women during hip extension and the Nordic hamstring exercise: a functional magnetic resonance imaging study. J Orthop Sports Phys Ther 48(8):607–612.",
       "url": "https://doi.org/10.2519/jospt.2018.7748",
-      "usedFor": "Leg curl: how the hamstrings' activity splits between the heads in knee flexion (MRI, Nordic exercise); also a contrasting result for hip extension."
+      "usedFor": "Leg curl: how the hamstrings' activity splits between the heads in knee flexion (MRI, Nordic exercise); also a contrasting result for hip extension.",
+      "sex": "women",
+      "sample": "6 recreationally active women"
     },
     {
       "key": "Park 2023",
@@ -430,7 +640,9 @@
       "group": "Muscle activity",
       "citation": "Park S, Lim W (2023). Comparison of muscle activity of hamstrings as knee flexors and hip extensors and effect of tibial and hip rotation on the contribution of hamstrings. J Bodyw Mov Ther 34:1–5.",
       "url": "https://doi.org/10.1016/j.jbmt.2023.04.029",
-      "usedFor": "Hamstrings: inner vs outer hamstrings in knee flexion and hip extension, and the shift towards the biceps femoris with the hip turned out (context for the per-head splits)."
+      "usedFor": "Hamstrings: inner vs outer hamstrings in knee flexion and hip extension, and the shift towards the biceps femoris with the hip turned out (context for the per-head splits).",
+      "sex": "both",
+      "sample": "23 young adults (8 men, 15 women)"
     },
     {
       "key": "Lin 1989",
@@ -438,7 +650,9 @@
       "group": "Body data",
       "citation": "Lin GT, Amadio PC, An KN, Cooney WP (1989). Functional anatomy of the human digital flexor pulley system. J Hand Surg Am 14(6):949–956.",
       "url": "https://doi.org/10.1016/S0363-5023(89)80043-7",
-      "usedFor": "Edge lift: length and position of the A2 and A4 pulleys."
+      "usedFor": "Edge lift: length and position of the A2 and A4 pulleys.",
+      "sex": "unknown",
+      "sample": "10 cadaver hands; sex not given"
     },
     {
       "key": "Escamilla 2000",
@@ -446,7 +660,9 @@
       "group": "Exercise biomechanics",
       "citation": "Escamilla RF, Francisco AC, Fleisig GS, Barrentine SW, Welch CM, Kayes AV, Speer KP, Andrews JR (2000). A three-dimensional biomechanical analysis of sumo and conventional style deadlifts. Med Sci Sports Exerc 32(7):1265–1275.",
       "url": "https://doi.org/10.1097/00005768-200007000-00013",
-      "usedFor": "Deadlift: stance width and toe angle of the conventional and sumo pulls (abstract), and the comparison of their joint moments."
+      "usedFor": "Deadlift: stance width and toe angle of the conventional and sumo pulls (abstract), and the comparison of their joint moments.",
+      "sex": "men",
+      "sample": "24 male powerlifters"
     },
     {
       "key": "Ferrer-Uris 2023",
@@ -454,7 +670,9 @@
       "group": "Muscle activity",
       "citation": "Ferrer-Uris B, Arias D, Torrado P, Marina M, Busquets A (2023). Exploring forearm muscle coordination and training applications of various grip positions during maximal isometric finger dead-hangs in rock climbers. PeerJ 11:e15464.",
       "url": "https://doi.org/10.7717/peerj.15464",
-      "usedFor": "Edge lift: direction check of the FDP/FDS split (surface EMG in maximal dead-hangs: more FDS in the crimp than the slope grip, FDP about the same)."
+      "usedFor": "Edge lift: direction check of the FDP/FDS split (surface EMG in maximal dead-hangs: more FDS in the crimp than the slope grip, FDP about the same).",
+      "sex": "both",
+      "sample": "25 climbers (22 men, 3 women)"
     },
     {
       "key": "Torr 2022",
@@ -462,7 +680,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Torr O, Randall T, Knowles R, Giles D, Atkins S (2022). Reliability and validity of a method for the assessment of sport rock climbers' isometric finger strength. J Strength Cond Res 36(8):2277–2282 (online 2020).",
       "url": "https://doi.org/10.1519/JSC.0000000000003548",
-      "usedFor": "Edge lift: calibration of the strength scale (one-arm hangs on a 20 mm rung, 421 intermediate to elite climbers: about 80–85% of body mass)."
+      "usedFor": "Edge lift: calibration of the strength scale (one-arm hangs on a 20 mm rung, 421 intermediate to elite climbers: about 80–85% of body mass).",
+      "sex": "both",
+      "sample": "climbers: 15 men (reliability), 229 men and women (validity; 44 women)"
     },
     {
       "key": "Rajagopal 2016",
@@ -470,7 +690,19 @@
       "group": "Body data",
       "citation": "Rajagopal AS, Dembia CL, DeMers MS, Delp DD, Hicks JL, Delp SL (2016). Full-body musculoskeletal model for muscle-driven simulation of human gait. IEEE Trans Biomed Eng 63(10):2068–2079.",
       "url": "https://doi.org/10.1109/TBME.2016.2586891",
-      "usedFor": "Hip abduction and adduction: the OpenSim leg model's muscle paths and maximum forces, for each hip muscle's moment arm at any hip bend (seated machines, trunk lean) and the 3D muscle lines (Rajagopal2016.osim from opensim-org/opensim-models, MIT licence; the numbers used are in data/opensim/hip-muscles.json with the licence notice). Also the plank's hip flexors (moment arm × force, least-effort sharing, tools/rajagopal-shares.mjs), and the 3D leg lifts' muscle drawings (every leg muscle's path, data/opensim/leg-paths.json)."
+      "usedFor": "Hip abduction and adduction: the OpenSim leg model's muscle paths and maximum forces, for each hip muscle's moment arm at any hip bend (seated machines, trunk lean) and the 3D muscle lines (Rajagopal2016.osim from opensim-org/opensim-models, MIT licence; the numbers used are in data/opensim/hip-muscles.json with the licence notice). Also the plank's hip flexors (moment arm × force, least-effort sharing, tools/rajagopal-shares.mjs), and the 3D leg lifts' muscle drawings (every leg muscle's path, data/opensim/leg-paths.json).",
+      "sex": "unknown",
+      "sample": "model: 21 cadavers and MRI of 24 young adults; TODO: sex"
+    },
+    {
+      "key": "Stansfield 2026",
+      "match": "Stansfield E",
+      "group": "Body data",
+      "citation": "Stansfield E, Kainz H (2026). A female population-averaged musculoskeletal model outperforms conventional male-based generic models in simulating female gait. bioRxiv (preprint, not peer reviewed).",
+      "url": "https://doi.org/10.64898/2026.08.23.746509",
+      "usedFor": "Hip abduction and adduction, female body: the average female OpenSim leg model's hip muscle paths, joint centres and forces (CC BY-NC 4.0: non-commercial use only; data/opensim/hip-muscles-female.json, calibrated like the male model).",
+      "sex": "women",
+      "sample": "MRI-based models of 25 women (about 166 cm, 59.6 kg)"
     },
     {
       "key": "Holzbaur 2005",
@@ -478,7 +710,9 @@
       "group": "Body data",
       "citation": "Holzbaur KRS, Murray WM, Delp SL (2005). A model of the upper extremity for simulating musculoskeletal surgery and analyzing neuromuscular control. Ann Biomed Eng 33(6):829–840.",
       "url": "https://doi.org/10.1007/s10439-005-3320-7",
-      "usedFor": "The 3D arm lifts' muscle paths (shoulder, elbow and forearm muscles): the Stanford-VA upper limb model (BSD licence), read from its SIMM files by tools/simm_arm_paths.py."
+      "usedFor": "The 3D arm lifts' muscle paths (shoulder, elbow and forearm muscles): the Stanford-VA upper limb model (BSD licence), read from its SIMM files by tools/simm_arm_paths.py.",
+      "sex": "men",
+      "sample": "model scaled to a 50th-percentile man"
     },
     {
       "key": "Uhlrich 2022",
@@ -486,7 +720,9 @@
       "group": "Body data",
       "citation": "Uhlrich SD, Jackson RW, Seth A, Kolesar JA, Delp SL (2022). Muscle coordination retraining inspired by musculoskeletal simulations reduces knee contact force. Sci Rep 12.",
       "url": "https://doi.org/10.1038/s41598-022-13386-9",
-      "usedFor": "Hip abduction and adduction: updated paths of the gluteus medius, gluteus minimus and TFL in the OpenSim leg model, closer to MRI and experimental moment arms (taken from RajagopalLaiUhlrich2023.osim, MIT licence)."
+      "usedFor": "Hip abduction and adduction: updated paths of the gluteus medius, gluteus minimus and TFL in the OpenSim leg model, closer to MRI and experimental moment arms (taken from RajagopalLaiUhlrich2023.osim, MIT licence).",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "McFarland 2021",
@@ -494,7 +730,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "McFarland DC, Binder-Markey BI, Nichols JA, Wohlman SJ, de Bruin M, Murray WM (2021). A musculoskeletal model of the hand and wrist capable of simulating functional tasks. bioRxiv 2021.12.28.474357.",
       "url": "https://doi.org/10.1101/2021.12.28.474357",
-      "usedFor": "Edge lift: the Muscles 3D view (bones and muscle paths of the ARMS hand model). NON-COMMERCIAL licence: this view and its data aren't covered by the site's CC BY licence."
+      "usedFor": "Edge lift: the Muscles 3D view (bones and muscle paths of the ARMS hand model). NON-COMMERCIAL licence: this view and its data aren't covered by the site's CC BY licence.",
+      "sex": "unknown",
+      "sample": "model; TODO: sex of the source data"
     },
     {
       "key": "Li 2001",
@@ -502,7 +740,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Li FX, Margetts S, Fowler I (2001). Use of 'chalk' in rock climbing: sine qua non or myth? J Sports Sci 19(6):427–432.",
       "url": "https://doi.org/10.1080/026404101300149375",
-      "usedFor": "Edge lift: the friction slider's range (fingertip on rock, maximum static coefficient 2.5–3.3; chalk lowered it)."
+      "usedFor": "Edge lift: the friction slider's range (fingertip on rock, maximum static coefficient 2.5–3.3; chalk lowered it).",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Fuss 2020",
@@ -510,7 +750,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Fuss FK, Weizman Y, Niegl G, Tan AM (2020). Climbers' perception of hold surface properties: roughness versus slip resistance. Front Psychol 11:252.",
       "url": "https://doi.org/10.3389/fpsyg.2020.00252",
-      "usedFor": "Edge lift: friction climbers actually use on hold surfaces (0.56–0.86) and what a 29° sloping surface needs (0.55)."
+      "usedFor": "Edge lift: friction climbers actually use on hold surfaces (0.56–0.86) and what a 29° sloping surface needs (0.55).",
+      "sex": "both",
+      "sample": "22 climbers (14 men, 8 women)"
     },
     {
       "key": "Dzidek 2017",
@@ -518,7 +760,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Dzidek BM, Adams MJ, Andrews JW, Zhang Z, Johnson SA (2017). Contact mechanics of the human finger pad under compressive loads. J R Soc Interface 14(127):20160935.",
       "url": "https://doi.org/10.1098/rsif.2016.0935",
-      "usedFor": "Edge lift: why the friction coefficient is held constant (on rough surfaces the finger pad's friction doesn't depend on the pressing force)."
+      "usedFor": "Edge lift: why the friction coefficient is held constant (on rough surfaces the finger pad's friction doesn't depend on the pressing force).",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Adams 2013",
@@ -526,7 +770,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Adams MJ, Johnson SA, Lefèvre P, Lévesque V, Hayward V, André T, Thonnard JL (2013). Finger pad friction and its role in grip and touch. J R Soc Interface 10(80):20120467. Open access.",
       "url": "https://doi.org/10.1098/rsif.2012.0467",
-      "usedFor": "Edge lift: the finger pad's contact area saturating above about 2 N, and the two-term (area + load) friction law that the pinch model builds on."
+      "usedFor": "Edge lift: the finger pad's contact area saturating above about 2 N, and the two-term (area + load) friction law that the pinch model builds on.",
+      "sex": "none",
+      "sample": "review"
     },
     {
       "key": "Huang 2026",
@@ -534,7 +780,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Huang Y, Li S, Peng Y, Yu J, Chen R, Ding X, et al. (2026). Mechanics and muscular activity characteristics of the pinch grip across varying hold widths and climber skill levels. J Sports Sci 44(4):431–442.",
       "url": "https://doi.org/10.1080/02640414.2025.2585743",
-      "usedFor": "Pinch lift: the maximal squeeze (whole-hand pinch of 5 and 8 cm wooden holds in 22 advanced climbers, no width difference), and the thenar eminence pressed on to enlarge the contact."
+      "usedFor": "Pinch lift: the maximal squeeze (whole-hand pinch of 5 and 8 cm wooden holds in 22 advanced climbers, no width difference), and the thenar eminence pressed on to enlarge the contact.",
+      "sex": "both",
+      "sample": "22 advanced climbers (12 men, 10 women)"
     },
     {
       "key": "Mathiowetz 1985",
@@ -542,7 +790,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Mathiowetz V, Kashman N, Volland G, Weber K, Dowe M, Rogers S (1985). Grip and pinch strength: normative data for adults. Arch Phys Med Rehabil 66(2):69–72.",
       "url": null,
-      "usedFor": "Pinch lift: comparison of the climbers' squeeze with the palmar (3-point) pinch of untrained adults (men about 104 N, women 73 N)."
+      "usedFor": "Pinch lift: comparison of the climbers' squeeze with the palmar (3-point) pinch of untrained adults (men about 104 N, women 73 N).",
+      "sex": "both",
+      "sample": "adults, men and women (normative data)"
     },
     {
       "key": "Massy-Westropp 2023",
@@ -550,7 +800,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Massy-Westropp C, Massy-Westropp N, Wechalekar H (2023). Normative values for pinch strength: relationship with joint hypermobility as measured with the Beighton criteria. J Hand Surg Glob Online 5(3):272–276. Open access.",
       "url": "https://doi.org/10.1016/j.jhsg.2023.01.007",
-      "usedFor": "Pinch lift: a recent sample of 3-point pinch norms for comparison (men 83–107 N by age)."
+      "usedFor": "Pinch lift: a recent sample of 3-point pinch norms for comparison (men 83–107 N by age).",
+      "sex": "both",
+      "sample": "adults, men and women (normative data)"
     },
     {
       "key": "Vigouroux 2011",
@@ -558,7 +810,9 @@
       "group": "Exercise biomechanics",
       "citation": "Vigouroux L, Domalain M, Berton E (2011). Effect of object width on muscle and joint forces during thumb-index finger grasping. J Appl Biomech 27(3):173–180.",
       "url": "https://doi.org/10.1123/jab.27.3.173",
-      "usedFor": "Pinch lift: the thumb and index finger postures on objects 3.5–7.5 cm wide; its flexor force per newton of grip is the model's check."
+      "usedFor": "Pinch lift: the thumb and index finger postures on objects 3.5–7.5 cm wide; its flexor force per newton of grip is the model's check.",
+      "sex": "unknown",
+      "sample": "10 adults; TODO: sex"
     },
     {
       "key": "Goislard de Monsabert 2023",
@@ -566,7 +820,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Goislard de Monsabert B, Caumes M, Berton E, Vigouroux L (2023). Influence of force-length relationship and task-specific constraints on finger force-generating capacities. Ann Biomed Eng. Read as the accepted manuscript (arXiv 2306.12842).",
       "url": "https://doi.org/10.1007/s10439-023-03276-0",
-      "usedFor": "Pinch lift: the wrist factor (pinch force about 25% lower with the wrist flexed about 38°, unchanged in extension; four-finger pressing barely affected)."
+      "usedFor": "Pinch lift: the wrist factor (pinch force about 25% lower with the wrist flexed about 38°, unchanged in extension; four-finger pressing barely affected).",
+      "sex": "both",
+      "sample": "18 adults (9 men, 9 women)"
     },
     {
       "key": "Dostal 1986",
@@ -574,7 +830,9 @@
       "group": "Body data",
       "citation": "Dostal WF, Soderberg GL, Andrews JG (1986). Actions of hip muscles. Phys Ther 66(3):351–361.",
       "url": "https://doi.org/10.1093/ptj/66.3.351",
-      "usedFor": "Hip abduction and adduction: the hip muscles' moment arms with the hip straight, and which muscles keep or lose their abduction action as the hip bends (seated machines)."
+      "usedFor": "Hip abduction and adduction: the hip muscles' moment arms with the hip straight, and which muscles keep or lose their abduction action as the hip bends (seated machines).",
+      "sex": "unknown",
+      "sample": "model from cadaver data; TODO: sex"
     },
     {
       "key": "Reinold 2009",
@@ -582,7 +840,9 @@
       "group": "Muscle activity",
       "citation": "Reinold MM, Escamilla RF, Wilk KE (2009). Current concepts in the scientific and clinical rationale behind exercises for glenohumeral and scapulothoracic musculature. J Orthop Sports Phys Ther 39(2):105–117.",
       "url": "https://doi.org/10.2519/jospt.2009.2835",
-      "usedFor": "Cross-checks (a review): the shoulder blade's turn with the arm overhead (pull-up and pulldown figures), and what the rotator cuff does in rows, presses and push-ups."
+      "usedFor": "Cross-checks (a review): the shoulder blade's turn with the arm overhead (pull-up and pulldown figures), and what the rotator cuff does in rows, presses and push-ups.",
+      "sex": "none",
+      "sample": "review"
     },
     {
       "key": "Wattanaprakornkul 2011",
@@ -590,7 +850,9 @@
       "group": "Muscle activity",
       "citation": "Wattanaprakornkul D, Halaki M, Cathers I, Ginn KA (2011). Direction-specific recruitment of rotator cuff muscles during bench press and row. J Electromyogr Kinesiol 21(6):1041–1049.",
       "url": "https://doi.org/10.1016/j.jelekin.2011.09.002",
-      "usedFor": "Rotator cuff in the bench press and rows (fine-wire EMG): the cuff's least share of the pectoralis or lats, and the supraspinatus' share."
+      "usedFor": "Rotator cuff in the bench press and rows (fine-wire EMG): the cuff's least share of the pectoralis or lats, and the supraspinatus' share.",
+      "sex": "unknown",
+      "sample": "15 adults; TODO: sex"
     },
     {
       "key": "Wattanaprakornkul 2011 (flexion)",
@@ -598,7 +860,9 @@
       "group": "Muscle activity",
       "citation": "Wattanaprakornkul D, Cathers I, Halaki M, Ginn KA (2011). The rotator cuff muscles have a direction specific recruitment pattern during shoulder flexion and extension exercises. J Sci Med Sport 14(5):376–382.",
       "url": "https://doi.org/10.1016/j.jsams.2011.01.001",
-      "usedFor": "Rotator cuff in the front raise (fine-wire EMG, dumbbell raised forwards lying face down): its weights against the deltoid."
+      "usedFor": "Rotator cuff in the front raise (fine-wire EMG, dumbbell raised forwards lying face down): its weights against the deltoid.",
+      "sex": "unknown",
+      "sample": "15 adults; TODO: sex"
     },
     {
       "key": "Townsend 1991",
@@ -606,7 +870,9 @@
       "group": "Muscle activity",
       "citation": "Townsend H, Jobe FW, Pink M, Perry J (1991). Electromyographic analysis of the glenohumeral muscles during a baseball rehabilitation program. Am J Sports Med 19(3):264–272.",
       "url": "https://doi.org/10.1177/036354659101900309",
-      "usedFor": "Subscapularis and supraspinatus in the overhead press (fine-wire EMG, military press): their shares of the anterior deltoid."
+      "usedFor": "Subscapularis and supraspinatus in the overhead press (fine-wire EMG, military press): their shares of the anterior deltoid.",
+      "sex": "men",
+      "sample": "15 men"
     },
     {
       "key": "Braman 2009",
@@ -614,7 +880,9 @@
       "group": "Body data",
       "citation": "Braman JP, Engel SC, LaPrade RF, Ludewig PM (2009). In vivo assessment of scapulohumeral rhythm during unconstrained overhead reaching in asymptomatic subjects. J Shoulder Elbow Surg 18(6):960–967.",
       "url": "https://doi.org/10.1016/j.jse.2009.02.001",
-      "usedFor": "Shoulder raises and the straight-arm pulldown: how much of arm elevation is the shoulder blade turning (about 2.3 : 1 shoulder joint to shoulder blade when raising, 2.7 lowering; Inman's classic 2 : 1), noted as what the single-joint model leaves out. Also the pull-up and pulldown 3D figures: the shoulder blades drawn turned upwards by the arm's elevation ÷ 3.7 (the lowering ratio, as the pull brings the arms down; display only)."
+      "usedFor": "Shoulder raises and the straight-arm pulldown: how much of arm elevation is the shoulder blade turning (about 2.3 : 1 shoulder joint to shoulder blade when raising, 2.7 lowering; Inman's classic 2 : 1), noted as what the single-joint model leaves out. Also the pull-up and pulldown 3D figures: the shoulder blades drawn turned upwards by the arm's elevation ÷ 3.7 (the lowering ratio, as the pull brings the arms down; display only).",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Latz 2019",
@@ -622,7 +890,9 @@
       "group": "Body data",
       "citation": "Latz D, Koukos C, Boeckers P, Jungbluth P, Schiffner E, Kaufmann R, Gehrmann SV (2019). Influence of wrist position on the metacarpophalangeal joint motion of the index through small finger. Hand 14(2):259–263.",
       "url": "https://doi.org/10.1177/1558944717736823",
-      "usedFor": "Edge lift: active range of each finger's knuckle (MCP flexion and extension, wrist neutral), the limits of the four-finger reach search."
+      "usedFor": "Edge lift: active range of each finger's knuckle (MCP flexion and extension, wrist neutral), the limits of the four-finger reach search.",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Lin 1990",
@@ -630,7 +900,9 @@
       "group": "Body data",
       "citation": "Lin GT, Cooney WP, Amadio PC, An KN (1990). Mechanical properties of human pulleys. J Hand Surg Br 15(4):429–434.",
       "url": "https://doi.org/10.1016/0266-7681(90)90085-I",
-      "usedFor": "Edge lift: breaking loads of the A2 and A4 pulleys (cadaver), shown against the model’s pulley loads."
+      "usedFor": "Edge lift: breaking loads of the A2 and A4 pulleys (cadaver), shown against the model’s pulley loads.",
+      "sex": "unknown",
+      "sample": "5 cadaver hands; sex not given"
     },
     {
       "key": "Delp 1996",
@@ -638,7 +910,9 @@
       "group": "Strength curves",
       "citation": "Delp SL, Grierson AE, Buchanan TS (1996). Maximum isometric moments generated by the wrist muscles in flexion-extension and radial-ulnar deviation. J Biomech 29(10):1371–1375.",
       "url": "https://doi.org/10.1016/0021-9290(96)00029-2",
-      "usedFor": "Wrist curls: wrist flexion and extension strength vs wrist angle and peak moments."
+      "usedFor": "Wrist curls: wrist flexion and extension strength vs wrist angle and peak moments.",
+      "sex": "men",
+      "sample": "10 healthy men"
     },
     {
       "key": "Gonzalez 1997",
@@ -646,7 +920,9 @@
       "group": "Muscle activity",
       "citation": "Gonzalez RV, Buchanan TS, Delp SL (1997). How muscle architecture and moment arms affect wrist flexion-extension moments. J Biomech 30(7):705–712.",
       "url": "https://doi.org/10.1016/S0021-9290(97)00015-8",
-      "usedFor": "Wrist curls: each wrist muscle's moment potential (size × moment arm) at two wrist angles, which sets the muscle weights; the finger flexors' large share."
+      "usedFor": "Wrist curls: each wrist muscle's moment potential (size × moment arm) at two wrist angles, which sets the muscle weights; the finger flexors' large share.",
+      "sex": "unknown",
+      "sample": "model from cadaver data, checked against Delp et al. 1996's 10 men; TODO: sex of the cadavers"
     },
     {
       "key": "Ramsay 2009",
@@ -654,7 +930,9 @@
       "group": "Muscle activity",
       "citation": "Ramsay JW, Hunter BV, Gonzalez RV (2009). Muscle moment arm and normalized moment contributions as reference data for musculoskeletal elbow and wrist joint models. J Biomech 42(4):463–473.",
       "url": "https://doi.org/10.1016/j.jbiomech.2008.11.035",
-      "usedFor": "Biceps curl: the levels of the biceps', brachialis' and brachioradialis' weights (normalized potential moments in elbow flexion)."
+      "usedFor": "Biceps curl: the levels of the biceps', brachialis' and brachioradialis' weights (normalized potential moments in elbow flexion).",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Yamamoto 2015",
@@ -662,7 +940,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Yamamoto Y, Kato H, Fukuda T, Tsuga Y, Miyakawa S (2015). Effect of knee flexion angles during maximum isometric hip extension. Jpn J Phys Fitness Sports Med 64(3):289–294.",
       "url": "https://doi.org/10.7600/jspfsm.64.289",
-      "usedFor": "Multi-joint lifts: hip-extension strength with the knee bent 90° vs nearly straight (82%), the hamstrings' two-joint effect at the hip."
+      "usedFor": "Multi-joint lifts: hip-extension strength with the knee bent 90° vs nearly straight (82%), the hamstrings' two-joint effect at the hip.",
+      "sex": "men",
+      "sample": "10 healthy men"
     },
     {
       "key": "Danneskiold-Samsøe 2009",
@@ -670,7 +950,10 @@
       "group": "Strength curves",
       "citation": "Danneskiold-Samsøe B, Bartels EM, Bülow PM, Lund H, Stockmarr A, Holm CC, Wätjen I, Appleyard M, Bliddal H (2009). Isokinetic and isometric muscle strength in a healthy population with special reference to age and gender. Acta Physiol 197(Suppl 673):1–68.",
       "url": "https://doi.org/10.1111/j.1748-1716.2009.02022.x",
-      "usedFor": "Hip adduction and abduction peak torques for healthy young men (multi-joint lifts' sideways hip)."
+      "usedFor": "Hip adduction and abduction peak torques for healthy young men (multi-joint lifts' sideways hip).",
+      "sex": "both",
+      "sample": "443 adults in six age groups from age 20 (138 men, 305 women)",
+      "uses": "the men's values (aged 20–29); the women's for the female body's cross-checks"
     },
     {
       "key": "Padovan 2025",
@@ -678,7 +961,9 @@
       "group": "Muscle activity",
       "citation": "Padovan R, Cè E, Longo S, Tornatore G, Esposito F, Coratella G (2025). High-density surface electromyography excitation of prime movers across scapular positions in the seated row. J Funct Morphol Kinesiol 11(1):6.",
       "url": "https://doi.org/10.3390/jfmk11010006",
-      "usedFor": "Rows: posterior deltoid and middle trapezius at about 0.7 × the lats (surface EMG, seated row)."
+      "usedFor": "Rows: posterior deltoid and middle trapezius at about 0.7 × the lats (surface EMG, seated row).",
+      "sex": "men",
+      "sample": "14 resistance-trained men"
     },
     {
       "key": "Padovan 2026",
@@ -686,7 +971,9 @@
       "group": "Muscle activity",
       "citation": "Padovan R, Cè E, Longo S, Tornatore G, Trentin C, Esposito F, Coratella G (2026). High-density surface electromyography excitation of prime movers in the narrow vs. wide grip seated row exercise. J Hum Kinet 104:71–86.",
       "url": "https://doi.org/10.5114/jhk/209550",
-      "usedFor": "Rows: grip width leaves the posterior deltoid alike; a wide grip brings in more trapezius."
+      "usedFor": "Rows: grip width leaves the posterior deltoid alike; a wide grip brings in more trapezius.",
+      "sex": "men",
+      "sample": "14 resistance-trained men (same group)"
     },
     {
       "key": "de Abreu Vasconcelos 2023",
@@ -694,7 +981,9 @@
       "group": "Muscle activity",
       "citation": "de Abreu Vasconcelos CMW, Lopes CR, Almeida VM, Krause Neto W, Soares E (2023). Effect of different grip position and shoulder-abduction angle on muscle strength and activation during the seated cable row. Int J Strength Cond 3(1).",
       "url": "https://doi.org/10.47206/ijsc.v3i1.190",
-      "usedFor": "Rows: posterior deltoid and trapezius rise with the elbows out (direction)."
+      "usedFor": "Rows: posterior deltoid and trapezius rise with the elbows out (direction).",
+      "sex": "both",
+      "sample": "21 trained adults (11 men, 10 women)"
     },
     {
       "key": "Dickie 2017",
@@ -702,7 +991,9 @@
       "group": "Muscle activity",
       "citation": "Dickie JA, Faulkner JA, Barnes MJ, Lark SD (2017). Electromyographic analysis of muscle activation during pull-up variations. J Electromyogr Kinesiol 32:30–36.",
       "url": "https://doi.org/10.1016/j.jelekin.2016.11.004",
-      "usedFor": "Pull-ups and pulldowns: infraspinatus against the lats in four grips."
+      "usedFor": "Pull-ups and pulldowns: infraspinatus against the lats in four grips.",
+      "sex": "men",
+      "sample": "19 strength-trained men"
     },
     {
       "key": "Thorborg 2010",
@@ -710,7 +1001,9 @@
       "group": "Strength curves",
       "citation": "Thorborg K, Petersen J, Magnusson SP, Hölmich P (2010). Clinical assessment of hip strength using a hand-held dynamometer is reliable. Scand J Med Sci Sports 20(3):493–501.",
       "url": "https://doi.org/10.1111/j.1600-0838.2009.00958.x",
-      "usedFor": "Hip adduction peak: adduction about as strong as abduction."
+      "usedFor": "Hip adduction peak: adduction about as strong as abduction.",
+      "sex": "both",
+      "sample": "9 adults (5 men, 4 women)"
     },
     {
       "key": "Alvarenga 2019",
@@ -718,7 +1011,9 @@
       "group": "Strength curves",
       "citation": "Alvarenga G, Kiyomoto HD, Martinez EC, Polesello G, Alves VLS (2019). Normative isometric hip muscle force values assessed by a manual dynamometer. Acta Ortop Bras 27(2):124–128.",
       "url": "https://doi.org/10.1590/1413-785220192702202596",
-      "usedFor": "Hip adduction peak: adductors and abductors equally strong (young women)."
+      "usedFor": "Hip adduction peak: adductors and abductors equally strong (young women).",
+      "sex": "women",
+      "sample": "52 women aged 20–29"
     },
     {
       "key": "Juan-Recio 2025",
@@ -726,7 +1021,9 @@
       "group": "Training context",
       "citation": "Juan-Recio C, Prat-Luri A, Rondón-Espinosa H, Barbado D, Vera-Garcia FJ (2025). Effect of body position and support surface on the postural control challenge during the Pallof press exercise: a smartphone accelerometer-based study. Medicina 61(2):312.",
       "url": "https://doi.org/10.3390/medicina61020312",
-      "usedFor": "Pallof press: typical training load (default 5 kg)."
+      "usedFor": "Pallof press: typical training load (default 5 kg).",
+      "sex": "both",
+      "sample": "12 physically active young men and women (TODO: split)"
     },
     {
       "key": "De Los Ríos-Calonge 2026",
@@ -734,7 +1031,9 @@
       "group": "Strength curves",
       "citation": "De Los Ríos-Calonge J, Juan-Recio C, Miralles-Iborra A, Prat-Luri A, Barbado D, Vera-Garcia FJ (2026). A load-cell-based approach to assess maximal break force during the Pallof press: test–retest reliability and postural differences. Preprints 202606.1948 (not peer-reviewed).",
       "url": "https://doi.org/10.20944/preprints202606.1948.v1",
-      "usedFor": "Pallof press: the sideways pull at which standing or kneeling lifters lose their stance (cross-check)."
+      "usedFor": "Pallof press: the sideways pull at which standing or kneeling lifters lose their stance (cross-check).",
+      "sex": "men",
+      "sample": "22 physically active men"
     },
     {
       "key": "Dodds 2014",
@@ -742,7 +1041,10 @@
       "group": "Body data",
       "citation": "Dodds RM, Syddall HE, Cooper R, et al. (2014). Grip strength across the life course: normative data from twelve British studies. PLoS ONE 9(12):e113637.",
       "url": "https://doi.org/10.1371/journal.pone.0113637",
-      "usedFor": "The holding loads' grip effort: typical maximal grip (men 51 kg, women 31 kg)."
+      "usedFor": "The holding loads' grip effort: typical maximal grip (men 51 kg, women 31 kg).",
+      "sex": "both",
+      "sample": "49,964 adults (26,687 women)",
+      "uses": "the men's peak; women's given in the note"
     },
     {
       "key": "Tan 1993",
@@ -750,7 +1052,9 @@
       "group": "Strength curves",
       "citation": "Tan JC, Parnianpour M, Nordin M, Hofer H, Willems B (1993). Isometric maximal and submaximal trunk extension at different flexed positions in standing. Spine 18(16):2480–2490.",
       "url": "https://doi.org/10.1097/00007632-199312000-00018",
-      "usedFor": "Lower back in lifting postures: extension strength upright and with the trunk bent 15° and 35°."
+      "usedFor": "Lower back in lifting postures: extension strength upright and with the trunk bent 15° and 35°.",
+      "sex": "men",
+      "sample": "31 men"
     },
     {
       "key": "Gallagher 1997",
@@ -758,7 +1062,9 @@
       "group": "Strength curves",
       "citation": "Gallagher S (1997). Trunk extension strength and muscle activity in standing and kneeling postures. Spine 22(16):1864–1872.",
       "url": "https://doi.org/10.1097/00007632-199708150-00011",
-      "usedFor": "Lower back in lifting postures: standing extension strength at 22.5–67.5° of trunk flexion."
+      "usedFor": "Lower back in lifting postures: standing extension strength at 22.5–67.5° of trunk flexion.",
+      "sex": "men",
+      "sample": "21 men"
     },
     {
       "key": "Mawston 2021",
@@ -766,7 +1072,9 @@
       "group": "Strength curves",
       "citation": "Mawston G, Holder L, O'Sullivan P, Boocock M (2021). Flexed lumbar spine postures are associated with greater strength and efficiency than lordotic postures during a maximal lift in pain-free individuals. Gait Posture 86:245–250.",
       "url": "https://doi.org/10.1016/j.gaitpost.2021.02.029",
-      "usedFor": "Lower back in lifting postures: extensor moment in a maximal lift, back arched to rounded."
+      "usedFor": "Lower back in lifting postures: extensor moment in a maximal lift, back arched to rounded.",
+      "sex": "both",
+      "sample": "26 adults (13 men, 13 women)"
     },
     {
       "key": "Dolan 1994",
@@ -774,7 +1082,9 @@
       "group": "Strength curves",
       "citation": "Dolan P, Mannion AF, Adams MA (1994). Passive tissues help the back muscles to generate extensor moments during lifting. J Biomech 27(8):1077–1085.",
       "url": "https://doi.org/10.1016/0021-9290(94)90224-0",
-      "usedFor": "Lower back: the upper end of the lifting-posture range (430 Nm) and the passive tissues' share."
+      "usedFor": "Lower back: the upper end of the lifting-posture range (430 Nm) and the passive tissues' share.",
+      "sex": "both",
+      "sample": "149 adults (23 men, 126 women)"
     },
     {
       "key": "Cholewicki 1991",
@@ -782,7 +1092,9 @@
       "group": "Exercise biomechanics",
       "citation": "Cholewicki J, McGill SM, Norman RW (1991). Lumbar spine loads during the lifting of extremely heavy weights. Med Sci Sports Exerc 23(10):1179–1186.",
       "url": "https://doi.org/10.1249/00005768-199110000-00012",
-      "usedFor": "Lower back: what national-level powerlifters reach in deadlifts (for the strength slider)."
+      "usedFor": "Lower back: what national-level powerlifters reach in deadlifts (for the strength slider).",
+      "sex": "both",
+      "sample": "57 powerlifters (44 men, 13 women)"
     },
     {
       "key": "McNabb 2024",
@@ -790,7 +1102,9 @@
       "group": "Strength curves",
       "citation": "McNabb K, Sánchez MB, Selfe J, Reeves ND, Callaghan M (2024). Handheld dynamometry: validity and reliability of measuring hip joint rate of torque development and peak torque. PLoS ONE 19(8):e0308956.",
       "url": "https://doi.org/10.1371/journal.pone.0308956",
-      "usedFor": "Cross-check of the hip adduction peak (it measured about half of the value used)."
+      "usedFor": "Cross-check of the hip adduction peak (it measured about half of the value used).",
+      "sex": "both",
+      "sample": "30 adults (13 men, 17 women)"
     },
     {
       "key": "O'Connell 2021",
@@ -798,14 +1112,18 @@
       "group": "Two-joint muscles and grip",
       "citation": "O'Connell DG, Cooper KA, Richeson SM, Moeller MB, Stephens JW, Key DJ (2021). The effect of forearm position on elbow flexion strength in nursing, occupational, and physical therapy students. Work 69:403–409.",
       "url": "https://doi.org/10.3233/WOR-213486",
-      "usedFor": "Curls: cross-check of grip strength (neutral strongest, palms down weakest, at 90°)."
+      "usedFor": "Curls: cross-check of grip strength (neutral strongest, palms down weakest, at 90°).",
+      "sex": "unknown",
+      "sample": "85 students; TODO: sex"
     },
     {
       "key": "Provins 1955",
       "match": "Provins KA, Salter N",
       "group": "Two-joint muscles and grip",
       "citation": "Provins KA, Salter N (1955). Maximum torque exerted about the elbow joint. J Appl Physiol 7(4):393–398.",
-      "usedFor": "Curls: cross-check, the mid-position (neutral grip) strongest with a handle."
+      "usedFor": "Curls: cross-check, the mid-position (neutral grip) strongest with a handle.",
+      "sex": "unknown",
+      "sample": "12 adults; TODO: sex"
     },
     {
       "key": "Tsunoda 1993",
@@ -813,7 +1131,9 @@
       "group": "Strength curves",
       "citation": "Tsunoda N, O'Hagan F, Sale DG, MacDougall JD (1993). Elbow flexion strength curves in untrained men and women and male bodybuilders. Eur J Appl Physiol 66:235–239.",
       "url": "https://doi.org/10.1007/BF00235099",
-      "usedFor": "Biceps curl: cross-check of the elbow-flexion strength curve's peak angle and size."
+      "usedFor": "Biceps curl: cross-check of the elbow-flexion strength curve's peak angle and size.",
+      "sex": "both",
+      "sample": "18 men, 15 women, 11 male bodybuilders"
     },
     {
       "key": "Lieber 1992",
@@ -821,7 +1141,9 @@
       "group": "Body data",
       "citation": "Lieber RL, Jacobson MD, Fazeli BM, Abrams RA, Botte MJ (1992). Architecture of selected muscles of the arm and forearm: anatomy and implications for tendon transfer. J Hand Surg Am 17(5):787–798.",
       "url": "https://doi.org/10.1016/0363-5023(92)90444-T",
-      "usedFor": "Edge lift: FDP and FDS muscle size per finger, which sets how the block splits between the fingers (least effort)."
+      "usedFor": "Edge lift: FDP and FDS muscle size per finger, which sets how the block splits between the fingers (least effort).",
+      "sex": "unknown",
+      "sample": "18 cadavers; sex not given"
     },
     {
       "key": "Lusk 2010",
@@ -829,7 +1151,9 @@
       "group": "Muscle activity",
       "citation": "Lusk SJ, Hale BD, Russell DM (2010). Grip width and forearm orientation effects on muscle activity during the lat pull-down. J Strength Cond Res 24(7):1895–1900.",
       "url": "https://doi.org/10.1519/JSC.0b013e3181ddb0ab",
-      "usedFor": "Lat pulldown: lats, middle trapezius and biceps by grip width and forearm turn; the lats' link to the elbow in pulls."
+      "usedFor": "Lat pulldown: lats, middle trapezius and biceps by grip width and forearm turn; the lats' link to the elbow in pulls.",
+      "sex": "men",
+      "sample": "12 men"
     },
     {
       "key": "Lehman 2004",
@@ -837,7 +1161,9 @@
       "group": "Muscle activity",
       "citation": "Lehman GJ, Buchan DD, Lundy A, Myers N, Nalborczyk A (2004). Variations in muscle activation levels during traditional latissimus dorsi weight training exercises: an experimental study. Dyn Med 3:4.",
       "url": "https://doi.org/10.1186/1476-5918-3-4",
-      "usedFor": "Pulldowns and seated rows: lats, biceps and middle trapezius."
+      "usedFor": "Pulldowns and seated rows: lats, biceps and middle trapezius.",
+      "sex": "men",
+      "sample": "12 healthy men"
     },
     {
       "key": "Youdas 2010",
@@ -845,7 +1171,9 @@
       "group": "Muscle activity",
       "citation": "Youdas JW, Amundson CL, Cicero KS, Hahn JJ, Harezlak DT, Hollman JH (2010). Surface electromyographic activation patterns and elbow joint motion during a pull-up, chin-up, or Perfect-Pullup rotational exercise. J Strength Cond Res 24(12):3404–3414.",
       "url": "https://doi.org/10.1519/JSC.0b013e3181f1598c",
-      "usedFor": "Pull-up and chin-up: lats, biceps and other muscles."
+      "usedFor": "Pull-up and chin-up: lats, biceps and other muscles.",
+      "sex": "both",
+      "sample": "25 adults (21 men, 4 women)"
     },
     {
       "key": "Signorile 2002",
@@ -853,7 +1181,9 @@
       "group": "Muscle activity",
       "citation": "Signorile JF, Zink AJ, Szwed SP (2002). A comparative electromyographical investigation of muscle utilization patterns using various hand positions during the lat pull-down. J Strength Cond Res 16(4):539–546.",
       "url": "https://doi.org/10.1519/00124278-200211000-00008",
-      "usedFor": "Lat pulldown hand positions, bar in front vs behind the neck."
+      "usedFor": "Lat pulldown hand positions, bar in front vs behind the neck.",
+      "sex": "men",
+      "sample": "10 healthy men"
     },
     {
       "key": "Di Fonza 2026",
@@ -861,7 +1191,9 @@
       "group": "Muscle activity",
       "citation": "Di Fonza D, Di Claudio G, Colantuono G, Persichini L, Cerulo N, Sangregorio B, Buonsenso A, Fiorilli G, Calcagno G, di Cagno A (2026). Electromyographic analysis of latissimus dorsi activation during common resistance training exercises: a narrative review. J Funct Morphol Kinesiol 11(3):315.",
       "url": "https://doi.org/10.3390/jfmk11030315",
-      "usedFor": "Lats across pulldowns, rows and pull-ups (review)."
+      "usedFor": "Lats across pulldowns, rows and pull-ups (review).",
+      "sex": "none",
+      "sample": "review of EMG studies (TODO: share of women)"
     },
     {
       "key": "Campos 2020",
@@ -869,7 +1201,9 @@
       "group": "Muscle activity",
       "citation": "Campos YAC, Vianna JM, Guimarães MP, Oliveira JLD, Hernández-Mosqueira C, da Silva SF, Marchetti PH (2020). Different shoulder exercises affect the activation of deltoid portions in resistance-trained individuals. J Hum Kinet 75:5–14.",
       "url": "https://doi.org/10.2478/hukin-2020-0033",
-      "usedFor": "Deltoid parts in the bench press, fly, shoulder press and lateral raise."
+      "usedFor": "Deltoid parts in the bench press, fly, shoulder press and lateral raise.",
+      "sex": "men",
+      "sample": "13 men"
     },
     {
       "key": "Saeterbakken 2013",
@@ -877,7 +1211,9 @@
       "group": "Muscle activity",
       "citation": "Saeterbakken AH, Fimland MS (2013). Effects of body position and loading modality on muscle activity and strength in shoulder presses. J Strength Cond Res 27(7):1824–1831.",
       "url": "https://doi.org/10.1519/JSC.0b013e318276b873",
-      "usedFor": "Overhead press: seated vs standing, barbell vs dumbbells."
+      "usedFor": "Overhead press: seated vs standing, barbell vs dumbbells.",
+      "sex": "men",
+      "sample": "15 healthy men"
     },
     {
       "key": "Saeterbakken 2011",
@@ -885,7 +1221,9 @@
       "group": "Muscle activity",
       "citation": "Saeterbakken AH, van den Tillaar R, Fimland MS (2011). A comparison of muscle activity and 1-RM strength of three chest-press exercises with different stability requirements. J Sports Sci 29(5):533–538.",
       "url": "https://doi.org/10.1080/02640414.2010.543916",
-      "usedFor": "Bench press: barbell, dumbbell and Smith machine."
+      "usedFor": "Bench press: barbell, dumbbell and Smith machine.",
+      "sex": "men",
+      "sample": "12 trained men"
     },
     {
       "key": "Trebs 2010",
@@ -893,7 +1231,9 @@
       "group": "Muscle activity",
       "citation": "Trebs AA, Brandenburg JP, Pitney WA (2010). An electromyography analysis of 3 muscles surrounding the shoulder joint during the performance of a chest press exercise at several angles. J Strength Cond Res 24(7):1925–1930.",
       "url": "https://doi.org/10.1519/JSC.0b013e3181ddfae7",
-      "usedFor": "Incline bench: pectoral heads and anterior deltoid by bench angle."
+      "usedFor": "Incline bench: pectoral heads and anterior deltoid by bench angle.",
+      "sex": "men",
+      "sample": "15 men"
     },
     {
       "key": "Ekstrom 2003",
@@ -901,7 +1241,9 @@
       "group": "Muscle activity",
       "citation": "Ekstrom RA, Donatelli RA, Soderberg GL (2003). Surface electromyographic analysis of exercises for the trapezius and serratus anterior muscles. J Orthop Sports Phys Ther 33(5):247–258.",
       "url": "https://doi.org/10.2519/jospt.2003.33.5.247",
-      "usedFor": "Lateral and front raise: serratus anterior and trapezius weights."
+      "usedFor": "Lateral and front raise: serratus anterior and trapezius weights.",
+      "sex": "both",
+      "sample": "30 adults (10 men, 20 women)"
     },
     {
       "key": "Andersen 2018",
@@ -909,7 +1251,9 @@
       "group": "Muscle activity",
       "citation": "Andersen V, Fimland MS, Mo DA, Iversen VM, Vederhus T, Rockland Hellebø LR, Nordaune KI, Saeterbakken AH (2018). Electromyographic comparison of barbell deadlift, hex bar deadlift, and hip thrust exercises: a cross-over study. J Strength Cond Res 32(3):587–593.",
       "url": "https://doi.org/10.1519/JSC.0000000000001826",
-      "usedFor": "Deadlift, trap-bar deadlift and hip thrust: glutes, hamstrings, back muscles."
+      "usedFor": "Deadlift, trap-bar deadlift and hip thrust: glutes, hamstrings, back muscles.",
+      "sex": "men",
+      "sample": "13 resistance-trained men"
     },
     {
       "key": "Contreras 2015",
@@ -917,7 +1261,9 @@
       "group": "Muscle activity",
       "citation": "Contreras B, Vigotsky AD, Schoenfeld BJ, Beardsley C, Cronin J (2015). A comparison of gluteus maximus, biceps femoris, and vastus lateralis electromyographic activity in the back squat and barbell hip thrust exercises. J Appl Biomech 31(6):452–458.",
       "url": "https://doi.org/10.1123/jab.2014-0301",
-      "usedFor": "Hip thrust vs back squat."
+      "usedFor": "Hip thrust vs back squat.",
+      "sex": "women",
+      "sample": "13 trained women"
     },
     {
       "key": "McCurdy 2018",
@@ -925,7 +1271,9 @@
       "group": "Muscle activity",
       "citation": "McCurdy K, Walker J, Yuen D (2018). Gluteus maximus and hamstring activation during selected weight-bearing resistance exercises. J Strength Cond Res 32(3):594–601.",
       "url": "https://doi.org/10.1519/JSC.0000000000001893",
-      "usedFor": "Squat, split squat and stiff-leg deadlift: glutes and hamstrings."
+      "usedFor": "Squat, split squat and stiff-leg deadlift: glutes and hamstrings.",
+      "sex": "women",
+      "sample": "18 trained women"
     },
     {
       "key": "da Silva 2017",
@@ -933,7 +1281,9 @@
       "group": "Muscle activity",
       "citation": "da Silva JJ, Schoenfeld BJ, Marchetti PN, Pecoraro SL, Greve JM, Marchetti PH (2017). Muscle activation differs between partial and full back squat exercise with external load equated. J Strength Cond Res 31(6):1688–1693.",
       "url": "https://doi.org/10.1519/JSC.0000000000001713",
-      "usedFor": "Squat depth: glutes, quadriceps, soleus."
+      "usedFor": "Squat depth: glutes, quadriceps, soleus.",
+      "sex": "men",
+      "sample": "15 resistance-trained men"
     },
     {
       "key": "Escamilla 2001",
@@ -941,7 +1291,9 @@
       "group": "Muscle activity",
       "citation": "Escamilla RF, Fleisig GS, Zheng N, Lander JE, Barrentine SW, Andrews JR, Bergemann BW, Moorman CT (2001). Effects of technique variations on knee biomechanics during the squat and leg press. Med Sci Sports Exerc 33(9):1552–1566.",
       "url": "https://doi.org/10.1097/00005768-200109000-00020",
-      "usedFor": "Squat and leg press: stance and toe angle."
+      "usedFor": "Squat and leg press: stance and toe angle.",
+      "sex": "men",
+      "sample": "10 experienced male lifters"
     },
     {
       "key": "Alkner 2000",
@@ -949,7 +1301,9 @@
       "group": "Muscle activity",
       "citation": "Alkner BA, Tesch PA, Berg HE (2000). Quadriceps EMG/force relationship in knee extension and leg press. Med Sci Sports Exerc 32(2):459–463.",
       "url": "https://doi.org/10.1097/00005768-200002000-00030",
-      "usedFor": "Leg extension vs leg press: quadriceps."
+      "usedFor": "Leg extension vs leg press: quadriceps.",
+      "sex": "men",
+      "sample": "9 healthy men"
     },
     {
       "key": "Bourne 2017",
@@ -957,7 +1311,9 @@
       "group": "Muscle activity",
       "citation": "Bourne MN, Williams MD, Opar DA, Al Najjar A, Kerr GK, Shield AJ (2017). Impact of exercise selection on hamstring muscle activation. Br J Sports Med 51(13):1021–1028.",
       "url": "https://doi.org/10.1136/bjsports-2015-095739",
-      "usedFor": "Hamstrings across hinges, curls and kickbacks."
+      "usedFor": "Hamstrings across hinges, curls and kickbacks.",
+      "sex": "men",
+      "sample": "24 recreationally active men"
     },
     {
       "key": "Muyor 2022",
@@ -965,7 +1321,9 @@
       "group": "Muscle activity",
       "citation": "Muyor JM, López-Miñarro PA, Alacid F (2022). Comparison of electromyographic activity during barbell pullover and straight arm pulldown exercises. Appl Sci 12(21):11138.",
       "url": "https://doi.org/10.3390/app122111138",
-      "usedFor": "Straight-arm pulldown vs pullover."
+      "usedFor": "Straight-arm pulldown vs pullover.",
+      "sex": "unknown",
+      "sample": "20 active adults; TODO: sex"
     },
     {
       "key": "Kholinne 2018",
@@ -973,7 +1331,9 @@
       "group": "Muscle activity",
       "citation": "Kholinne E, Zulkarnain RF, Sun YC, Lim S, Chun JM, Jeon IH (2018). The different role of each head of the triceps brachii muscle in elbow extension. Acta Orthop Traumatol Turc 52(3):201–205.",
       "url": "https://doi.org/10.1016/j.aott.2018.02.005",
-      "usedFor": "Triceps heads by shoulder angle."
+      "usedFor": "Triceps heads by shoulder angle.",
+      "sex": "both",
+      "sample": "10 adults (8 men, 2 women)"
     },
     {
       "key": "Andersson 1997",
@@ -981,7 +1341,9 @@
       "group": "Muscle activity",
       "citation": "Andersson EA, Nilsson J, Ma Z, Thorstensson A (1997). Abdominal and hip flexor muscle activation during various training exercises. Eur J Appl Physiol 75(2):115–123.",
       "url": "https://doi.org/10.1007/s004210050135",
-      "usedFor": "Leg raise and plank: the iliacus (fine-wire EMG)."
+      "usedFor": "Leg raise and plank: the iliacus (fine-wire EMG).",
+      "sex": "men",
+      "sample": "6 men"
     },
     {
       "key": "Fenwick 2009",
@@ -989,7 +1351,9 @@
       "group": "Muscle activity",
       "citation": "Fenwick CMJ, Brown SHM, McGill SM (2009). Comparison of different rowing exercises: trunk muscle activation and lumbar spine motion, load, and stiffness. J Strength Cond Res 23(5):1408–1417.",
       "url": "https://doi.org/10.1519/JSC.0b013e3181b07334",
-      "usedFor": "Bent-over row: back muscles and lumbar load."
+      "usedFor": "Bent-over row: back muscles and lumbar load.",
+      "sex": "men",
+      "sample": "7 healthy men"
     },
     {
       "key": "Oliva-Lozano 2020",
@@ -997,7 +1361,9 @@
       "group": "Muscle activity",
       "citation": "Oliva-Lozano JM, Muyor JM (2020). Core muscle activity during physical fitness exercises: a systematic review. Int J Environ Res Public Health 17(12):4306.",
       "url": "https://doi.org/10.3390/ijerph17124306",
-      "usedFor": "Core exercises: ranges of rectus abdominis, oblique and erector spinae activity in curl-ups, planks, side planks and back extensions."
+      "usedFor": "Core exercises: ranges of rectus abdominis, oblique and erector spinae activity in curl-ups, planks, side planks and back extensions.",
+      "sex": "none",
+      "sample": "review: 1247 participants in 67 studies (40 men only, 9 women only, 18 both)"
     },
     {
       "key": "Zelle 2007",
@@ -1005,7 +1371,9 @@
       "group": "Body data",
       "citation": "Zelle J, Barink M, Loeffen R, De Waal Malefijt M, Verdonschot N (2007). Thigh–calf contact force measurements in deep knee flexion. Clin Biomech 22(7):821–826.",
       "url": "https://doi.org/10.1016/j.clinbiomech.2007.03.009",
-      "usedFor": "Deep squat: the thigh–calf contact force by knee angle and where it acts on the calf."
+      "usedFor": "Deep squat: the thigh–calf contact force by knee angle and where it acts on the calf.",
+      "sex": "unknown",
+      "sample": "10 adults; TODO: sex"
     },
     {
       "key": "Zelle 2009",
@@ -1013,7 +1381,9 @@
       "group": "Body data",
       "citation": "Zelle J, Barink M, De Waal Malefijt M, Verdonschot N (2009). Thigh–calf contact: does it affect the loading of the knee in the high-flexion range? J Biomech 42(5):587–593.",
       "url": "https://doi.org/10.1016/j.jbiomech.2008.12.015",
-      "usedFor": "Deep squat: how the contact lowers the knee's load (applied as a force on the calf, as here)."
+      "usedFor": "Deep squat: how the contact lowers the knee's load (applied as a force on the calf, as here).",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "Hartmann 2013",
@@ -1021,7 +1391,9 @@
       "group": "Exercise biomechanics",
       "citation": "Hartmann H, Wirth K, Klusemann M (2013). Analysis of the load on the knee joint and vertebral column with changes in squatting depth and weight load. Sports Med 43(10):993–1008.",
       "url": "https://doi.org/10.1007/s40279-013-0073-6",
-      "usedFor": "Deep squat: knee and spine loads by depth; the role of thigh–calf contact."
+      "usedFor": "Deep squat: knee and spine loads by depth; the role of thigh–calf contact.",
+      "sex": "none",
+      "sample": "review"
     },
     {
       "key": "Bennell 1998",
@@ -1029,7 +1401,9 @@
       "group": "Body data",
       "citation": "Bennell K, Talbot R, Wajswelner H, Techovanich W, Kelly D, Hall A (1998). Intra-rater and inter-rater reliability of a weight-bearing lunge measure of ankle dorsiflexion. Aust J Physiother 44(3):175–180.",
       "url": "https://doi.org/10.1016/S0004-9514(14)60377-9",
-      "usedFor": "Deep squat: how far the shin can lean with the heel down."
+      "usedFor": "Deep squat: how far the shin can lean with the heel down.",
+      "sex": "both",
+      "sample": "13 adults (8 men, 5 women)"
     },
     {
       "key": "Nagulkar 2024",
@@ -1037,7 +1411,9 @@
       "group": "Body data",
       "citation": "Nagulkar JM, Mehta S, Mathur C, Goyal S, Sharma A (2024). Functional assessment of ankle dorsiflexion and performance outcomes in elite athletes: a cross-sectional analytical study. Afr J Biomed Res 27(4S):18167–18171.",
       "url": "https://doi.org/10.53555/AJBR.v27i4S.8555",
-      "usedFor": "Deep squat: shin lean with the heel down in elite athletes."
+      "usedFor": "Deep squat: shin lean with the heel down in elite athletes.",
+      "sex": "unknown",
+      "sample": "120 elite athletes; TODO: sex"
     },
     {
       "key": "Aronis 2025",
@@ -1045,7 +1421,9 @@
       "group": "Strength curves",
       "citation": "Aronis G, Kurz M, Wimmer F, Hackl H, Angeli T, Gföhler M (2025). Maximum shoulder torque and muscle activation during standing arm flexion: reference data for biomechanical and ergonomic applications. J Funct Morphol Kinesiol 11(1):20.",
       "url": "https://doi.org/10.3390/jfmk11010020",
-      "usedFor": "Shoulder flexion strength from 90° to 160° (overhead press, bench press, front raise); front raise deltoid and clavicular pectoralis shares overhead."
+      "usedFor": "Shoulder flexion strength from 90° to 160° (overhead press, bench press, front raise); front raise deltoid and clavicular pectoralis shares overhead.",
+      "sex": "men",
+      "sample": "14 healthy men"
     },
     {
       "key": "Roaas 1982",
@@ -1053,7 +1431,9 @@
       "group": "Body data",
       "citation": "Roaas A, Andersson GBJ (1982). Normal range of motion of the hip, knee and ankle joints in male subjects, 30–40 years of age. Acta Orthop Scand 53(2):205–208.",
       "url": "https://doi.org/10.3109/17453678208992202",
-      "usedFor": "Squat: how far the hip bends (the hip-flexion warning)."
+      "usedFor": "Squat: how far the hip bends (the hip-flexion warning).",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
     },
     {
       "key": "McMillin 2024",
@@ -1061,7 +1441,9 @@
       "group": "Exercise biomechanics",
       "citation": "McMillin C, Melton B, Murray N, D'Adamo C (2024). Machine resistance curve analysis of seven resistance training machines. Res Dir Strength Perform 4(1):4.",
       "url": "https://doi.org/10.53520/rdsp2024.105118",
-      "usedFor": "Leg extension machine: cross-check of the cam shape (start, middle, end of the stroke)."
+      "usedFor": "Leg extension machine: cross-check of the cam shape (start, middle, end of the stroke).",
+      "sex": "none",
+      "sample": "machines (no participants)"
     },
     {
       "key": "Harman 1983",
@@ -1069,7 +1451,9 @@
       "group": "Exercise biomechanics",
       "citation": "Harman E (1983). Resistive torque analysis of 5 Nautilus exercise machines. Med Sci Sports Exerc 15(2):113 (abstract).",
       "url": "https://doi.org/10.1249/00005768-198315020-00117",
-      "usedFor": "Leg curl, pec deck, leg extension machines: qualitative cam shapes of 1980s Nautilus machines."
+      "usedFor": "Leg curl, pec deck, leg extension machines: qualitative cam shapes of 1980s Nautilus machines.",
+      "sex": "none",
+      "sample": "machines (no participants)"
     },
     {
       "key": "Cunningham 2010",
@@ -1077,7 +1461,9 @@
       "group": "Exercise biomechanics",
       "citation": "Cunningham TJ (2010). Exercise apparatus. US Patent 7,744,507 B2 (filed 2007).",
       "url": "https://patents.google.com/patent/US7744507B2/en",
-      "usedFor": "Leg curl: cam radii of commercial leg machines (6 in straight → 12 in at the end of the curl)."
+      "usedFor": "Leg curl: cam radii of commercial leg machines (6 in straight → 12 in at the end of the curl).",
+      "sex": "none",
+      "sample": "patent"
     },
     {
       "key": "Maag 1989",
@@ -1085,7 +1471,9 @@
       "group": "Exercise biomechanics",
       "citation": "Maag HH (1989). Four-bar rigid-drive variable resistance pectoral fly machine. US Patent 4,840,373.",
       "url": "https://patents.google.com/patent/US4840373A/en",
-      "usedFor": "Pec deck: the linkage machine's computed resistance curve (FIG. 4)."
+      "usedFor": "Pec deck: the linkage machine's computed resistance curve (FIG. 4).",
+      "sex": "none",
+      "sample": "patent"
     },
     {
       "key": "Pizzimenti 1992",
@@ -1093,7 +1481,19 @@
       "group": "Exercise biomechanics",
       "citation": "Pizzimenti MA (1992). Mechanical analysis of the Nautilus leg curl machine. Can J Sport Sci 17(1):41–48.",
       "url": "https://pubmed.ncbi.nlm.nih.gov/1322768/",
-      "usedFor": "Leg curl: the Nautilus machine's resistance didn't match knee-flexor strength (abstract only)."
+      "usedFor": "Leg curl: the \"Peak mid-curl\" cam (88% at the start, highest at 64.5°, 94% at the end), read second-hand from Da Costa-Machado et al. 2025; the original wasn't obtainable.",
+      "sex": "men",
+      "sample": "20 physically active men (via Da Costa-Machado et al. 2025)"
+    },
+    {
+      "key": "Da Costa-Machado 2025",
+      "match": "Da Costa-Machado R",
+      "group": "Exercise biomechanics",
+      "citation": "Da Costa-Machado R, Marques DL, Marson RA, Louro H, Marinho DA, Conceição A (2025). Force production and muscular activation patterns in variable-cam resistance training machines: a narrative review. Preprints 202508.0412 (not peer reviewed).",
+      "url": "https://doi.org/10.20944/preprints202508.0412.v1",
+      "usedFor": "Leg curl: its summary of Pizzimenti 1992 (the Nautilus leg curl's measured resistance shape).",
+      "sex": "none",
+      "sample": "review"
     },
     {
       "key": "Panatta 2026",
@@ -1101,56 +1501,303 @@
       "group": "Exercise biomechanics",
       "citation": "Panatta Sport. Product descriptions: Fantastic Vertical Pek Dek; Standing Abductor (manufacturer web pages, read 2026-10-14; claims, not measurements).",
       "url": "https://www.panattasport.com/en/fantastic/fantastic-vertical-pek-dek/",
-      "usedFor": "Pec deck and hip abduction: only the direction of the estimated cam shapes (rising, falling)."
+      "usedFor": "Pec deck and hip abduction: only the direction of the estimated cam shapes (rising, falling).",
+      "sex": "none",
+      "sample": "maker's product descriptions"
     },
-     {
+    {
       "key": "Bourne 2011",
       "match": "Bourne R, Halaki M",
       "group": "Strength curves",
       "citation": "Bourne R, Halaki M, Vanwanseele B, Clarke J (2011). Measuring lifting forces in rock climbing: effect of hold size and fingertip structure. J Appl Biomech 27(1):40–46.",
       "url": "https://doi.org/10.1123/jab.27.1.40",
-      "usedFor": "Edge lift: strength check, maximal one-hand lifts on edges 2.8–12.5 mm deep (about 40 kg on 12.5 mm); on shallow edges the fingertip pulp sets the limit."
-     },
-     {
+      "usedFor": "Edge lift: strength check, maximal one-hand lifts on edges 2.8–12.5 mm deep (about 40 kg on 12.5 mm); on shallow edges the fingertip pulp sets the limit.",
+      "sex": "both",
+      "sample": "15 climbers (11 men, 4 women)"
+    },
+    {
       "key": "Kilgas 2016",
       "match": "Kilgas MA, Drum SN",
       "group": "Two-joint muscles and grip",
       "citation": "Kilgas MA, Drum SN, Jensen RL, Phillips KC, Watts PB (2016). The effect of magnesium carbonate (chalk) on geometric entropy, force, and electromyography during rock climbing. J Appl Biomech 32(6):553–557.",
       "url": "https://doi.org/10.1123/jab.2016-0009",
-      "usedFor": "Edge lift: friction coefficient used while hanging on a hold (0.37–0.38, with or without chalk)."
-     },
-     {
+      "usedFor": "Edge lift: friction coefficient used while hanging on a hold (0.37–0.38, with or without chalk).",
+      "sex": "both",
+      "sample": "19 climbers (13 men, 6 women)"
+    },
+    {
       "key": "Vigouroux 2015",
       "match": "Vigouroux L, Goislard de Monsabert B, Berton E (2015)",
       "group": "Strength curves",
       "citation": "Vigouroux L, Goislard de Monsabert B, Berton E (2015). Estimation of hand and wrist muscle capacities in rock climbers. Eur J Appl Physiol 115:947–957.",
       "url": "https://doi.org/10.1007/s00421-014-3076-6",
-      "usedFor": "Wrist curls: a second set of maximal wrist flexion and extension moments, with the fingers free and with the finger muscles helping (untrained men and climbers)."
-     },
-     {
+      "usedFor": "Wrist curls: a second set of maximal wrist flexion and extension moments, with the fingers free and with the finger muscles helping (untrained men and climbers).",
+      "sex": "both",
+      "sample": "12 climbers (9 men, 3 women) and 13 men who don't climb"
+    },
+    {
       "key": "Takeshita 2022",
       "match": "Takeshita Y, Kawada M",
       "group": "Muscle activity",
       "citation": "Takeshita Y, Kawada M, Miyazaki T, Nakai Y, Araki S, Nakatsuji S, Matsuzawa Y, Nakashima S, Kiyama R (2022). Effects of knee flexion angles on the joint force and muscle force during bridging exercise: a musculoskeletal model simulation. J Healthc Eng 2022:7975827.",
       "url": "https://doi.org/10.1155/2022/7975827",
-      "usedFor": "Hip thrust: hamstring and gluteus maximus EMG in the bridge at three knee angles, a check of the knee-angle effect."
-     },
-     {
+      "usedFor": "Hip thrust: hamstring and gluteus maximus EMG in the bridge at three knee angles, a check of the knee-angle effect.",
+      "sex": "men",
+      "sample": "15 young men"
+    },
+    {
       "key": "Doheny 2008",
       "match": "Doheny EP, Lowery MM",
       "group": "Muscle activity",
       "citation": "Doheny EP, Lowery MM, FitzPatrick DP, O'Malley MJ (2008). Effect of elbow joint angle on force–EMG relationships in human elbow flexor and extensor muscles. J Electromyogr Kinesiol 18:760–770.",
       "url": "https://doi.org/10.1016/j.jelekin.2007.03.006",
-      "usedFor": "Biceps curl: muscle activity follows the force as a share of each angle's maximum, the effort the app shows."
-     },
-     {
+      "usedFor": "Biceps curl: muscle activity follows the force as a share of each angle's maximum, the effort the app shows.",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
+    },
+    {
       "key": "Tsai 2020",
       "match": "Tsai LC, Zhao Z",
       "group": "Two-joint muscles and grip",
       "citation": "Tsai LC, Zhao Z, Fridenmaker SM, Warren GL (2020). Enhancement of knee extension voluntary and electrically-evoked strength with the body tilted backward. Isokinet Exerc Sci 28:101–109.",
       "url": "https://doi.org/10.3233/IES-193197",
-      "usedFor": "Leg extension: hip-angle check, knee extension 5–11% stronger with the seat back reclined."
-     }
+      "usedFor": "Leg extension: hip-angle check, knee extension 5–11% stronger with the seat back reclined.",
+      "sex": "both",
+      "sample": "40 young adults, men and women (Study I: 14 men, 6 women)"
+    },
+    {
+      "key": "Gordon 2014",
+      "match": "Gordon CC",
+      "group": "Body data",
+      "citation": "Gordon CC, Blackwell CL, Bradtmiller B, Parham JL, Barrientos P, Paquette SP, Corner BD, Carson JM, Venezia JC, Rockwell BM, Mucher M, Kristensen S (2014). 2012 Anthropometric Survey of U.S. Army Personnel: Methods and Summary Statistics. Technical Report NATICK/TR-15/007, U.S. Army Natick Soldier Research, Development and Engineering Center. Public data: ANSUR II working databases (Paquette & Parham, memorandum 2017; cleared for unlimited public release).",
+      "url": "https://www.openlab.psu.edu/datasets/ansur2/",
+      "usedFor": "Body proportions: the slider ranges and presets (thigh ÷ shin, torso and arm length per height), from our own analysis of the public data.",
+      "sex": "both",
+      "sample": "6,068 US Army soldiers (4,082 men, 1,986 women), active duty, reserve and National Guard",
+      "uses": "men's and women's percentiles; the woman's preset from the women's medians"
+    },
+    {
+      "key": "Demers 2018",
+      "match": "Demers E",
+      "group": "Exercise biomechanics",
+      "citation": "Demers E, Pendenza J, Radevich V, Preuss R (2018). The effect of stance width and anthropometrics on joint range of motion in the lower extremities during a back squat. Int J Exerc Sci 11(1):764–775.",
+      "url": "https://doi.org/10.70252/bwze8275",
+      "usedFor": "Squat with other proportions: thigh ÷ shank changes knee and ankle angles at the same thigh angle, not hip flexion.",
+      "sex": "both",
+      "sample": "32 young adults (20 men, 12 women), unloaded back squat",
+      "uses": "men and women pooled"
+    },
+    {
+      "key": "Lee 2025",
+      "match": "Lee J, Kwon M",
+      "group": "Exercise biomechanics",
+      "citation": "Lee J, Kwon M, Park J (2025). Influence of thigh and shank lengths and ratios on kinematic and kinetic characteristics of the knee joint during barbell back squat. Appl Sci 15(17):9448.",
+      "url": "https://doi.org/10.3390/app15179448",
+      "usedFor": "Squat with other proportions: longer thighs bring the knees further forward with a larger knee extension moment (a check of the model's direction).",
+      "sex": "men",
+      "sample": "50 resistance-trained men, back squat at about 50% of 1RM"
+    },
+    {
+      "key": "Suprak 2011",
+      "match": "Suprak DN, Dawes J",
+      "group": "Exercise biomechanics",
+      "citation": "Suprak DN, Dawes J, Stephenson MD (2011). The effect of position on the percentage of body mass supported during traditional and modified push-up variants. J Strength Cond Res 25(2):497–503.",
+      "url": "https://doi.org/10.1519/jsc.0b013e3181bde2cf",
+      "usedFor": "Push-up: the share of the body the hands carry, top and bottom, on the toes and on the knees (static holds); a check of the model's balance.",
+      "sex": "men",
+      "sample": "28 strength-trained men"
+    },
+    {
+      "key": "Suprak 2013",
+      "match": "Suprak DN, Bohannon J",
+      "group": "Exercise biomechanics",
+      "citation": "Suprak DN, Bohannon J, Morales G, Stroschein J, San Juan JG (2013). Scapular kinematics and shoulder elevation in a traditional push-up. J Athl Train 48(6):826–835.",
+      "url": "https://doi.org/10.4085/1062-6050-48.5.08",
+      "usedFor": "Push-up: the shoulder blades' turn forward round the ribs by elbow angle (moves the shoulder joints), and how far the upper arm stands from the trunk (54° self-chosen, 36° arms at the sides), which sets the variants' elbows.",
+      "sex": "both",
+      "sample": "16 adults (10 men, 6 women)"
+    },
+    {
+      "key": "Ludewig 2009",
+      "match": "Ludewig PM, Phadke V",
+      "group": "Body data",
+      "citation": "Ludewig PM, Phadke V, Braman JP, Hassett DR, Cieminski CJ, LaPrade RF (2009). Motion of the shoulder complex during multiplanar humeral elevation. J Bone Joint Surg Am 91(2):378–389.",
+      "url": "https://doi.org/10.2106/JBJS.G.01483",
+      "usedFor": "Push-up: the shoulder blade's turn standing with the arm at the side (bone pins), from which the push-up's measured turn is counted.",
+      "sex": "both",
+      "sample": "12 adults (7 men, 5 women)"
+    },
+    {
+      "key": "Ebben 2011",
+      "match": "Ebben WP",
+      "group": "Exercise biomechanics",
+      "citation": "Ebben WP, Wurm B, VanderZanden TL, Spadavecchia ML, Durocher JJ, Bickham CT, Petushek EJ (2011). Kinetic analysis of several variations of push-ups. J Strength Cond Res 25(10):2891–2894.",
+      "url": "https://doi.org/10.1519/jsc.0b013e31820c8587",
+      "usedFor": "Push-up: the hands' peak share of the body with the hands or feet on 30 and 61 cm boxes and on the knees; sets the hand placement of the box variants.",
+      "sex": "both",
+      "sample": "23 young adults (14 men, 9 women)"
+    },
+    {
+      "key": "Donkers 1993",
+      "match": "Donkers MJ",
+      "group": "Exercise biomechanics",
+      "citation": "Donkers MJ, An KN, Chao EY, Morrey BF (1993). Hand position affects elbow joint load during push-up exercise. J Biomech 26(6):625–632.",
+      "url": "https://doi.org/10.1016/0021-9290(93)90026-b",
+      "usedFor": "Push-up: the elbow's moments for five hand positions; a check of the model's elbow (it keeps their order at about twice their size).",
+      "sex": "men",
+      "sample": "9 men"
+    },
+    {
+      "key": "Cogley 2005",
+      "match": "Cogley RM",
+      "group": "Muscle activity",
+      "citation": "Cogley RM, Archambault TA, Fibeger JF, Koverman MM, Youdas JW, Hollman JH (2005). Comparison of muscle activation using various hand positions during the push-up exercise. J Strength Cond Res 19(3):628–633.",
+      "url": "https://doi.org/10.1519/00124278-200508000-00024",
+      "usedFor": "Push-up: pectoralis and triceps activity with the hands narrow, at shoulder width and wide.",
+      "sex": "both",
+      "sample": "40 adults (11 men, 29 women); no difference between the sexes"
+    },
+    {
+      "key": "Freeman 2006",
+      "match": "Freeman S, Karpowicz A",
+      "group": "Muscle activity",
+      "citation": "Freeman S, Karpowicz A, Gray J, McGill S (2006). Quantifying muscle patterns and spine load during various forms of the push-up. Med Sci Sports Exerc 38(3):570–577.",
+      "url": "https://doi.org/10.1249/01.mss.0000189317.08635.1b",
+      "usedFor": "Push-up: activity of the pectoralis, anterior deltoid, triceps and abdominals in a standard push-up.",
+      "sex": "both",
+      "sample": "10 adults (9 men, 1 woman)",
+      "uses": "the whole group"
+    },
+    {
+      "key": "Marcolin 2015",
+      "match": "Marcolin G, Petrone N",
+      "group": "Muscle activity",
+      "citation": "Marcolin G, Petrone N, Moro T, Battaglia G, Bianco A, Paoli A (2015). Selective activation of shoulder, trunk, and arm muscles: a comparative analysis of different push-up variants. J Athl Train 50(11):1126–1132.",
+      "url": "https://doi.org/10.4085/1062-6050-50.9.09",
+      "usedFor": "Push-up: which muscles the standard, wide, narrow, forward and backward hand positions favour (directions only; values in figures).",
+      "sex": "unknown",
+      "sample": "8 healthy young adults; TODO: sex not given in the paper"
+    },
+    {
+      "key": "Decker 1999",
+      "match": "Decker MJ, Hintermeister RA",
+      "group": "Muscle activity",
+      "citation": "Decker MJ, Hintermeister RA, Faber KJ, Hawkins RJ (1999). Serratus anterior muscle activity during selected rehabilitation exercises. Am J Sports Med 27(6):784–791.",
+      "url": "https://doi.org/10.1177/03635465990270061601",
+      "usedFor": "Push-up: serratus anterior and anterior deltoid activity in the push-up plus and knee push-up plus.",
+      "sex": "men",
+      "sample": "20 men"
+    },
+    {
+      "key": "Šarabon 2019",
+      "match": "Šarabon N",
+      "group": "Exercise biomechanics",
+      "citation": "Šarabon N, Marušič J, Marković G, Kozinc Ž (2019). Kinematic and electromyographic analysis of variations in Nordic hamstring exercise. PLoS ONE 14(10):e0223437.",
+      "url": "https://doi.org/10.1371/journal.pone.0223437",
+      "usedFor": "Nordic curl: peak knee moment (298 Nm, both legs) and where it comes for three lower-leg slopes and bent hips; sets the knee's strength and the hip-angle correction, and checks the model.",
+      "sex": "both",
+      "sample": "18 adults (13 men, 5 women)"
+    },
+    {
+      "key": "Opar 2013",
+      "match": "Opar DA, Piatkowski T",
+      "group": "Strength data",
+      "citation": "Opar DA, Piatkowski T, Williams MD, Shield AJ (2013). A novel device using the Nordic hamstring exercise to assess eccentric knee flexor strength: a reliability and retrospective injury study. J Orthop Sports Phys Ther 43(9):636–640.",
+      "url": "https://doi.org/10.2519/jospt.2013.4837",
+      "usedFor": "Nordic curl: the ankle hook's force per leg (345–361 N), a check of the knee's strength.",
+      "sex": "men",
+      "sample": "30 recreationally active men (plus 28 elite athletes)"
+    },
+    {
+      "key": "Miralles-Iborra 2023",
+      "match": "Miralles-Iborra A",
+      "group": "Strength data",
+      "citation": "Miralles-Iborra A, Elvira JLL, Urban T, Calado A, Del Coso J, Moreno-Pérez V (2023). Agreement between isokinetic eccentric hamstring strength, Nordic hamstring strength and Nordic break-point angle in a sample of trained and healthy individuals. Eur J Sport Sci 23(2):155–164.",
+      "url": "https://doi.org/10.1080/17461391.2021.2014984",
+      "usedFor": "Nordic curl: eccentric knee-flexor peak torque on a dynamometer (120 Nm per leg, peak at 32°), a check of the knee's strength.",
+      "sex": "both",
+      "sample": "46 adults (33 men, 13 women)"
+    },
+    {
+      "key": "Bourne 2016",
+      "match": "Bourne MN, Opar DA",
+      "group": "Muscle activity",
+      "citation": "Bourne MN, Opar DA, Williams MD, Al Najjar A, Shield AJ (2016). Muscle activation patterns in the Nordic hamstring exercise: impact of prior strain injury. Scand J Med Sci Sports 26(6):666–674.",
+      "url": "https://doi.org/10.1111/sms.12494",
+      "usedFor": "Nordic curl: the semitendinosus works most (MRI after the exercise).",
+      "sex": "men",
+      "sample": "10 recreationally active men with a past hamstring strain"
+    },
+    {
+      "key": "Van Hooren 2022",
+      "match": "Van Hooren B",
+      "group": "Muscle activity",
+      "citation": "Van Hooren B, Vanwanseele B, van Rossom S, Teratsias P, Willems P, Drost M, Meijer K (2022). Muscle forces and fascicle behavior during three hamstring exercises. Scand J Med Sci Sports 32(6):997–1012.",
+      "url": "https://doi.org/10.1111/sms.14158",
+      "usedFor": "Nordic curl: hamstring peak forces from a musculoskeletal model, higher than in the single-leg Roman chair and deadlift.",
+      "sex": "men",
+      "sample": "10 men"
+    },
+    {
+      "key": "Serner 2014",
+      "match": "Serner A",
+      "group": "Muscle activity",
+      "citation": "Serner A, Jakobsen MD, Andersen LL, Hölmich P, Sundstrup E, Thorborg K (2014). EMG evaluation of hip adduction exercises for soccer players: implications for exercise selection in prevention and treatment of groin injuries. Br J Sports Med 48(14):1108–1114.",
+      "url": "https://doi.org/10.1136/bjsports-2012-091746",
+      "usedFor": "Copenhagen plank: adductor longus (108% top leg, 69% bottom), gluteus medius and abdominal EMG.",
+      "sex": "men",
+      "sample": "40 male elite soccer players (38 analysed)"
+    },
+    {
+      "key": "O'Connor 2025",
+      "match": "O'Connor C",
+      "group": "Strength data",
+      "citation": "O'Connor C, Coyle E, McIntyre M, Delahunt E, Thorborg K (2025). A comparison of force generation in isometric hip adductor strength exercises: introducing the weighted isometric Copenhagen Adduction exercise. Phys Ther Sport 72:46–52.",
+      "url": "https://doi.org/10.1016/j.ptsp.2025.01.002",
+      "usedFor": "Copenhagen plank: the force under the ankle held straight (313 N, 3.3 N/kg), a check of the model's bench force.",
+      "sex": "men",
+      "sample": "44 male rugby union players"
+    },
+    {
+      "key": "Ishøi 2016",
+      "match": "Ishøi L",
+      "group": "Exercise biomechanics",
+      "citation": "Ishøi L, Sørensen CN, Kaae NM, Jørgensen LB, Hölmich P, Serner A (2016). Large eccentric strength increase using the Copenhagen Adduction exercise in football: a randomized controlled trial. Scand J Med Sci Sports 26(11):1334–1342.",
+      "url": "https://doi.org/10.1111/sms.12585",
+      "usedFor": "Copenhagen plank: how the partner exercise is done (partner's hip height, lowered halfway).",
+      "sex": "men",
+      "sample": "Male under-19 football players (8 clubs)"
+    },
+    {
+      "key": "Harøy 2019",
+      "match": "Harøy J",
+      "group": "Exercise biomechanics",
+      "citation": "Harøy J, Clarsen B, Wiger EG, Øyen MG, Serner A, Thorborg K, Hölmich P, Andersen TE, Bahr R (2019). The Adductor Strengthening Programme prevents groin problems among male football players: a cluster-randomised controlled trial. Br J Sports Med 53(3):150–157.",
+      "url": "https://doi.org/10.1136/bjsports-2017-098937",
+      "usedFor": "Copenhagen plank: the short-lever level of the programme.",
+      "sex": "men",
+      "sample": "652 male football players (35 teams)"
+    },
+    {
+      "key": "Kozin 2020",
+      "match": "Kozin S",
+      "group": "Exercise biomechanics",
+      "citation": "Kozin S, Safronov D, Kozina Z, Kniaz H, Proskurnia O, Prontenko K, Lahno O, Goncharenko V, Kholodniy A (2020). Comparative biomechanical characteristics of one-arm hang in climbing for beginners and qualified athletes. Acta Bioeng Biomech 22(1):57–64.",
+      "url": "https://doi.org/10.37190/abb-01440-2019-03",
+      "usedFor": "One-arm pull-up: active vs passive shoulder blade, trunk tilt in the one-arm hang (11° novices, 28° skilled).",
+      "sex": "men",
+      "sample": "40 male climbers (20 leading, 20 novices)"
+    },
+    {
+      "key": "Labott 2022",
+      "match": "Labott BK",
+      "group": "Strength data",
+      "citation": "Labott BK, Held S, Wiedenmann T, Rappelt L, Wicker P, Donath L (2022). Validity and reliability of a commercial force sensor for the measurement of upper body strength in sport climbing. Front Sports Act Living 4:838358.",
+      "url": "https://doi.org/10.3389/fspor.2022.838358",
+      "usedFor": "One-arm pull-up: one-arm lock-off at 90° (604 N, about 0.88 of body weight), a check of the model's effort.",
+      "sex": "both",
+      "sample": "25 experienced climbers (16 men, 9 women)"
+    }
   ],
   "resources": [
     {

@@ -134,3 +134,17 @@ test("3D figures draw the arm model: a curl's chain and a bench press, with the 
   assert.ok(pb.some((p) => p.model && /Pectoralis major \(sternal\) · part of/.test(p.title ?? "")));
   assert.ok(!pb.some((p) => !p.model && p.cls === "muscle-on" && /^Pectoralis/.test(p.title ?? "")), "no pec bar");
 });
+
+test("push-up: the wrist muscles' ends follow the flat hand (frames.hand), not the forearm's line into the floor", () => {
+  const ex = load("push-up");
+  const wristMuscles = (list) => list.filter((m) => /^(ECR|ECU|FC|PL)/.test(m.name));
+  for (const variant of ex.variants) for (const x of [0, 50, 90]) {
+    const r = analyzeMulti(ex, variant, x, { body, bodyMassKg: 75, loadKg: 0, placement: {} });
+    const bent = wristMuscles(armMusclePaths(data, r.frames, { proSup: r.armRotation }));
+    const lowest = Math.min(...bent.flatMap((m) => m.pts.map((p) => p.y)));
+    assert.ok(lowest > -0.005, `${variant.id} ${x}: ${lowest}`); // the hand lies on the floor (y = 0)
+    // Without the hand frame the same ends carry on along the forearm, below the floor.
+    const { hand, ...rest } = r.frames;
+    assert.ok(hand && Math.min(...wristMuscles(armMusclePaths(data, rest, { proSup: r.armRotation })).flatMap((m) => m.pts.map((p) => p.y))) < -0.01);
+  }
+});

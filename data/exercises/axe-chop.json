@@ -1,0 +1,365 @@
+{
+  "id": "axe-chop",
+  "group": "core",
+  "name": "Axe chop (cable woodchop)",
+  "joint": "Trunk (twisting)",
+  "model": "multi",
+  "solver": "chop",
+  "view": "3d",
+  "lumbarModel": {
+    "map": {
+      "external-oblique": ["external-oblique:l", "internal-oblique:r"],
+      "rectus-abdominis": ["rectus-abdominis"],
+      "erector-spinae": ["quadratus-lumborum:r", "iliocostalis:r", "longissimus:r", "multifidus:r"]
+    },
+    "note": "3D view: the trunk muscles of the OpenSim lumbar spine model (Christophy et al. 2012, MIT licence), shaded by this exercise's muscle effort. Cable on the left, turning right: the left external and right internal oblique turn the trunk, the right side's back muscles hold the side-bend. The model twists its lumbar spine as far as it goes (its rib cage turns 7.5° at the end of its range); the rest of the turn happens in the thoracic spine, which is one rigid body in this model, so the rib cage is turned on for it (display only)."
+  },
+  "legModel": {
+    "data": "data/opensim/leg-paths.json",
+    "map": {
+      "hip-rotators": ["glmax1", "glmax2", "glmax3", "glmed1", "glmed2", "glmed3", "piri", "addlong", "addbrev"]
+    },
+    "note": "In 3D the hip muscles are drawn along their paths in the Rajagopal et al. 2016 model (MIT licence), both legs alike: standing, one hip turns in and the other out, which this display doesn't separate. Display only."
+  },
+  "armModel": {
+    "data": "data/opensim/arm-paths.json",
+    "proSup": 0,
+    "source": "Holzbaur KRS, Murray WM, Delp SL (2005). A model of the upper extremity for simulating musculoskeletal surgery and analyzing neuromuscular control. Ann Biomed Eng 33(6):829–840 (the Stanford-VA upper limb model, BSD licence).",
+    "note": "In 3D these muscles are drawn along their paths in the Stanford-VA upper limb model (Holzbaur et al. 2005, BSD licence), shaded by the exercise muscle they belong to. Display only."
+  },
+  "angleLabel": "Turn",
+  "angleUnit": "°",
+  "angleRange": [-45, 45],
+  "angleNote": "How far the shoulders have turned: negative = towards the cable (where the chop starts), 0 = facing forward, positive = turned away from it. Seated, the trunk does all of the turn; standing, the hips take part of it. In the diagonal chops the hands also travel from high to low (or low to high) as the body turns.",
+  "defaults": {"loadKg": 6, "variant": "seated-ball", "bodyMassKg": 75, "angle": 0},
+  "ui": {"load": [0, 60, 1]},
+  "placement": [
+    {
+      "key": "ball",
+      "type": "choice",
+      "label": "Ball size",
+      "options": [["0.55", "55 cm"], ["0.65", "65 cm"], ["0.75", "75 cm"]],
+      "default": "0.65",
+      "variants": ["seated-ball"],
+      "hint": "The ball is held against the chest, so a bigger ball sits further out and the cable's line passes further from the spine: more twist for the same weight, and a slightly flatter curve."
+    }
+  ],
+  "joints": [
+    {
+      "id": "rotation",
+      "name": "Trunk (twisting)",
+      "action": "Trunk rotation",
+      "angleLabel": "trunk turn",
+      "peakTorqueNm": 105,
+      "strength": {
+        "points": [[-34, 1.378], [0, 1], [34, 0.622]],
+        "note": "Isometric trunk twisting seated, 18 men: 104.8 Nm facing forward, falling by about 1.16 Nm for every degree the trunk is already turned in the direction it twists (mean of both directions, 1.126 and 1.202 Nm/°): about 144 Nm turned 34° the other way, 65 Nm turned 34° the same way. A chop twists away from the cable, so the trunk is strongest at the start and weakest at the end. Held flat beyond the tested ±34°. Kumar et al. 1995 measured less (80 Nm facing forward, pelvis strapped, no encouragement); standing with the pelvis held, 78–97 Nm have been measured (cited by Arjmand et al. 2008).",
+        "source": "Torén A, Öberg K (1999). Maximum isometric trunk muscle strength and activity at trunk axial rotation during sitting. Appl Ergon 30(6):515–525. doi:10.1016/S0003-6870(99)00012-5 (Tables 2–3: torque = 104.77 + slope × pre-set angle; 18 men, seated, encouraged); cross-check: Arjmand N, Shirazi-Adl A, Parnianpour M (2008). Trunk biomechanics during maximum isometric axial torque exertions in upright standing. Clin Biomech 23(8):969–978. doi:10.1016/j.clinbiomech.2008.04.009"
+      }
+    },
+    {
+      "id": "hips",
+      "name": "Hips (turning the pelvis)",
+      "action": "Hip rotation, one in and one out",
+      "angleLabel": "pelvis turn",
+      "peakTorqueNm": 62,
+      "strength": {
+        "points": [[0, 1]],
+        "note": "Standing, the twist the trunk makes passes on through the pelvis to the feet: both hips carry all of it, one turning in and the other out. Their strengths add: 25.2 Nm inward plus 36.5 Nm outward with the hip nearly straight (backrest 10°), about 62 Nm. That is less than the trunk's 105 Nm, so standing the hips limit the chop first. The group (14 of 20 women, 60 kg on average) is likely weaker than this model's 75 kg man; the strength slider scales it. How hip strength changes with the hip already turned isn't known here: held flat.",
+        "source": "Uritani D, Fukumoto T (2012). Differences of isometric internal and external hip rotation torques among three different hip flexion positions. J Phys Ther Sci 24(9):863–865 (Table 2: 20 students, 6 men and 14 women, isometric)"
+      }
+    },
+    {
+      "id": "sidebend",
+      "name": "Lower back (side-bend)",
+      "action": "Trunk side-bend",
+      "angleLabel": "trunk",
+      "peakTorqueNm": 163,
+      "strength": {
+        "points": [[0, 1]],
+        "note": "Isometric trunk side-bending with the trunk upright, men: 163 Nm (left 162, right 165; women 101–117 Nm). Seated with the hips strapped. The cable pulls sideways at hand height above the lower back (L5/S1), bending the trunk towards it.",
+        "source": "Kumar S, Dufresne RM, Van Schoor T (1995). Human trunk strength profile in lateral flexion and axial rotation. Spine 20(2):169–177. doi:10.1097/00007632-199501150-00007"
+      }
+    },
+    {
+      "id": "flexion",
+      "name": "Lower back (front–back)",
+      "action": "Trunk extension",
+      "angleLabel": "trunk",
+      "peakTorqueNm": 270,
+      "negative": {
+        "action": "Trunk flexion",
+        "peakTorqueNm": 180,
+        "points": [[0, 1]],
+        "note": "When the cable pulls the hands back towards the trunk (turned away from it), the trunk flexors hold: about 180 Nm for men upright (Wessel et al. 1994).",
+        "source": "Wessel J, Ford D, van Driesum D (1994). Torque of trunk flexion and trunk flexion with axial rotation in healthy men and women. Spine 19(3):329–334."
+      },
+      "strength": {
+        "points": [[0, 1]],
+        "note": "Once the trunk is turned, part of the cable's pull runs along the trunk's front–back line and tips it forward (positive, the back extensors hold) or back. Extension: the lifting-posture value used for the lower back throughout the app, 270 Nm (upright it is less, 150–240 Nm).",
+        "source": "Tan JC, Parnianpour M, Nordin M, Hofer H, Willems B (1993). Isometric maximal and submaximal trunk extension at different flexed positions in standing. Spine 18(16):2480–2490."
+      }
+    },
+    {
+      "id": "shoulders",
+      "name": "Shoulders (arms up–down, per arm)",
+      "action": "Shoulder extension",
+      "angleLabel": "shoulder flexion",
+      "peakTorqueNm": 93,
+      "negative": {
+        "action": "Shoulder flexion",
+        "peakTorqueNm": 68,
+        "points": [
+          [0, 1],
+          [45, 0.96],
+          [90, 0.92],
+          [100, 0.85],
+          [110, 0.82],
+          [120, 0.77],
+          [130, 0.71],
+          [140, 0.62],
+          [150, 0.58],
+          [160, 0.51]
+        ],
+        "note": "When the cable pulls the arms down (low-to-high chop), the shoulders' flexors hold them up: the front raise's strength curve and peak (68 Nm). Relative shoulder-flexion strength vs flexion: \"descending\" in all three studies Kulig et al. reviewed, strongest low, with a plateau around 45–90° and a clear drop only beyond about 110°. The size of the drop across 0–90° isn't given numerically, so these values are an estimate of that shape; Mayer et al. found the isometric peak at 35–72° (men). Peak torque default: Mayer's isometric shoulder flexion, men, 68 ± 18 Nm. From 90° to 160° the drop is measured: standing isometric shoulder flexion fell almost linearly, to 56% of its 90° value at 160° (Aronis et al., Table 1); the points here are those ratios applied to the 90° value, held flat beyond 160° (not measured). Their mean at 90° was 77 Nm including the arm's own weight, above this curve's 63 Nm there; the default peak stays at Mayer's value.",
+        "source": "Kulig K, Andrews JG, Hay JG (1984). Human strength curves. Exerc Sport Sci Rev 12:417–466 (shape); Mayer F, Horstmann T, Röcker K, Heitkamp HC, Dickhuth HH (1994). Int J Sports Med 15:S19–S25. doi:10.1055/s-2007-1021105 (peak torque); Aronis G, Kurz M, Wimmer F, Hackl H, Angeli T, Gföhler M (2025). Maximum shoulder torque and muscle activation during standing arm flexion: reference data for biomechanical and ergonomic applications. J Funct Morphol Kinesiol 11(1):20. doi:10.3390/jfmk11010020 (14 men, standing, isometric, 90–160° every 10°; Table 1 torque, Table 2 EMG)"
+      },
+      "strength": {
+        "points": [[0, 0.85], [45, 0.97], [65, 1], [90, 0.98], [135, 0.94], [180, 0.76]],
+        "note": "When the cable lifts the arms (high-to-low chop), the shoulders' extensors hold them down: the straight-arm pulldown's strength curve and peak (93 Nm), read at the arm's flexion angle (90° = arms level). Each arm takes half the pull; the sideways part, which the two arms and the chest share as a closed loop, isn't split here. Relative shoulder-extension strength vs shoulder flexion: nearly flat, peaking around 65–100°. Clarke et al. (64 men, via Kulig et al.) measured 347 N at 65° and 262 N at 180°, varying by only 25.5 N between 45° and 135°; two other studies agree. The 0° value is an estimate (the curves rise from there). Mayer et al. place the isometric peak at 53–91°. Peak torque default: Mayer's isometric shoulder extension, men, 93 ± 24 Nm.",
+        "source": "Kulig K, Andrews JG, Hay JG (1984). Human strength curves. Exerc Sport Sci Rev 12:417–466 (Clarke et al. data); Mayer F, Horstmann T, Röcker K, Heitkamp HC, Dickhuth HH (1994). Int J Sports Med 15:S19–S25. doi:10.1055/s-2007-1021105"
+      }
+    }
+  ],
+  "muscles": [
+    {
+      "id": "external-oblique",
+      "region": "trunk",
+      "name": "Obliques",
+      "wgerId": 14,
+      "role": "Prime mover",
+      "driver": "jointEffort",
+      "joint": "rotation",
+      "weight": [[-34, 0.75], [34, 0.85]],
+      "note": "The main trunk rotators: the external oblique on the side away from the turn with the internal oblique on the turning side. In maximal seated twists the working external oblique was at 70–90% of its maximum, rising as the trunk turned further (the other side's at 15–35%).",
+      "source": "Torén A, Öberg K (1999). Maximum isometric trunk muscle strength and activity at trunk axial rotation during sitting. Appl Ergon 30(6):515–525 (Fig. 7)"
+    },
+    {
+      "id": "rectus-abdominis",
+      "region": "trunk",
+      "name": "Rectus abdominis",
+      "wgerId": 6,
+      "role": "Synergist",
+      "driver": "jointEffort",
+      "joint": "rotation",
+      "weight": [[-34, 0.75], [34, 0.5]],
+      "note": "Not a rotator itself, but highly active in maximal twists: about 75% of its maximum turned the other way, falling to about 50% turned the same way as the twist.",
+      "source": "Torén A, Öberg K (1999). Maximum isometric trunk muscle strength and activity at trunk axial rotation during sitting. Appl Ergon 30(6):515–525 (Fig. 8)"
+    },
+    {
+      "id": "erector-spinae",
+      "region": "trunk",
+      "regionPath": ["iliocostalis", "longissimus", "spinalis"],
+      "name": "Back extensors",
+      "wgerId": null,
+      "role": "Synergist",
+      "driver": "jointEffort",
+      "joints": ["rotation", "sidebend", "flexion"],
+      "jointSign": {"flexion": 1},
+      "weight": [[0, 0.8]],
+      "note": "Work hard in twisting too: in maximal seated twists the back extensors on the turning side were at 75–85% of their maximum (the other side's 25–35%). They also hold the side-bend and, turned towards the cable, the forward pull.",
+      "source": "Torén A, Öberg K (1999). Maximum isometric trunk muscle strength and activity at trunk axial rotation during sitting. Appl Ergon 30(6):515–525 (Fig. 9)"
+    },
+    {
+      "id": "hip-rotators",
+      "region": "thigh",
+      "regionPath": [
+        "gluteus-maximus",
+        "gluteus-medius",
+        "piriformis",
+        "deep-rotators",
+        "quadratus-femoris",
+        "adductor-longus"
+      ],
+      "name": "Hip rotators (glutes, deep rotators, adductors)",
+      "wgerId": 8,
+      "role": "Prime mover (standing)",
+      "driver": "jointEffort",
+      "joint": "hips",
+      "weight": [[0, 1]],
+      "note": "Standing, they turn the pelvis over the feet: the hip on the cable's side turns out (glutes, deep rotators), the other turns in. Seated they do nothing here.",
+      "source": "TODO: no axe chop EMG read yet"
+    },
+    {
+      "id": "latissimus",
+      "region": "shoulder",
+      "name": "Latissimus dorsi",
+      "wgerId": 12,
+      "role": "Synergist (high-to-low)",
+      "driver": "jointEffort",
+      "joint": "shoulders",
+      "sign": 1,
+      "weight": [[0, 1], [180, 1]],
+      "note": "Holds the straight arms down against the high cable's upward pull (shoulder extension). It also helps twist the trunk: in seated trunk rotation the lat on the side turned towards was one of the main movers, with the opposite external oblique and the same-side internal oblique (Fan et al. 2014, surface EMG); the model doesn't count that share here.",
+      "source": "TODO: no axe chop EMG read yet. Trunk rotation: Fan JZ, Liu X, Ni GX (2014). Angular velocity affects trunk muscle strength and EMG activation during isokinetic axial rotation. Biomed Res Int 2014:623191. doi:10.1155/2014/623191"
+    },
+    {
+      "id": "anterior-deltoid",
+      "region": "shoulder",
+      "name": "Front deltoids",
+      "wgerId": 2,
+      "role": "Synergist (low-to-high)",
+      "driver": "jointEffort",
+      "joint": "shoulders",
+      "sign": -1,
+      "weight": [[0, 1], [180, 1]],
+      "note": "Hold the straight arms up against the low cable's downward pull (shoulder flexion).",
+      "source": "TODO: no axe chop EMG read yet"
+    }
+  ],
+  "phases": [
+    {
+      "name": "Turned to the cable",
+      "range": [-45, -15],
+      "text": "The start: the strongest position for the trunk's twisters, and with straight arms the cable's line passes close to the spine."
+    },
+    {
+      "name": "Facing forward",
+      "range": [-15, 15],
+      "text": "The cable crosses in front of the body: with straight arms the twist is near its largest here."
+    },
+    {
+      "name": "Turned away",
+      "range": [15, 45],
+      "text": "The end: the trunk's twisters are at their weakest, already turned the way they twist."
+    }
+  ],
+  "variants": [
+    {
+      "id": "seated-ball",
+      "name": "Seated horizontal chop, gym ball",
+      "equipment": "Cable and gym ball",
+      "angleRange": [-45, 45],
+      "params": {
+        "grip": "ball",
+        "chest": 0.12,
+        "handHeight": 0.35,
+        "pulley": {"forward": 0.45, "side": -1.5, "height": "hands"}
+      },
+      "notes": "Sitting, so the pelvis stays put and the trunk does all of the turn. A gym ball is held against the chest and the cable, coming from the left, runs round the ball's front; the right hand holds it on the ball's far side. The cable leaves the ball on its own side, a ball radius off the ball's centre, so its line never passes near the spine: the twist stays much more even through the turn than with straight arms, where it starts from almost nothing."
+    },
+    {
+      "id": "seated-arms",
+      "name": "Seated horizontal chop, straight arms",
+      "equipment": "Cable",
+      "angleRange": [-45, 45],
+      "params": {
+        "grip": "arms",
+        "chest": 0.12,
+        "handHeight": 0.35,
+        "pulley": {"forward": 0.45, "side": -1.5, "height": "hands"}
+      },
+      "loadSource": "Juan-Recio C, De Los Ríos-Calonge J, Miralles-Iborra A, Barbado D, Vera-Garcia FJ (2026). Same relative load, different thoracic responses: a smartphone accelerometer-based analysis of body position during the cable wood-chop. J Funct Morphol Kinesiol 11(4):520. doi:10.3390/jfmk11040520 (22 active men, pulley at shoulder height; maximal break force seated 6.83, parallel stance 8.06, half-kneeling 11.84 kgf; dynamic training load 40% of it)",
+      "notes": "Sitting, the handle held in both hands with the arms straight in front. The twist is the cable's pull times how far its line passes from the spine: small turned towards the cable (the arms point almost along it), largest about facing forward. Active men lost their seated wood-chop posture at about 6.8 kg of sideways pull with the pulley at shoulder height, and trained at 40% of that, about 3 kg (Juan-Recio et al. 2026)."
+    },
+    {
+      "id": "standing-horizontal",
+      "name": "Standing horizontal chop",
+      "equipment": "Cable",
+      "angleRange": [-60, 60],
+      "params": {
+        "grip": "arms",
+        "chest": 0.12,
+        "handHeight": 0.35,
+        "pelvisShare": 0.58,
+        "pulley": {"forward": 0.45, "side": -1.5, "height": "hands"}
+      },
+      "phases": [
+        {
+          "name": "Turned to the cable",
+          "range": [-60, -15],
+          "text": "The start: the strongest position for the trunk's twisters, and with straight arms the cable's line passes close to the spine."
+        },
+        {
+          "name": "Facing forward",
+          "range": [-15, 15],
+          "text": "The cable crosses in front of the body: with straight arms the twist is near its largest here."
+        },
+        {
+          "name": "Turned away",
+          "range": [15, 60],
+          "text": "The end: the trunk's twisters are at their weakest, already turned the way they twist."
+        }
+      ],
+      "shareSource": "Delphinus EM, Sayers MGL (2013). The interrelationship of the thorax and pelvis under varying task constraints. Ergonomics 56(4):659–666. doi:10.1080/00140139.2012.760755 (Fig. 5: maximal standing axial rotation with the pelvis free, trunk upright: pelvis 58%, thorax 42% of the turn; 57 adults)",
+      "loadSource": "Juan-Recio C, De Los Ríos-Calonge J, Miralles-Iborra A, Barbado D, Vera-Garcia FJ (2026). Same relative load, different thoracic responses: a smartphone accelerometer-based analysis of body position during the cable wood-chop. J Funct Morphol Kinesiol 11(4):520. doi:10.3390/jfmk11040520 (22 active men, pulley at shoulder height; maximal break force seated 6.83, parallel stance 8.06, half-kneeling 11.84 kgf; dynamic training load 40% of it)",
+      "notes": "Standing side-on to a cable at chest height, arms straight. The hips turn the pelvis over the feet and take 58% of the turn, the trunk the rest: the share measured in maximal standing turns with the pelvis free (Delphinus & Sayers 2013, 57 adults, trunk upright). Both hips carry the whole twist, and they are weaker than the trunk, so standing the hips limit the chop first. Standing, active men lost their wood-chop posture at about 8.1 kg (Juan-Recio et al. 2026)."
+    },
+    {
+      "id": "high-to-low",
+      "name": "High-to-low cable chop",
+      "equipment": "Cable (high pulley)",
+      "angleRange": [-60, 60],
+      "params": {
+        "grip": "arms",
+        "chest": 0.12,
+        "handHeight": 0.35,
+        "pulley": {"forward": 0.3, "side": -1.2, "height": 2.1},
+        "lift": [40, -55],
+        "pelvisShare": 0.58
+      },
+      "shareSource": "Delphinus EM, Sayers MGL (2013). The interrelationship of the thorax and pelvis under varying task constraints. Ergonomics 56(4):659–666. doi:10.1080/00140139.2012.760755 (Fig. 5: maximal standing axial rotation with the pelvis free, trunk upright: pelvis 58%, thorax 42% of the turn; 57 adults)",
+      "phases": [
+        {
+          "name": "Turned to the cable",
+          "range": [-60, -15],
+          "text": "The start: the strongest position for the trunk's twisters, and with straight arms the cable's line passes close to the spine."
+        },
+        {
+          "name": "Facing forward",
+          "range": [-15, 15],
+          "text": "The cable crosses in front of the body: with straight arms the twist is near its largest here."
+        },
+        {
+          "name": "Turned away",
+          "range": [15, 60],
+          "text": "The end: the trunk's twisters are at their weakest, already turned the way they twist."
+        }
+      ],
+      "notes": "Standing side-on to a high pulley, arms straight: the hands start above the shoulder on the cable's side and finish low beside the other hip. The cable also pulls the hands up, so the shoulders' extensors (lats) hold the arms down and the trunk is tipped back (the abdominals hold). The hand path (40° above level to 55° below over the turn) and the pulley (2.1 m high, 1.2 m to the side) are typical set-ups, not measurements. The hips take 58% of the turn as in the standing horizontal chop."
+    },
+    {
+      "id": "low-to-high",
+      "name": "Low-to-high cable chop",
+      "equipment": "Cable (low pulley)",
+      "angleRange": [-60, 60],
+      "params": {
+        "grip": "arms",
+        "chest": 0.12,
+        "handHeight": 0.35,
+        "pulley": {"forward": 0.3, "side": -1.2, "height": 0.15},
+        "lift": [-55, 40],
+        "pelvisShare": 0.58
+      },
+      "shareSource": "Delphinus EM, Sayers MGL (2013). The interrelationship of the thorax and pelvis under varying task constraints. Ergonomics 56(4):659–666. doi:10.1080/00140139.2012.760755 (Fig. 5: maximal standing axial rotation with the pelvis free, trunk upright: pelvis 58%, thorax 42% of the turn; 57 adults)",
+      "phases": [
+        {
+          "name": "Turned to the cable",
+          "range": [-60, -15],
+          "text": "The start: the strongest position for the trunk's twisters, and with straight arms the cable's line passes close to the spine."
+        },
+        {
+          "name": "Facing forward",
+          "range": [-15, 15],
+          "text": "The cable crosses in front of the body: with straight arms the twist is near its largest here."
+        },
+        {
+          "name": "Turned away",
+          "range": [15, 60],
+          "text": "The end: the trunk's twisters are at their weakest, already turned the way they twist."
+        }
+      ],
+      "notes": "Standing side-on to a low pulley, arms straight: the hands start low beside the hip on the cable's side and finish above the other shoulder. The cable also pulls the hands down, so the shoulders' flexors (front deltoids) hold the arms up and the trunk is pulled forward (the back extensors hold). Hand path (55° below level to 40° above) and pulley (15 cm high, 1.2 m to the side) are typical set-ups, not measurements."
+    }
+  ]
+}

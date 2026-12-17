@@ -10,6 +10,7 @@ iliocostalis, longissimus, multifidus, quadratus lumborum; right and left):
   (flex_extension, lat_bending, axial_rotation; N·m), along sweeps of each coordinate with the
   others neutral;
 - paths: every fascicle's path points in the neutral posture (ground frame, metres, rounded);
+- twisted: the same along the axial_rotation sweep, −45 to 45° in 15° steps (the axe chop).
 - posed: the same paths and the bodies' positions along the flex_extension sweep (pelvis fixed),
   so the page can bend the lumbar spine by interpolating (fascicles in the order of `paths`).
 The coordinates' signs are the model's; the JSON records which way is flexion, right bending and
@@ -112,6 +113,16 @@ for deg in SWEEPS["flex_extension"]:
     pose({"flex_extension": deg})
     p, b = snapshot(3)
     res["posed"].append({"deg": deg, "bodies": b, "paths": {g: [f["path"] for f in lst] for g, lst in p.items()}})
+# And along the axial rotation (twist) sweep, for the axe chop's turning trunk (pelvis fixed).
+res["twisted"] = []
+for deg in range(-45, 46, 15):
+    pose({"axial_rotation": deg})
+    p, b = snapshot(3)
+    # How far the rib cage (torso body) has turned, degrees, + = to the right (towards +z): the model
+    # twists only its lumbar levels, so this is far less than the coordinate (7.5° at 45°).
+    R = bodies.get("torso").getTransformInGround(state).R()
+    yaw = math.degrees(math.atan2(-R.get(2, 0), R.get(0, 0)))
+    res["twisted"].append({"deg": deg, "torsoYaw": round(-yaw, 2), "bodies": b, "paths": {g: [f["path"] for f in lst] for g, lst in p.items()}})
 with open(out, "w") as f:
     json.dump(res, f, separators=(",", ":"))
 print("signs", res["signs"])
