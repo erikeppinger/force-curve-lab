@@ -1,0 +1,850 @@
+{
+  "id": "push-up",
+  "name": "Push-up",
+  "joint": "Shoulder, elbow and trunk",
+  "model": "multi",
+  "solver": "pushUp3d",
+  "view": "3d",
+  "armModel": {
+    "data": "data/opensim/arm-paths.json",
+    "proSup": 90,
+    "source": "Holzbaur KRS, Murray WM, Delp SL (2005). A model of the upper extremity for simulating musculoskeletal surgery and analyzing neuromuscular control. Ann Biomed Eng 33(6):829–840 (the Stanford-VA upper limb model, BSD licence).",
+    "note": "In 3D these muscles are drawn along their paths in the Stanford-VA upper limb model (Holzbaur et al. 2005, BSD licence), shaded by the exercise muscle they belong to. Display only."
+  },
+  "lumbarModel": {
+    "map": {
+      "rectus-abdominis": [
+        "rectus-abdominis"
+      ],
+      "external-oblique": [
+        "external-oblique",
+        "internal-oblique"
+      ],
+      "iliopsoas": [
+        "psoas"
+      ]
+    },
+    "note": "3D view: the trunk muscles of the OpenSim lumbar spine model (Christophy et al. 2012, MIT licence) set straight on the body, shaded by this exercise's muscle effort. Groups the exercise doesn't load stay grey."
+  },
+  "angleLabel": "Body height",
+  "angleUnit": "%",
+  "concentric": "increase",
+  "angleRange": [
+    0,
+    100
+  ],
+  "angleNote": "Body height: 0% = the chest just off the floor, 100% = arms locked out. The body stays straight and turns about the toes (or knees). Torques are per arm, the lower back for the whole trunk; drag the figure to turn it.",
+  "momentArmNote": "Moment arm = the joint's 3D distance from the floor's push line through that hand (at the middle of the palm); it feeds every component of that joint's torque.",
+  "defaults": {
+    "loadKg": 0,
+    "variant": "regular",
+    "bodyMassKg": 75
+  },
+  "ui": {
+    "load": [
+      0,
+      40,
+      1
+    ]
+  },
+  "joints": [
+    {
+      "id": "shoulder-h",
+      "name": "Shoulder (across)",
+      "action": "Horizontal adduction",
+      "angleLabel": "upper-arm angle (0° = out to the side, 90° = straight down to the floor)",
+      "peakTorqueNm": 92,
+      "strength": {
+        "points": [
+          [
+            -30,
+            1
+          ],
+          [
+            60,
+            1
+          ],
+          [
+            90,
+            0.75
+          ],
+          [
+            120,
+            0.45
+          ]
+        ],
+        "note": "Relative horizontal-adduction strength vs arm angle (0° = arms out in line with the shoulders): constant from 30° behind that line to 60° in front, then a sharp drop (Williams & Stutzman, 10 men; Whitley, 31 men, found no change over 60°; both via Kulig et al.). How far it drops by 90–120° isn't given numerically, so those values are estimates. Peak per arm: Lategan's mean horizontal-adduction torque for men, 92 ± 23 Nm (isokinetic, 60°/s, not gravity-corrected).",
+        "source": "Kulig K, Andrews JG, Hay JG (1984). Human strength curves. Exerc Sport Sci Rev 12:417–466 (shape; drop beyond 60° estimated); peak: Lategan L (2002). Normative isokinetic torque values for rehabilitation in South Africa. DPhil thesis, University of Pretoria, Table 6.17 (103 men aged 16–29, isokinetic 60°/s, concentric, lying on the back with the arm out at 90°, not gravity-corrected). https://repository.up.ac.za/handle/2263/27346"
+      }
+    },
+    {
+      "id": "shoulder-flex",
+      "name": "Shoulder (forward)",
+      "action": "Shoulder flexion",
+      "angleLabel": "arm elevation",
+      "peakTorqueNm": 68,
+      "negative": {
+        "action": "Shoulder extension",
+        "peakTorqueNm": 93
+      },
+      "strength": {
+        "points": [
+          [
+            0,
+            1
+          ],
+          [
+            45,
+            0.96
+          ],
+          [
+            90,
+            0.92
+          ],
+          [
+            100,
+            0.85
+          ],
+          [
+            110,
+            0.82
+          ],
+          [
+            120,
+            0.77
+          ],
+          [
+            130,
+            0.71
+          ],
+          [
+            140,
+            0.62
+          ],
+          [
+            150,
+            0.58
+          ],
+          [
+            160,
+            0.51
+          ]
+        ],
+        "note": "Relative shoulder-flexion strength vs the upper arm's elevation from the trunk (as in the overhead press; on an incline the arm works further overhead): \"descending\" in all three studies Kulig et al. reviewed, strongest low, with a plateau around 45–90° and a clear drop only beyond about 110°. The size of the drop across 0–90° isn't given numerically, so these values are an estimate of that shape; Mayer et al. found the isometric peak at 35–72° (men). Peak torque default: Mayer's isometric shoulder flexion, men, 68 ± 18 Nm. From 90° to 160° the drop is measured: standing isometric shoulder flexion fell almost linearly, to 56% of its 90° value at 160° (Aronis et al., Table 1); the points here are those ratios applied to the 90° value, held flat beyond 160° (not measured). Their mean at 90° was 77 Nm including the arm's own weight, above this curve's 63 Nm there; the default peak stays at Mayer's value.",
+        "source": "Kulig K, Andrews JG, Hay JG (1984). Human strength curves. Exerc Sport Sci Rev 12:417–466 (shape); Mayer F, Horstmann T, Röcker K, Heitkamp HC, Dickhuth HH (1994). Int J Sports Med 15:S19–S25. doi:10.1055/s-2007-1021105 (peak torque); above 110°: TODO, no source checked for the size of the drop; Aronis G, Kurz M, Wimmer F, Hackl H, Angeli T, Gföhler M (2025). Maximum shoulder torque and muscle activation during standing arm flexion: reference data for biomechanical and ergonomic applications. J Funct Morphol Kinesiol 11(1):20. doi:10.3390/jfmk11010020 (14 men, standing, isometric, 90–160° every 10°; Table 1 torque, Table 2 EMG)"
+      }
+    },
+    {
+      "id": "shoulder-abd",
+      "name": "Shoulder (along the body)",
+      "action": "Shoulder abduction",
+      "angleLabel": "arm elevation",
+      "peakTorqueNm": 47,
+      "negative": {
+        "action": "Shoulder adduction",
+        "peakTorqueNm": 90
+      },
+      "strength": {
+        "points": [
+          [
+            0,
+            0.62
+          ],
+          [
+            30,
+            1
+          ],
+          [
+            60,
+            0.86
+          ],
+          [
+            90,
+            0.76
+          ],
+          [
+            180,
+            0.5
+          ]
+        ],
+        "note": "Relative shoulder-abduction strength vs abduction: strongest at 30°, weakest with the arm by the side (0°). From a conference abstract (hand-held myometer, 30 adults): +31.3% at 30°, +12.5% at 60° and −18.8% at 0° relative to 90°; Mayer et al. 1994 place the isometric peak at 27–65° in men. The weakest evidence of the curves here. Peak torque default: Mayer's isometric shoulder abduction, men, 47 ± 12 Nm. The sources disagree near the start: Clarke et al. (64 men, supine, via Kulig et al.) found abduction strongest with the arm by the side and a plateau at 45–90°. Treat the 0–30° part as uncertain. Above 90° the curve here is an estimate (50% at 180°). Adduction peak (90 Nm) is also an estimate.",
+        "source": "Haidar SG, Lloyd J, Cox D, Deshmukh S (2009). Shoulder abduction strength: is it affected by the degree of abduction? J Bone Joint Surg Br 91-B Suppl I:160 (conference abstract). doi:10.1302/0301-620X.91BSUPP_I.0910160c; Mayer F, Horstmann T, Röcker K, Heitkamp HC, Dickhuth HH (1994). Normal values of isokinetic maximum strength, the strength/velocity curve, and the angle at peak torque of all degrees of freedom in the shoulder. Int J Sports Med 15:S19–S25. doi:10.1055/s-2007-1021105; Kulig K, Andrews JG, Hay JG (1984). Human strength curves. Exerc Sport Sci Rev 12:417–466 (Clarke et al., contrary finding at 0°); above 90° and the adduction peak: TODO, no source checked"
+      }
+    },
+    {
+      "id": "shoulder-rotation",
+      "name": "Shoulder (rotation)",
+      "action": "External rotation",
+      "angleLabel": "upper-arm angle",
+      "peakTorqueNm": 30,
+      "negative": {
+        "action": "Internal rotation",
+        "peakTorqueNm": 43
+      },
+      "strength": {
+        "points": [
+          [
+            -60,
+            1
+          ],
+          [
+            180,
+            1
+          ]
+        ],
+        "note": "Shoulder external (positive) and internal (negative) rotation peak torque per arm, taken as constant: Mayer's isometric means for men (30 and 43 Nm).",
+        "source": "Mayer F, Horstmann T, Röcker K, Heitkamp HC, Dickhuth HH (1994). Int J Sports Med 15:S19–S25, Table 2 (men, dominant side, isometric)"
+      }
+    },
+    {
+      "id": "elbow",
+      "name": "Elbow",
+      "action": "Elbow extension",
+      "angleLabel": "elbow flexion",
+      "peakTorqueNm": 80,
+      "negative": {
+        "action": "Elbow flexion",
+        "peakTorqueNm": 80
+      },
+      "strength": {
+        "points": [
+          [
+            20,
+            0.55
+          ],
+          [
+            30,
+            0.79
+          ],
+          [
+            45,
+            0.97
+          ],
+          [
+            54,
+            1
+          ],
+          [
+            60,
+            0.99
+          ],
+          [
+            75,
+            0.91
+          ],
+          [
+            90,
+            0.8
+          ],
+          [
+            105,
+            0.72
+          ],
+          [
+            116,
+            0.71
+          ]
+        ],
+        "note": "Relative isometric elbow-extension torque vs elbow flexion (0° = straight), peak about 55°: the paper's mean cubic fit, normalised, inside the measured 20–116° (held flat beyond). Measured with the upper arm raised 90° to the side, so the long head's length differs from overhead or arm-at-side positions. Peak per arm: the paper's male mean, 77 Nm (rounded to 80 for trained lifters).",
+        "source": "Pinter IJ, Bobbert MF, van Soest AJ, Smeets JBJ (2010). Isometric torque–angle relationships of the elbow flexors and extensors in the transverse plane. J Electromyogr Kinesiol 20:923–931. doi:10.1016/j.jelekin.2010.05.001"
+      }
+    },
+    {
+      "id": "elbow-side",
+      "name": "Elbow (sideways)",
+      "action": "Hand pushed inwards",
+      "angleLabel": "elbow flexion",
+      "passive": true,
+      "negative": {
+        "action": "Hand pushed outwards"
+      },
+      "strength": {
+        "points": [
+          [
+            -60,
+            1
+          ],
+          [
+            180,
+            1
+          ]
+        ],
+        "note": "No muscle capacity: the elbow's sideways moment is carried mostly by ligaments and the joint surfaces, so it is shown as torque only.",
+        "source": "Not applicable: carried by ligaments and joint surfaces, so no muscle strength is used"
+      }
+    },
+    {
+      "id": "lumbar",
+      "name": "Lower back (abdominals)",
+      "action": "Trunk flexion",
+      "angleLabel": "trunk",
+      "peakTorqueNm": 190,
+      "strength": {
+        "points": [
+          [
+            0,
+            1
+          ]
+        ],
+        "note": "Isometric trunk flexion with the trunk upright, men: about 190 Nm. Kumar et al. give the men's flexion in a figure only; their text gives normal men's extension at 0° as 320 Nm (the patients' 147 Nm being 46% of it) and the extension ÷ flexion ratio at 0° as 1.67, so flexion ≈ 320 ÷ 1.67 ≈ 190 Nm (derived). Women: about 60% of men. Wessel et al. 1992 found 140 Nm in a mixed group. The plank holds the trunk straight, so only the 0° value is used.",
+        "source": "Kumar S, Dufresne RM, Van Schoor T (1995). Human trunk strength profile in flexion and extension. Spine 20(2):160–168. doi:10.1097/00007632-199501150-00006"
+      }
+    },
+    {
+      "id": "hip",
+      "name": "Hip (per leg)",
+      "action": "Hip flexion",
+      "angleLabel": "hip",
+      "peakTorqueNm": 142,
+      "strength": {
+        "points": [
+          [
+            0,
+            0.99
+          ]
+        ],
+        "note": "Isometric hip flexion with the hip straight: 0.99 of the peak (at −12°), peak 142 Nm per hip (0.113 × body weight × height, young men at 73 kg and 1.75 m; Table 3), as for the leg raise.",
+        "source": "Anderson DE, Madigan ML, Nussbaum MA (2007). Maximum voluntary joint torque as a function of joint angle and angular velocity: model development and application to the lower limb. J Biomech 40(14):3105–3113. doi:10.1016/j.jbiomech.2007.03.022"
+      }
+    }
+  ],
+  "muscles": [
+    {
+      "id": "pectoralis",
+      "region": "shoulder",
+      "regionPath": [
+        "pec-clavicular",
+        "pec-sternal"
+      ],
+      "name": "Pectoralis major",
+      "wgerId": 4,
+      "role": "Prime mover",
+      "driver": "jointEffort",
+      "joint": "shoulder-h",
+      "weight": [
+        [
+          -60,
+          1
+        ],
+        [
+          180,
+          1
+        ]
+      ],
+      "note": "Main horizontal adductor: pulls the upper arms towards the chest's middle line, as in the bench press. Measured in the push-up: 61% of its maximum (Freeman et al., peak), 94% with the hands at shoulder width, 101% narrow and 83% wide (Cogley et al.). Narrow hands raised it in Marcolin et al. too. With the hands under the shoulders this model gives the shoulder only a small moment (the floor's push runs close to the shoulder joint), well below what the EMG suggests; read its pectoralis number as a low estimate.",
+      "source": "Freeman S, Karpowicz A, Gray J, McGill S (2006). Quantifying muscle patterns and spine load during various forms of the push-up. Med Sci Sports Exerc 38(3):570–577. doi:10.1249/01.mss.0000189317.08635.1b (9 men and 1 woman, Table 1, peak % of maximal isometric activation); Cogley RM, Archambault TA, Fibeger JF, Koverman MM, Youdas JW, Hollman JH (2005). Comparison of muscle activation using various hand positions during the push-up exercise. J Strength Cond Res 19(3):628–633. doi:10.1519/00124278-200508000-00024 (11 men and 29 women, % of maximal isometric activation); Marcolin G, Petrone N, Moro T, Battaglia G, Bianco A, Paoli A (2015). Selective activation of shoulder, trunk, and arm muscles: a comparative analysis of different push-up variants. J Athl Train 50(11):1126–1132. doi:10.4085/1062-6050-50.9.09 (8 healthy young adults, sex not given; values in figures only)",
+      "draw3d": {
+        "seg": "upperArm",
+        "side": "anterior",
+        "along": [
+          0,
+          0.1
+        ],
+        "offset": 0.02,
+        "w": 0.035,
+        "origin": "chest"
+      }
+    },
+    {
+      "id": "anterior-deltoid",
+      "region": "shoulder",
+      "name": "Anterior deltoid",
+      "wgerId": 2,
+      "role": "Prime mover",
+      "driver": "jointEffort",
+      "weight": [
+        [
+          -60,
+          1
+        ],
+        [
+          180,
+          1
+        ]
+      ],
+      "note": "Shoulder flexor; also holds the arm against the floor's push along the body when the hands sit ahead of or behind the shoulders. Measured: 42% of its maximum in a standard push-up (Freeman et al., peak) and 103% on average while pushing up in a push-up plus (Decker et al.). With the hands under the shoulders the model's shoulder-flexion moment is near zero, so its number here runs well below the EMG.",
+      "source": "Freeman S, Karpowicz A, Gray J, McGill S (2006). Quantifying muscle patterns and spine load during various forms of the push-up. Med Sci Sports Exerc 38(3):570–577. doi:10.1249/01.mss.0000189317.08635.1b (9 men and 1 woman, Table 1, peak % of maximal isometric activation); Decker MJ, Hintermeister RA, Faber KJ, Hawkins RJ (1999). Serratus anterior muscle activity during selected rehabilitation exercises. Am J Sports Med 27(6):784–791. doi:10.1177/03635465990270061601 (20 men, Table 2, % of maximal voluntary activation)",
+      "sign": 1,
+      "draw3d": {
+        "seg": "upperArm",
+        "side": "anterior",
+        "along": [
+          -0.02,
+          0.1
+        ],
+        "offset": 0.035,
+        "w": 0.05
+      },
+      "joints": [
+        "shoulder-flex",
+        "shoulder-abd"
+      ]
+    },
+    {
+      "id": "triceps",
+      "region": "upperarm",
+      "regionPath": [
+        "triceps-long",
+        "triceps-lateral",
+        "triceps-medial"
+      ],
+      "name": "Triceps",
+      "wgerId": 5,
+      "role": "Prime mover",
+      "driver": "jointEffort",
+      "joint": "elbow",
+      "weight": [
+        [
+          0,
+          0.9
+        ],
+        [
+          90,
+          1
+        ],
+        [
+          150,
+          1
+        ]
+      ],
+      "note": "Elbow extensor, the main mover of the push-up. Measured: 66% of its maximum (Freeman et al., peak); 101% with the hands at shoulder width, 109% narrow and 99% wide (Cogley et al.). Donkers et al. measured the elbow's moment for a 70 kg man: 23 Nm with the hands under the shoulders, 12 Nm wide, 29 Nm together, 26 Nm 15 cm towards the head and 20 Nm 15 cm towards the feet. The model keeps that order but gives about twice as much (its elbow sits further from the line of the floor's push than measured; the shoulder blades, which move the shoulder joints, are not modelled), so its triceps numbers run high.",
+      "source": "Donkers MJ, An KN, Chao EY, Morrey BF (1993). Hand position affects elbow joint load during push-up exercise. J Biomech 26(6):625–632. doi:10.1016/0021-9290(93)90026-B (9 men, slow push-ups, moments for a 70 kg subject); Freeman S, Karpowicz A, Gray J, McGill S (2006). Quantifying muscle patterns and spine load during various forms of the push-up. Med Sci Sports Exerc 38(3):570–577. doi:10.1249/01.mss.0000189317.08635.1b (9 men and 1 woman, Table 1, peak % of maximal isometric activation); Cogley RM, Archambault TA, Fibeger JF, Koverman MM, Youdas JW, Hollman JH (2005). Comparison of muscle activation using various hand positions during the push-up exercise. J Strength Cond Res 19(3):628–633. doi:10.1519/00124278-200508000-00024 (11 men and 29 women, % of maximal isometric activation)",
+      "sign": 1,
+      "draw3d": {
+        "seg": "upperArm",
+        "side": "posterior",
+        "along": [
+          0.06,
+          0.27
+        ],
+        "offset": 0.04,
+        "w": 0.055
+      }
+    },
+    {
+      "id": "rotator-cuff-ext",
+      "region": "shoulder",
+      "regionPath": [
+        "infraspinatus",
+        "teres-minor"
+      ],
+      "name": "Infraspinatus, teres minor",
+      "wgerId": null,
+      "role": "Stabiliser",
+      "driver": "jointEffort",
+      "joint": "shoulder-rotation",
+      "weight": [
+        [
+          -60,
+          1
+        ],
+        [
+          180,
+          1
+        ]
+      ],
+      "note": "External rotators of the rotator cuff: keep the humeral head centred and the upper arm from turning inwards. Not measured in the push-up; the ratio to the pectoralis is the bench press's (fine-wire EMG in a seated machine press, Wattanaprakornkul et al.): an estimate here.",
+      "source": "Wattanaprakornkul D, Halaki M, Cathers I, Ginn KA (2011). Direction-specific recruitment of rotator cuff muscles during bench press and row. J Electromyogr Kinesiol 21(6):1041–1049. doi:10.1016/j.jelekin.2011.09.002 (Fig. 5A: 15 adults, fine-wire electrodes in the cuff, seated machine press and row at 20, 50 and 70% of maximum load, % of maximal isometric activation; values read off the figure)",
+      "sign": 1,
+      "follows": {
+        "muscle": "pectoralis",
+        "ratio": [
+          [
+            0,
+            1.4
+          ],
+          [
+            100,
+            1.4
+          ]
+        ]
+      },
+      "draw3d": {
+        "seg": "upperArm",
+        "side": "posterior",
+        "along": [
+          -0.07,
+          -0.01
+        ],
+        "offset": 0.05,
+        "w": 0.04
+      }
+    },
+    {
+      "id": "subscapularis",
+      "region": "shoulder",
+      "name": "Subscapularis",
+      "wgerId": null,
+      "role": "Stabiliser",
+      "driver": "jointEffort",
+      "joint": "shoulder-rotation",
+      "weight": [
+        [
+          -60,
+          1
+        ],
+        [
+          180,
+          1
+        ]
+      ],
+      "note": "Internal rotator of the rotator cuff. Not measured in the push-up; the ratio to the pectoralis is the bench press's (Wattanaprakornkul et al.): an estimate here.",
+      "source": "Wattanaprakornkul D, Halaki M, Cathers I, Ginn KA (2011). Direction-specific recruitment of rotator cuff muscles during bench press and row. J Electromyogr Kinesiol 21(6):1041–1049. doi:10.1016/j.jelekin.2011.09.002 (Fig. 5A: 15 adults, fine-wire electrodes in the cuff, seated machine press and row at 20, 50 and 70% of maximum load, % of maximal isometric activation; values read off the figure)",
+      "sign": -1,
+      "follows": {
+        "muscle": "pectoralis",
+        "ratio": [
+          [
+            0,
+            0.5
+          ],
+          [
+            100,
+            0.5
+          ]
+        ]
+      },
+      "draw3d": {
+        "seg": "upperArm",
+        "side": "anterior",
+        "along": [
+          -0.07,
+          -0.01
+        ],
+        "offset": 0.04,
+        "w": 0.04
+      }
+    },
+    {
+      "id": "supraspinatus",
+      "region": "shoulder",
+      "name": "Supraspinatus",
+      "wgerId": null,
+      "role": "Stabiliser",
+      "driver": "follows",
+      "weight": [
+        [
+          0,
+          1
+        ],
+        [
+          180,
+          1
+        ]
+      ],
+      "follows": {
+        "muscle": "pectoralis",
+        "ratio": [
+          [
+            0,
+            0.9
+          ],
+          [
+            100,
+            0.9
+          ]
+        ]
+      },
+      "note": "Keeps the head of the humerus centred in the socket. Not measured in the push-up; the ratio to the pectoralis is the bench press's (Wattanaprakornkul et al.): an estimate here.",
+      "source": "Wattanaprakornkul D, Halaki M, Cathers I, Ginn KA (2011). Direction-specific recruitment of rotator cuff muscles during bench press and row. J Electromyogr Kinesiol 21(6):1041–1049. doi:10.1016/j.jelekin.2011.09.002 (Fig. 5A: 15 adults, fine-wire electrodes in the cuff, seated machine press and row at 20, 50 and 70% of maximum load, % of maximal isometric activation; values read off the figure)",
+      "draw3d": {
+        "seg": "upperArm",
+        "side": "lateral",
+        "along": [
+          -0.08,
+          -0.01
+        ],
+        "offset": 0.03,
+        "w": 0.035
+      }
+    },
+    {
+      "id": "serratus-anterior",
+      "region": "shoulder",
+      "regionPath": "serratus-anterior",
+      "name": "Serratus anterior",
+      "wgerId": null,
+      "role": "Stabiliser",
+      "driver": "none",
+      "weight": [
+        [
+          0,
+          1
+        ],
+        [
+          100,
+          1
+        ]
+      ],
+      "note": "Holds the shoulder blades flat on the ribs and carries the trunk between them: each arm's push on the floor, less its own weight, goes through it (see Holding: shoulder blades). Measured: 73% of its maximum peak while lowering and 100% while pushing up; with the extra push at the top (push-up plus) 104% (Decker et al.); highest in the standard and narrow push-ups (Marcolin et al.). Not estimated: the model has no shoulder-blade muscles.",
+      "source": "Decker MJ, Hintermeister RA, Faber KJ, Hawkins RJ (1999). Serratus anterior muscle activity during selected rehabilitation exercises. Am J Sports Med 27(6):784–791. doi:10.1177/03635465990270061601 (20 men, Table 2, % of maximal voluntary activation); Marcolin G, Petrone N, Moro T, Battaglia G, Bianco A, Paoli A (2015). Selective activation of shoulder, trunk, and arm muscles: a comparative analysis of different push-up variants. J Athl Train 50(11):1126–1132. doi:10.4085/1062-6050-50.9.09 (8 healthy young adults, sex not given; values in figures only)",
+      "draw3d": {
+        "seg": "trunk",
+        "side": "lateral",
+        "along": [
+          0.4,
+          0.56
+        ],
+        "offset": 0.12,
+        "w": 0.05
+      }
+    },
+    {
+      "id": "rectus-abdominis",
+      "region": "trunk",
+      "name": "Rectus abdominis",
+      "wgerId": 6,
+      "role": "Prime mover",
+      "driver": "jointEffort",
+      "joint": "lumbar",
+      "weight": [
+        [
+          0,
+          1
+        ],
+        [
+          80,
+          1
+        ]
+      ],
+      "note": "Keeps the lower back from sagging, as in the plank: the body hangs between the hands and the toes. Measured in the push-up: 25% of its maximum (Freeman et al., peak, right side), less than in a forearm plank (43%, Ekstrom et al.) because the hands carry more of the body and the body is tilted up.",
+      "source": "Freeman S, Karpowicz A, Gray J, McGill S (2006). Quantifying muscle patterns and spine load during various forms of the push-up. Med Sci Sports Exerc 38(3):570–577. doi:10.1249/01.mss.0000189317.08635.1b (9 men and 1 woman, Table 1, peak % of maximal isometric activation); Ekstrom RA, Donatelli RA, Carp KC (2007). Electromyographic analysis of core trunk, hip, and thigh muscles during 9 rehabilitation exercises. J Orthop Sports Phys Ther 37(12):754–762. doi:10.2519/jospt.2007.2471 (Tables 1, 3 and 4: 30 healthy adults, % of maximal isometric activation)"
+    },
+    {
+      "id": "external-oblique",
+      "region": "trunk",
+      "name": "External oblique",
+      "wgerId": 14,
+      "role": "Prime mover",
+      "driver": "jointEffort",
+      "joint": "lumbar",
+      "weight": [
+        [
+          0,
+          1
+        ],
+        [
+          100,
+          1
+        ]
+      ],
+      "note": "Works with the rectus abdominis to keep the lower back straight: 23–25% of its maximum in the push-up, about the rectus' level (Freeman et al., peak).",
+      "source": "Freeman S, Karpowicz A, Gray J, McGill S (2006). Quantifying muscle patterns and spine load during various forms of the push-up. Med Sci Sports Exerc 38(3):570–577. doi:10.1249/01.mss.0000189317.08635.1b (9 men and 1 woman, Table 1, peak % of maximal isometric activation)"
+    },
+    {
+      "id": "iliopsoas",
+      "region": "thigh",
+      "name": "Iliopsoas (hip flexors)",
+      "wgerId": null,
+      "role": "Synergist",
+      "driver": "jointEffort",
+      "joint": "hip",
+      "weight": [
+        [
+          0,
+          0.91
+        ],
+        [
+          100,
+          0.91
+        ]
+      ],
+      "note": "Keeps the hips from sagging (the legs' end of the body pivots at the hips). Deep, so not measured with surface EMG, and not measured in planks at all; in leg lifts it is highly active (Andersson et al., fine-wire EMG). Weight from the OpenSim leg model with the hip and knee straight: the hip flexors share the work by size and leverage, the iliopsoas at 0.91 of the hip's effort; the adductor longus and the small tensor fasciae latae and sartorius help too.",
+      "source": "Rajagopal AS, Dembia CL, DeMers MS, Delp DD, Hicks JL, Delp SL (2016). Full-body musculoskeletal model for muscle-driven simulation of human gait. IEEE Trans Biomed Eng 63(10):2068–2079 (Rajagopal2016.osim, MIT licence; each muscle's moment arm × active force, shared for least summed squared activation: tools/rajagopal-shares.mjs); leg lifts: Andersson EA, Nilsson J, Ma Z, Thorstensson A (1997). Abdominal and hip flexor muscle activation during various training exercises. Eur J Appl Physiol 75(2):115–123. doi:10.1007/s004210050135",
+      "draw3d": {
+        "seg": "thigh",
+        "side": "anterior",
+        "along": [
+          0.02,
+          0.14
+        ],
+        "offset": 0.04,
+        "w": 0.05
+      }
+    },
+    {
+      "id": "rectus-femoris",
+      "region": "thigh",
+      "name": "Rectus femoris (quadriceps)",
+      "wgerId": 10,
+      "role": "Synergist",
+      "driver": "jointEffort",
+      "joint": "hip",
+      "weight": [
+        [
+          0,
+          1.43
+        ],
+        [
+          100,
+          1.43
+        ]
+      ],
+      "note": "The quadriceps head that also bends the hip; it helps hold the hips and keeps the knees straight. In the OpenSim leg model it is the strongest single hip flexor with the hip straight, so it works harder than the iliopsoas here (1.43 of the hip's effort).",
+      "source": "Rajagopal AS, Dembia CL, DeMers MS, Delp DD, Hicks JL, Delp SL (2016). Full-body musculoskeletal model for muscle-driven simulation of human gait. IEEE Trans Biomed Eng 63(10):2068–2079 (Rajagopal2016.osim, MIT licence; each muscle's moment arm × active force, shared for least summed squared activation: tools/rajagopal-shares.mjs)",
+      "draw3d": {
+        "seg": "thigh",
+        "side": "anterior",
+        "along": [
+          0.08,
+          0.38
+        ],
+        "offset": 0.06,
+        "w": 0.05
+      }
+    }
+  ],
+  "phases": [
+    {
+      "name": "Bottom",
+      "range": [
+        0,
+        30
+      ],
+      "text": "Chest near the floor: the elbows bent furthest and the hands carry the most of the body: the hardest part."
+    },
+    {
+      "name": "Mid-range",
+      "range": [
+        30,
+        70
+      ],
+      "text": "The body turns up about the toes; the elbows open."
+    },
+    {
+      "name": "Lockout",
+      "range": [
+        70,
+        100
+      ],
+      "text": "Arms straight: the elbows have little left to do, the trunk still holds the body straight as in a high plank."
+    }
+  ],
+  "variants": [
+    {
+      "id": "regular",
+      "name": "Push-up",
+      "equipment": "Floor",
+      "params": {
+        "gripHalf": 0.25,
+        "handFwd": -0.1,
+        "elbowOut": 0.13,
+        "handSpread": 0,
+        "depth": 0.05,
+        "scapRetract": 0
+      },
+      "notes": "On the hands and toes, the body straight. Hands a little wider than the shoulders and, with the arms locked out, 10 cm towards the feet from straight under the shoulder joints (under the top of the chest), elbows 13 cm outside the wrists, so the upper arm stands about 54° from the trunk, as measured in a self-chosen push-up (Suprak et al. 2013); down until the chest is 5 cm off the surface. The hands carry 71% of the body at the top and 74% at the bottom here; measured, held still: 69% and 75% (Suprak et al. 2011); peak while moving 64% (Ebben et al.). With the hands straight under the shoulders the model's elbow ran far above Donkers et al.'s measurement; 10 cm back fits Suprak et al. 2011's shares and brings it closer (an estimate; slider). Each hand pushes straight up; whether the hands also push the floor apart or together isn't fixed by statics (slider).",
+      "source": "Suprak DN, Dawes J, Stephenson MD (2011). The effect of position on the percentage of body mass supported during traditional and modified push-up variants. J Strength Cond Res 25(2):497–503. doi:10.1519/JSC.0b013e3181bde2cf (28 strength-trained men, static holds on a force plate); Ebben WP, Wurm B, VanderZanden TL, Spadavecchia ML, Durocher JJ, Bickham CT, Petushek EJ (2011). Kinetic analysis of several variations of push-ups. J Strength Cond Res 25(10):2891–2894. doi:10.1519/JSC.0b013e31820c8587 (14 men and 9 women, peak force while moving, % of body mass); Donkers MJ, An KN, Chao EY, Morrey BF (1993). Hand position affects elbow joint load during push-up exercise. J Biomech 26(6):625–632. doi:10.1016/0021-9290(93)90026-B (9 men, slow push-ups, moments for a 70 kg subject); Suprak DN, Bohannon J, Morales G, Stroschein J, San Juan JG (2013). Scapular kinematics and shoulder elevation in a traditional push-up. J Athl Train 48(6):826–835. doi:10.4085/1062-6050-48.5.08 (10 men and 6 women; upper arm from the trunk 54° self-chosen, 36° arms at the sides); Ludewig PM, Phadke V, Braman JP, Hassett DR, Cieminski CJ, LaPrade RF (2009). Motion of the shoulder complex during multiplanar humeral elevation. J Bone Joint Surg Am 91(2):378–389. doi:10.2106/JBJS.G.01483 (7 men and 5 women, bone pins; the standing shoulder blade the push-up's turn is counted from)"
+    },
+    {
+      "id": "knees",
+      "name": "Push-up from the knees",
+      "equipment": "Floor",
+      "params": {
+        "gripHalf": 0.25,
+        "handFwd": 0,
+        "elbowOut": 0.145,
+        "handSpread": 0,
+        "depth": 0.05,
+        "scapRetract": 0,
+        "support": "knees"
+      },
+      "notes": "On the hands and knees, the lower legs on the floor: the body is shorter and tilted up more, so the hands carry less. Hands straight under the shoulders at lockout (this fits Suprak et al. 2011's shares), elbows 14.5 cm outside the wrists (the upper arm about 54° from the trunk, as in the full push-up: an estimate, measured on the toes only): 54% of the body at the top and 63% at the bottom here; measured, held still: 54% and 62% (Suprak et al. 2011); peak while moving 49% (Ebben et al.). Each hand pushes straight up; whether the hands also push the floor apart or together isn't fixed by statics (slider).",
+      "source": "Suprak DN, Dawes J, Stephenson MD (2011). The effect of position on the percentage of body mass supported during traditional and modified push-up variants. J Strength Cond Res 25(2):497–503. doi:10.1519/JSC.0b013e3181bde2cf (28 strength-trained men, static holds on a force plate); Ebben WP, Wurm B, VanderZanden TL, Spadavecchia ML, Durocher JJ, Bickham CT, Petushek EJ (2011). Kinetic analysis of several variations of push-ups. J Strength Cond Res 25(10):2891–2894. doi:10.1519/JSC.0b013e31820c8587 (14 men and 9 women, peak force while moving, % of body mass); Suprak DN, Bohannon J, Morales G, Stroschein J, San Juan JG (2013). Scapular kinematics and shoulder elevation in a traditional push-up. J Athl Train 48(6):826–835. doi:10.4085/1062-6050-48.5.08 (10 men and 6 women; upper arm from the trunk 54° self-chosen, 36° arms at the sides); Ludewig PM, Phadke V, Braman JP, Hassett DR, Cieminski CJ, LaPrade RF (2009). Motion of the shoulder complex during multiplanar humeral elevation. J Bone Joint Surg Am 91(2):378–389. doi:10.2106/JBJS.G.01483 (7 men and 5 women, bone pins; the standing shoulder blade the push-up's turn is counted from)"
+    },
+    {
+      "id": "wide",
+      "name": "Wide hands",
+      "equipment": "Floor",
+      "params": {
+        "gripHalf": 0.345,
+        "handFwd": -0.1,
+        "elbowOut": 0.05,
+        "handSpread": 0,
+        "depth": 0.05,
+        "scapRetract": 0
+      },
+      "notes": "Hands half a shoulder width further apart than the push-up's (Donkers et al.'s \"apart\" position): the elbow's moment drops (measured 12 against 23 Nm), the shoulder's across-the-body work grows. Each hand pushes straight up; whether the hands also push the floor apart or together isn't fixed by statics (slider).",
+      "source": "Donkers MJ, An KN, Chao EY, Morrey BF (1993). Hand position affects elbow joint load during push-up exercise. J Biomech 26(6):625–632. doi:10.1016/0021-9290(93)90026-B (9 men, slow push-ups, moments for a 70 kg subject); Suprak DN, Bohannon J, Morales G, Stroschein J, San Juan JG (2013). Scapular kinematics and shoulder elevation in a traditional push-up. J Athl Train 48(6):826–835. doi:10.4085/1062-6050-48.5.08 (10 men and 6 women; the shoulder blades' turn through the push-up); Ludewig PM, Phadke V, Braman JP, Hassett DR, Cieminski CJ, LaPrade RF (2009). Motion of the shoulder complex during multiplanar humeral elevation. J Bone Joint Surg Am 91(2):378–389. doi:10.2106/JBJS.G.01483 (7 men and 5 women, bone pins; the standing shoulder blade the push-up's turn is counted from)"
+    },
+    {
+      "id": "narrow",
+      "name": "Narrow hands",
+      "equipment": "Floor",
+      "params": {
+        "gripHalf": 0.155,
+        "handFwd": -0.1,
+        "elbowOut": 0.125,
+        "handSpread": 0,
+        "depth": 0.05,
+        "scapRetract": 0
+      },
+      "notes": "Hands half a shoulder width closer together (Donkers et al.'s \"together\" position), elbows close to the body (12.5 cm outside the wrists, the upper arm about 36° from the trunk, as measured with the arms brushing the sides, Suprak et al. 2013): the elbow's moment rises (measured 29 against 23 Nm), and so did the triceps' and pectoralis' EMG (Cogley et al.). Each hand pushes straight up; whether the hands also push the floor apart or together isn't fixed by statics (slider).",
+      "source": "Donkers MJ, An KN, Chao EY, Morrey BF (1993). Hand position affects elbow joint load during push-up exercise. J Biomech 26(6):625–632. doi:10.1016/0021-9290(93)90026-B (9 men, slow push-ups, moments for a 70 kg subject); Cogley RM, Archambault TA, Fibeger JF, Koverman MM, Youdas JW, Hollman JH (2005). Comparison of muscle activation using various hand positions during the push-up exercise. J Strength Cond Res 19(3):628–633. doi:10.1519/00124278-200508000-00024 (11 men and 29 women, % of maximal isometric activation); Suprak DN, Bohannon J, Morales G, Stroschein J, San Juan JG (2013). Scapular kinematics and shoulder elevation in a traditional push-up. J Athl Train 48(6):826–835. doi:10.4085/1062-6050-48.5.08 (10 men and 6 women; upper arm from the trunk 54° self-chosen, 36° arms at the sides); Ludewig PM, Phadke V, Braman JP, Hassett DR, Cieminski CJ, LaPrade RF (2009). Motion of the shoulder complex during multiplanar humeral elevation. J Bone Joint Surg Am 91(2):378–389. doi:10.2106/JBJS.G.01483 (7 men and 5 women, bone pins; the standing shoulder blade the push-up's turn is counted from)"
+    }
+  ],
+  "wger": {
+    "exerciseId": 1551,
+    "name": "Push-Up",
+    "note": "Checked against wger's public exercise list (id = the number in the page address)."
+  },
+  "placement": [
+    {
+      "key": "gripHalf",
+      "label": "Hands: each from the middle",
+      "min": 0.12,
+      "max": 0.45,
+      "step": 0.01,
+      "unit": "cm",
+      "scale": 100
+    },
+    {
+      "key": "handFwd",
+      "label": "Hands ahead of (+) / behind (−) the shoulders at lockout",
+      "min": -0.2,
+      "max": 0.4,
+      "step": 0.01,
+      "unit": "cm",
+      "scale": 100
+    },
+    {
+      "key": "elbowOut",
+      "label": "Elbows outside (+) / inside (−) the hands, front view",
+      "min": -0.06,
+      "max": 0.2,
+      "step": 0.01,
+      "unit": "cm",
+      "scale": 100,
+      "hint": "Measured with the elbows where people chose to put them, the upper arm stands about 54° from the trunk; with the arms brushing the sides, about 36° (Suprak et al. 2013). The variants start there; the readout shows this angle. Towards lockout the straightening arm draws the elbows in."
+    },
+    {
+      "key": "depth",
+      "label": "Lowest point: chest above the hands' surface",
+      "min": 0.02,
+      "max": 0.25,
+      "step": 0.01,
+      "unit": "cm",
+      "scale": 100
+    },
+    {
+      "key": "handSpread",
+      "label": "Hands push the floor apart (+) / together (−), % of the vertical force",
+      "min": -0.4,
+      "max": 0.4,
+      "step": 0.02,
+      "unit": "%",
+      "scale": 100,
+      "auto": "Least effort (auto)"
+    },
+    {
+      "key": "scapRetract",
+      "label": "Shoulder blades drawn together at the bottom, beyond the measured motion",
+      "min": 0,
+      "max": 0.05,
+      "step": 0.005,
+      "unit": "cm",
+      "scale": 100,
+      "hint": "The shoulder blades already follow the push-up's measured motion: turned forward round the ribs about 3° beyond standing at the bottom and 18° at lockout (Suprak et al. 2013), which brings the shoulder joints about 5 cm nearer the floor at the top. This slider moves the shoulder joints further off the floor at the bottom, for a push-up with the shoulder blades squeezed together."
+    }
+  ]
+}

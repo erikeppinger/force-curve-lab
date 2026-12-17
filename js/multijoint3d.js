@@ -348,8 +348,44 @@ export function legPress3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }
  * (within friction, |ratio| ≤ 0.6) that minimises the sum of squared efforts of the leg's muscle
  * groups — static optimisation. Joint torques follow from the foot side.
  */
-export function squat3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
-  const P = { ...v.params, ...placement };
+/** Side-view angle of the thigh from straight down (0 standing, 90° level), hip → knee. */
+const thighAngle = (H, K) => Math.atan2(K.x - H.x, H.y - K.y);
+/** Shin lean the squat allows before the trunk takes over (weight-bearing lunge test, young adults: Bennell et al. 1998). */
+const SHIN_MAX = rad(50);
+// The typical body's trunk lean by thigh angle, per set-up (proportioned bodies follow it).
+const squatTables = new WeakMap();
+function typicalTrunkByThigh(ex, v, P, loadKg, kg, body) {
+  const key = JSON.stringify([v.id, P, loadKg, kg]);
+  let byKey = squatTables.get(body);
+  if (!byKey) squatTables.set(body, (byKey = new Map()));
+  if (!byKey.has(key)) {
+    const pts = [];
+    // Only while the thigh angle keeps growing: in a wide stance it folds back in the side view
+    // past about 130° knee, and the folded part would give two trunk leans for one thigh angle.
+    for (let x = 0; x <= 160; x += 1) {
+      const q = squatPose(v, P, x, loadKg, kg, body);
+      if (pts.length && q.thigh <= pts[pts.length - 1][0]) break;
+      pts.push([q.thigh, q.tk]);
+    }
+    byKey.set(key, pts);
+  }
+  const pts = byKey.get(key);
+  return (th) => {
+    if (th <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) if (th <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; return a[1] + ((b[1] - a[1]) * (th - a[0])) / (b[0] - a[0] || 1); }
+    return pts[pts.length - 1][1];
+  };
+}
+
+/**
+ * The squat's posture at knee angle x: hips, knees, trunk lean (tk) and the balance. The typical
+ * body follows the variant's rule (shin lean = shinPerKnee × knee angle) and leans the trunk to
+ * balance. A body with other proportions (`body.typical`, from proportionedBody) keeps the typical
+ * body's trunk lean for the same thigh angle and lets the shin lean as far as balance needs, as
+ * Demers et al. 2018 measured (thigh ÷ shin changed knee and ankle angles, not hip flexion; Lee et
+ * al. 2025: longer thighs, knees further forward); beyond SHIN_MAX the trunk leans instead.
+ */
+function squatPose(v, P, x, loadKg, kg, body, ex) {
   const L = body.lengths, m = body.mass, c = body.com;
   const toe = rad(P.toeOut);
   const f = v3(Math.cos(toe), 0, Math.sin(toe)); // heel → toes, on the floor
@@ -364,34 +400,64 @@ export function squat3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
     const s = sub3(K, A);
     return { H, K, tilt: Math.atan2(s.x, Math.hypot(s.y, s.z)) }; // forward lean of the shin (side view), whatever the stance width
   };
-  const target = rad(P.shinPerKnee * x);
-  let lo = rad(-85), hi = rad(45);
-  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (legAt(mid).tilt < target) lo = mid; else hi = mid; }
-  const { H, K, tilt } = legAt((lo + hi) / 2);
-  // The search can fail in very deep, wide stances: no hip position gives that shin lean.
-  const shinOk = Math.abs(tilt - target) < rad(3);
-
-  // Trunk lean for balance: centre of mass over the mid-foot.
-  const pelvis = v3(H.x, H.y, 0);
   const balanceX = A.x + f.x * L.midfoot;
-  const legsKg = 2 * (m.thigh + m.shank + m.foot) * kg;
-  const legsX = (2 * kg * (m.thigh * lerp3(K, H, c.thigh).x + m.shank * lerp3(A, K, c.shank).x + m.foot * balanceX)) / legsKg;
   const armsKg = 2 * (m.upperArm + m.forearmHand) * kg;
-  const upper = (tk) => {
-    const back = v3(Math.sin(tk), Math.cos(tk), 0);
-    const S = add3(pelvis, back, L.trunk);
-    const n = v3(back.y, -back.x, 0); // forward of the trunk line
-    const bar = add3(add3(pelvis, back, P.barAlong * L.trunk), n, P.barOut);
-    const trunkCom = add3(pelvis, back, c.headTrunk * L.trunk);
-    const armCom = lerp3(S, bar, 0.45);
-    const total = legsKg + m.headTrunk * kg + armsKg + loadKg;
-    const comX = (legsKg * legsX + m.headTrunk * kg * trunkCom.x + armsKg * armCom.x + loadKg * bar.x) / total;
-    return { back, S, bar, trunkCom, armCom, comX, total };
+  const legsKg = 2 * (m.thigh + m.shank + m.foot) * kg;
+  // Centre of mass of the whole body + load, for a leg posture and trunk lean.
+  const upperFor = ({ H, K }) => {
+    const pelvis = v3(H.x, H.y, 0);
+    const legsX = (2 * kg * (m.thigh * lerp3(K, H, c.thigh).x + m.shank * lerp3(A, K, c.shank).x + m.foot * balanceX)) / legsKg;
+    return (tk) => {
+      const back = v3(Math.sin(tk), Math.cos(tk), 0);
+      const S = add3(pelvis, back, L.trunk);
+      const n = v3(back.y, -back.x, 0); // forward of the trunk line
+      const bar = add3(add3(pelvis, back, P.barAlong * L.trunk), n, P.barOut);
+      const trunkCom = add3(pelvis, back, c.headTrunk * L.trunk);
+      const armCom = lerp3(S, bar, 0.45);
+      const total = legsKg + m.headTrunk * kg + armsKg + loadKg;
+      const comX = (legsKg * legsX + m.headTrunk * kg * trunkCom.x + armsKg * armCom.x + loadKg * bar.x) / total;
+      return { back, S, bar, trunkCom, armCom, comX, total, pelvis };
+    };
   };
-  let tlo = rad(-20), thi = rad(89);
-  const ok = (upper(tlo).comX - balanceX) * (upper(thi).comX - balanceX) <= 0;
-  for (let i = 0; i < 60; i++) { const mid = (tlo + thi) / 2; if (upper(mid).comX < balanceX) tlo = mid; else thi = mid; }
-  const U = upper((tlo + thi) / 2);
+  const shinFor = (target) => {
+    let lo = rad(-85), hi = rad(45);
+    for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (legAt(mid).tilt < target) lo = mid; else hi = mid; }
+    return legAt((lo + hi) / 2);
+  };
+  // Trunk lean that balances a given leg posture.
+  const balanceTrunk = (leg) => {
+    const upper = upperFor(leg);
+    let tlo = rad(-20), thi = rad(89);
+    const ok = (upper(tlo).comX - balanceX) * (upper(thi).comX - balanceX) <= 0;
+    for (let i = 0; i < 60; i++) { const mid = (tlo + thi) / 2; if (upper(mid).comX < balanceX) tlo = mid; else thi = mid; }
+    return { U: upper((tlo + thi) / 2), tk: (tlo + thi) / 2, ok };
+  };
+  const ruleTarget = rad(P.shinPerKnee * x);
+  let leg = null, trunk = null, target = ruleTarget;
+  if (body.typical && ex) {
+    // Other proportions: the typical trunk lean for this thigh angle, the shin leaning to balance it.
+    const tkOf = typicalTrunkByThigh(ex, v, P, loadKg, kg, body.typical);
+    const off = (psi) => { const l = legAt(psi); const t = tkOf(thighAngle(l.H, l.K)); return { l, t, d: upperFor(l)(t).comX - balanceX }; };
+    let lo = rad(-85), hi = rad(45);
+    const a = off(lo), b = off(hi);
+    if (a.d * b.d <= 0) {
+      for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if ((off(mid).d < 0) === (a.d < 0)) lo = mid; else hi = mid; }
+      const r = off((lo + hi) / 2);
+      if (r.l.tilt <= Math.max(SHIN_MAX, ruleTarget)) { leg = r.l; trunk = { U: upperFor(r.l)(r.t), tk: r.t, ok: true }; target = r.l.tilt; }
+    }
+    // The ankle can't go that far (or no balance that way): the shin at its limit, the trunk balancing.
+    if (!leg) target = Math.max(SHIN_MAX, ruleTarget);
+  }
+  if (!leg) { leg = shinFor(target); trunk = balanceTrunk(leg); }
+  const { H, K, tilt } = leg;
+  return { A, f, H, K, tilt, target, shinOk: Math.abs(tilt - target) < rad(3), balanceX, ...trunk, thigh: thighAngle(H, K) };
+}
+
+export function squat3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
+  const P = { ...v.params, ...placement };
+  const L = body.lengths;
+  const { A, f, H, K, U, ok, balanceX, shinOk } = squatPose(v, P, x, loadKg, kg, body, ex);
+  const pelvis = U.pelvis;
 
   // Per leg, from the foot up: floor push W/2 at the mid-foot, then segment weights.
   const cop = add3(v3(A.x, 0, A.z), f, L.midfoot);
@@ -404,7 +470,7 @@ export function squat3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
     ? [{ warn: true, text: `The shin leans ${Math.round(shinTilt)}° forward: more than most ankles allow with the heels down (lunge test: about 50° in young adults, 41–42° in athletes). Real lifters raise their heels, wear lifting shoes or lean the trunk further.` }]
     : shinTilt > 40 ? [{ text: `The shin leans ${Math.round(shinTilt)}° forward: near the limit with the heels down (lunge test: about 50° in young adults, 41–42° in athletes).` }] : [];
 
-  const shoulder = add3(U.S, Z, 0.19);
+  const shoulder = add3(U.S, Z, L.shoulderHalfWidth); // scales with the body (proportions)
   const hand = add3(U.bar, Z, 0.3);
   const loadPrims = v.loadShape === "dumbbell"
     ? [dot(U.bar, 0.07, "weight")]
@@ -481,9 +547,10 @@ export function elbowUnderHand(S, hand, l1, l2, offsetZ, front, toFeet = null) {
 /**
  * Elbow as close to the push line as the arm allows: on the circle of positions that fit both arm
  * segments, the point (below the hand) closest to the line through the hand along `dir` (default
- * vertical), i.e. the smallest elbow moment arm. "Elbows under the bar" as a coaching cue.
+ * vertical), i.e. the smallest elbow moment arm. "Elbows under the bar" as a coaching cue. `up`:
+ * the side the elbow may not be on (the push-up passes down: elbows above the hands on the floor).
  */
-export function elbowNearestUnder(S, hand, l1, l2, dir = UP) {
+export function elbowNearestUnder(S, hand, l1, l2, dir = UP, up = UP) {
   const e = unit3(sub3(hand, S));
   const d = Math.min(len3(sub3(hand, S)), l1 + l2 - 1e-9);
   const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
@@ -492,7 +559,7 @@ export function elbowNearestUnder(S, hand, l1, l2, dir = UP) {
   const C = add3(S, e, along);
   const at = (th) => add3(add3(C, p0, h * Math.cos(th)), q0, h * Math.sin(th));
   const u = unit3(dir);
-  const cost = (E) => { const r = sub3(E, hand); return (E.y > hand.y ? 1e9 : 0) + len3(sub3(r, add3(v3(0, 0, 0), u, dot3(r, u)))); };
+  const cost = (E) => { const r = sub3(E, hand); return (dot3(r, up) > 0 ? 1e9 : 0) + len3(sub3(r, add3(v3(0, 0, 0), u, dot3(r, u)))); };
   let best = 0;
   const N = 720;
   for (let i = 1; i < N; i++) if (cost(at((i * 2 * Math.PI) / N)) < cost(at((best * 2 * Math.PI) / N))) best = i;
@@ -502,6 +569,84 @@ export function elbowNearestUnder(S, hand, l1, l2, dir = UP) {
     if (cost(at(m1)) < cost(at(m2))) hi = m2; else lo = m1;
   }
   return { E: at((lo + hi) / 2), ok: true };
+}
+
+/**
+ * A pressing arm (bench press, push-up): shoulder S, elbow { E, ok } and hand, in the trunk's frame
+ * (`toFeet` along the trunk, `front` the chest's normal: the way the hands push away from it; Z
+ * the right side). Segment weights, the elbow's axes and the angles the strength curves use.
+ */
+// ---------- shoulder blades in the push-up ----------
+
+// Scapular internal rotation in a push-up (Suprak et al. 2013, self-selected elbows, mean of 16)
+// at elbow flexion 105°, 95° … 35°, minus the standing value with the arm at the side (41.1°,
+// Ludewig et al. 2009): the shoulder blade turns forward round the ribs ("protraction") as the
+// elbows straighten. Outside the measured range the end values hold.
+const PUSHUP_IR = { elbow: [105, 95, 85, 75, 65, 55, 45, 35], ir: [44.50, 46.91, 48.87, 51.00, 52.93, 55.03, 57.29, 59.54], rest: 41.1 };
+
+/** The shoulder blade's turn forward (degrees, beyond standing) at an elbow flexion in degrees. */
+export function pushUpProtraction(elbowDeg) {
+  const { elbow: e, ir, rest } = PUSHUP_IR;
+  if (elbowDeg >= e[0]) return ir[0] - rest;
+  if (elbowDeg <= e[e.length - 1]) return ir[ir.length - 1] - rest;
+  let i = 0; while (elbowDeg < e[i + 1]) i++;
+  return ir[i] + ((ir[i + 1] - ir[i]) * (e[i] - elbowDeg)) / (e[i] - e[i + 1]) - rest;
+}
+
+// Shoulder joint from the collarbone's inner end (sternoclavicular joint) in the Stanford-VA
+// model (Holzbaur et al. 2005) with the arm at the side: 14.45 cm out, 2.39 cm back; the shoulder
+// joint 17.0 cm from the midline. Scaled to the body's shoulder width.
+const SC_TO_GH = { out: 0.1445, back: 0.0239, ghHalf: 0.170 };
+
+/**
+ * Where the shoulder joint moves when the shoulder blade turns forward `p` degrees: the collarbone
+ * carries it round the sternoclavicular joint (about the trunk's long axis), taking the shoulder
+ * blade's turn on the ribs as the collarbone's (an estimate: the joint between collarbone and
+ * shoulder blade turns a little too). Returns the shift from the standing position.
+ */
+export function protractedShoulder(p, L, front) {
+  const k = L.shoulderHalfWidth / SC_TO_GH.ghHalf;
+  const r = Math.hypot(SC_TO_GH.out, SC_TO_GH.back) * k, a0 = Math.atan2(SC_TO_GH.back, SC_TO_GH.out), a = a0 - rad(p);
+  return add3(add3(v3(0, 0, 0), Z, r * (Math.cos(a) - Math.cos(a0))), front, r * (Math.sin(a0) - Math.sin(a)));
+}
+
+function pressArm(S, { E, ok }, hand, { toFeet, front }, kg, body) {
+  const m = body.mass, c = body.com;
+  const dU = unit3(sub3(E, S)), dF = unit3(sub3(hand, E));
+  return {
+    E, ok, dU, dF,
+    foreW: weight(lerp3(E, hand, c.forearmHand), m.forearmHand * kg),
+    upperW: weight(lerp3(S, E, c.upperArm), m.upperArm * kg),
+    eFlex: unit3(cross3(dU, dF)), // elbow flexion axis
+    eSide: unit3(cross3(unit3(cross3(dU, dF)), dF)), // turning about it moves the hand inwards
+    horizAdd: deg(Math.atan2(dot3(dU, front), dot3(dU, Z))), // 0 = out to the side, 90 = in front of the chest
+    elbowFlex: angleBetween3(dU, dF),
+    elevation: angleBetween3(dU, toFeet), // upper arm from the trunk's long axis: 0 = by the side, 90 = straight out
+  };
+}
+
+/**
+ * Shoulder and elbow components of a push `{ at: hand, f }` on the hand (the bar's in the bench
+ * press, the floor's in the push-up), with the arm's own weight, in the trunk's frame.
+ */
+function pressJoints(arm, S, push, { toFeet, front }) {
+  const { E, foreW, upperW, dU, eFlex, eSide, horizAdd, elbowFlex, elevation } = arm;
+  const Mel = moment3(E, [push, foreW]);
+  const Msh = moment3(S, [push, foreW, upperW]);
+  const line = { at: push.at, dir: unit3(neg3(push.f)) };
+  return {
+    Mel, Msh, joints: {
+      "shoulder-h": { at: S, angle: horizAdd, torque: dot3(Msh, toFeet), ...toLine(S, line.at, line.dir) },
+      "shoulder-flex": { at: S, angle: elevation, torque: -dot3(Msh, Z) },
+      // About the chest's normal: a push with a part along the trunk (the bar's weight on an
+      // incline, the floor's under hands set towards the head) swings the arm along the body,
+      // which the abductors (deltoid) hold. Zero on a flat bench.
+      "shoulder-abd": { at: S, angle: elevation, torque: dot3(Msh, front) },
+      "shoulder-rotation": { at: S, angle: horizAdd, torque: -dot3(Msh, dU) },
+      elbow: { at: E, angle: elbowFlex, torque: dot3(Mel, eFlex), ...toLine(E, line.at, line.dir) },
+      "elbow-side": { at: E, angle: elbowFlex, torque: dot3(Mel, eSide) },
+    },
+  };
 }
 
 /**
@@ -518,7 +663,7 @@ export function elbowNearestUnder(S, hand, l1, l2, dir = UP) {
  */
 export function bench3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
   const P = { ...v.params, ...placement };
-  const L = body.lengths, m = body.mass, c = body.com;
+  const L = body.lengths;
   const t = rad(P.incline ?? 0); // head end raised
   const rot = (p) => v3(p.x * Math.cos(t) + p.y * Math.sin(t), -p.x * Math.sin(t) + p.y * Math.cos(t), p.z);
   const mid = v3(0, 0.6, 0);
@@ -538,41 +683,12 @@ export function bench3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
   // The arm's posture. "auto" puts the elbow under the bar for a vertical push (the coaching cue);
   // it deliberately doesn't follow the sideways push, which would let the least-effort search
   // pick extreme spreads by refolding the arm.
-  const armAt = () => {
-    const { E, ok } = P.elbowOut === "auto"
-      ? elbowNearestUnder(S, hand, L.upperArm, L.forearm)
-      : elbowUnderHand(S, hand, L.upperArm, L.forearm, P.elbowOut, front, toFeet);
-    const dU = unit3(sub3(E, S)), dF = unit3(sub3(hand, E));
-    return {
-      E, ok, dU, dF,
-      foreW: weight(lerp3(E, hand, c.forearmHand), m.forearmHand * kg),
-      upperW: weight(lerp3(S, E, c.upperArm), m.upperArm * kg),
-      eFlex: unit3(cross3(dU, dF)), // elbow flexion axis
-      eSide: unit3(cross3(unit3(cross3(dU, dF)), dF)), // turning about it moves the hand inwards
-      horizAdd: deg(Math.atan2(dot3(dU, front), dot3(dU, Z))), // 0 = out to the side, 90 = up
-      elbowFlex: angleBetween3(dU, dF),
-      elevation: angleBetween3(dU, toFeet), // upper arm from the trunk's long axis: 0 = by the side, 90 = straight out
-    };
-  };
-  const arm = armAt();
+  const arm = pressArm(S, P.elbowOut === "auto"
+    ? elbowNearestUnder(S, hand, L.upperArm, L.forearm)
+    : elbowUnderHand(S, hand, L.upperArm, L.forearm, P.elbowOut, front, toFeet), hand, { toFeet, front }, kg, body);
   const solveAt = (spread) => {
-    const { E, foreW, upperW, dU, eFlex, eSide, horizAdd, elbowFlex, elevation } = arm;
     const bar = { at: hand, f: v3(0, -Fv, -spread * Fv) };
-    const Mel = moment3(E, [bar, foreW]);
-    const Msh = moment3(S, [bar, foreW, upperW]);
-    const line = { at: hand, dir: unit3(neg3(bar.f)) };
-    return {
-      bar, Mel, Msh, joints: {
-        "shoulder-h": { at: S, angle: horizAdd, torque: dot3(Msh, toFeet), ...toLine(S, line.at, line.dir) },
-        "shoulder-flex": { at: S, angle: elevation, torque: -dot3(Msh, Z) },
-        // About the chest's normal: on an incline the bar's weight also swings the arm towards the
-        // feet within the bench plane, which the abductors (deltoid) hold. Zero on a flat bench.
-        "shoulder-abd": { at: S, angle: elevation, torque: dot3(Msh, front) },
-        "shoulder-rotation": { at: S, angle: horizAdd, torque: -dot3(Msh, dU) },
-        elbow: { at: E, angle: elbowFlex, torque: dot3(Mel, eFlex), ...toLine(E, line.at, line.dir) },
-        "elbow-side": { at: E, angle: elbowFlex, torque: dot3(Mel, eSide) },
-      },
-    };
+    return { bar, ...pressJoints(arm, S, bar, { toFeet, front }) };
   };
   const auto = P.barSpread === "auto";
   const spread = auto ? leastEffort(ex, (r) => solveAt(r).joints, -0.6, 0.6, v) : P.barSpread ?? 0;
@@ -621,6 +737,153 @@ export function bench3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
     info: [{ text: `Elbow flare (upper arm from the body, seen from above): ${Math.round(flare)}°. Upper arm ${Math.round(abduction)}° from the trunk; forearm tilted ${Math.abs(Math.round(forearmTilt))}° ${forearmTilt >= 0 ? "with the hand outside" : "with the elbow outside"} (front view).` },
       ...(Math.abs(spread) > 0.005 ? [{ text: `Hands ${spread > 0 ? "pull the bar apart" : "squeeze the bar inwards"} with ${Math.round(Math.abs(spread) * 100)}% of the vertical force${auto ? " (least-effort estimate)" : ""}.` }] : []),
       ...(ok ? [] : [{ warn: true, text: "The elbows can't sit that far from the hands at this bar height; shown as close as the arm allows." }]),
+      ...(flare < 0 ? [{ warn: true, text: "The upper arm runs inside the shoulder line here: it would press into the ribs, so real elbows stay further out." }] : [])],
+  };
+}
+
+/**
+ * Push-up (driver: body height, 0 = the chest just off the hands' surface, 100 = arms locked
+ * out). The body is a straight beam from the toes (or the knees, the lower legs resting on the
+ * floor) to the shoulders, turning about the toes; the hands stay put on the floor (`handFwd`:
+ * how far ahead of the shoulders, towards the head, they sit at lockout; `gripHalf` from the
+ * middle), on a box `handHeight` high, the feet on one `feetHeight` high. Both supports push
+ * straight up; the hands' share follows from the moments about the toes, as in the plank. Each
+ * hand's push then works on the arm as the bar does in the bench press, in the trunk's frame
+ * (`pressJoints`), so the arm's components are the bench press's. Whether the hands also push the
+ * floor apart or together isn't fixed by statics: `handSpread`, as the bench's barSpread ("auto" =
+ * least effort). The lower back and the hips hold the beam straight, as in the plank. Static: the
+ * measured peaks while moving are a few % higher (Donkers et al. 1993).
+ */
+export function pushUp3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
+  const P = { ...v.params, ...placement };
+  const L = body.lengths, m = body.mass, c = body.com, tp = body.trunkParts;
+  const knees = P.support === "knees";
+  const feetY = P.feetHeight ?? 0, handY = P.handHeight ?? 0;
+  const base = v3(0, feetY + (knees ? 0.05 : L.footFront), 0); // the knee, or the ankle over the toes
+  const toe = v3(base.x, feetY, 0); // where the beam rests
+  const len = (knees ? 0 : L.shank) + L.thigh + L.trunk;
+  // The hand lies flat, the wrist bent back: the forearm reaches the wrist (PALM short of the grip
+  // point the other lifts use), WRIST_UP above the surface, and the floor pushes at the palm's
+  // centre, PALM ahead of the wrist (fingers towards the head). Both estimates.
+  const PALM = 0.06, WRIST_UP = 0.03, fore = L.forearm - PALM;
+  const dz = P.gripHalf - L.shoulderHalfWidth;
+  const reach = Math.sqrt(Math.max(0, (L.upperArm + fore) ** 2 - dz * dz)) * 0.985;
+  const fwd = Math.max(-0.7 * reach, Math.min(0.7 * reach, P.handFwd ?? 0));
+  const beamAt = (y) => { const b = Math.asin(Math.max(-1, Math.min(1, (y - base.y) / len))); return { b, u: v3(Math.cos(b), Math.sin(b), 0) }; };
+  // Lockout: the straight arms reach the wrists, `fwd` ahead of the shoulders (towards the head;
+  // 0 = straight under them, as Donkers et al. 1993 and Suprak et al. 2011 placed them).
+  // The shoulder blades are turned forward at lockout (`pushUpProtraction`), so the shoulder joints
+  // sit that much nearer the floor than the shoulder line: the body stops higher.
+  const topShift = (y) => { const { u: uu } = beamAt(y); return protractedShoulder(pushUpProtraction(0), L, v3(uu.y, -uu.x, 0)); };
+  let topY = handY + WRIST_UP + Math.sqrt(reach ** 2 - fwd ** 2);
+  for (let i = 0, y0 = topY; i < 4; i++) topY = y0 - topShift(topY).y;
+  const wrist = v3(base.x + len * Math.cos(beamAt(topY).b) + topShift(topY).x + fwd, handY + WRIST_UP, P.gripHalf);
+  const hand = v3(wrist.x + PALM, handY, wrist.z); // where the floor pushes
+  // Bottom: the chest (chestDepth in front of the shoulder line) 5 cm above the hands' surface.
+  const chestY = (y) => y - Math.cos(beamAt(y).b) * L.chestDepth;
+  let lo = base.y - len, hi = topY;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (chestY(mid) < handY + (P.depth ?? 0.05)) lo = mid; else hi = mid; }
+  const botY = Math.min(topY, hi);
+  const { b: beta, u } = beamAt(botY + ((topY - botY) * x) / 100);
+  const toFeet = neg3(u), front = v3(u.y, -u.x, 0); // front: the chest's normal, towards the floor
+  const frame = { toFeet, front };
+  const K = knees ? base : add3(base, u, L.shank);
+  const H = add3(K, u, L.thigh), mid = add3(H, u, L.trunk), L5 = add3(H, u, tp.l5s1);
+  // Shoulder blades: they slide round the ribs as measured (`pushUpProtraction`, by elbow angle),
+  // and the slider (`scapRetract`) draws them together further at the bottom, back at lockout.
+  const extra = -(P.scapRetract ?? 0) * (1 - x / 100);
+  // Elbows: "auto" as close above the wrist as the arm allows (the floor's push is vertical), else
+  // `elbowOut` outside (+) or inside (−) the wrist in the trunk's front view, as in the bench press.
+  const armAt = (S) => pressArm(S, P.elbowOut === "auto"
+    ? elbowNearestUnder(S, wrist, L.upperArm, fore, UP, neg3(UP))
+    : elbowUnderHand(S, wrist, L.upperArm, fore, P.elbowOut, front, toFeet), wrist, frame, kg, body);
+  const shoulderAt = (p) => add3(add3(add3(mid, Z, L.shoulderHalfWidth), protractedShoulder(p, L, front)), front, extra);
+  let protraction = pushUpProtraction(180), S = shoulderAt(protraction), arm = armAt(S);
+  for (let i = 0; i < 3; i++) { protraction = pushUpProtraction(arm.elbowFlex); S = shoulderAt(protraction); arm = armAt(S); }
+  arm.foreW = weight(lerp3(arm.E, wrist, (c.forearmHand * L.forearm) / fore), m.forearmHand * kg); // forearm + hand, as far from the elbow as when gripping
+  // Weights (both sides; the knee push-up's lower legs rest on the floor and aren't listed).
+  const lowerTrunkAt = add3(H, u, 0.04); // pelvis, below L5/S1 (as the plank's)
+  const upperKg = (m.headTrunk - tp.lowerTrunk) * kg;
+  const upperAt = add3(H, u, (m.headTrunk * c.headTrunk * L.trunk - tp.lowerTrunk * 0.04) / (m.headTrunk - tp.lowerTrunk));
+  const legs = knees
+    ? [weight(lerp3(K, H, c.thigh), 2 * m.thigh * kg)]
+    : [weight(v3(base.x + 0.02, (base.y + feetY) / 2, 0), 2 * m.foot * kg), weight(lerp3(base, K, c.shank), 2 * m.shank * kg), weight(lerp3(K, H, c.thigh), 2 * m.thigh * kg)];
+  const plate = add3(lerp3(H, mid, 0.5), front, -0.12); // on the back
+  const trunkW = [weight(lowerTrunkAt, tp.lowerTrunk * kg), weight(upperAt, upperKg), ...(loadKg > 0 ? [weight(plate, loadKg)] : [])];
+  const armsW = [arm.upperW, arm.foreW, ...[arm.upperW, arm.foreW].map((w) => ({ at: mirror(w.at), f: w.f }))];
+  const all = [...legs, ...trunkW, ...armsW];
+  const W = -all.reduce((t, w) => t + w.f.y, 0);
+  const handsR = all.reduce((t, w) => t - w.f.y * (w.at.x - toe.x), 0) / (hand.x - toe.x); // moments about the toes
+  const toeR = W - handsR;
+  const Fv = handsR / 2;
+  const toeF = { at: toe, f: v3(0, toeR, 0) };
+  // The beam held straight: the moment of the legs' end about L5/S1 (whole trunk) and the hips (per
+  // leg), + = the abdominals / hip flexors hold it from sagging (the toes push the legs' end up).
+  const sag = (about, fs) => -moment3(about, fs).z;
+  const lumbar = { at: L5, angle: 0, torque: sag(L5, [toeF, ...legs, trunkW[0]]), noDraw: true };
+  const hip = { at: H, angle: 0, torque: sag(H, [toeF, ...legs]) / 2, noDraw: true };
+  const solveAt = (spread) => {
+    const r = pressJoints(arm, S, { at: hand, f: v3(0, Fv, -spread * Fv) }, frame);
+    return { ...r, joints: { ...r.joints, lumbar, hip } };
+  };
+  const auto = P.handSpread === "auto";
+  const spread = auto ? leastEffort(ex, (r) => solveAt(r).joints, -0.6, 0.6, v) : P.handSpread ?? 0;
+  const { Mel, Msh, joints } = solveAt(spread);
+  const push = { at: hand, f: v3(0, Fv, -spread * Fv) };
+  const { E, ok, dU } = arm;
+  const flare = deg(Math.atan2(dot3(dU, Z), dot3(dU, toFeet))); // top view: 0 = along the body
+  const head = add3(mid, u, 0.22);
+  // A box under the hands or feet: its top and four legs.
+  const box = (at, w, d, h) => h > 0
+    ? [{ kind: "poly", pts: [[-d, -w], [d, -w], [d, w], [-d, w]].map(([a, b]) => v3(at.x + a, h, b)), cls: "plate3d bench3d" },
+      ...[-1, 1].flatMap((s) => [-1, 1].map((t) => L3(v3(at.x + s * (d - 0.03), h, t * (w - 0.03)), v3(at.x + s * (d - 0.03), 0, t * (w - 0.03)), 0.04, "equipment")))]
+    : [];
+  const footTip = add3(base, front, -0.02);
+  return {
+    joints,
+    frames: {
+      upperArm: { from: S, to: E, anterior: unit3(cross3(dU, arm.eFlex)), lateral: unit3(cross3(dU, cross3(Z, dU))) },
+      forearm: { from: E, to: wrist, anterior: unit3(cross3(arm.dF, arm.eFlex)), lateral: unit3(cross3(arm.dF, cross3(Z, arm.dF))) },
+      hand: { from: wrist, to: add3(hand, v3(1, 0, 0), 0.04) }, // the flat hand, bent back at the wrist (js/armmodel.js bends the wrist muscles' ends onto it)
+      chest: { points: [add3(add3(mid, sub3(S, mid), 0.45), front, 0.09), add3(add3(add3(mid, Z, 0.02), front, 0.11), toFeet, 0.04), add3(add3(add3(mid, Z, 0.02), front, 0.11), toFeet, 0.2)] },
+      trunk: { from: H, to: mid, anterior: front, lateral: Z },
+      thigh: { from: add3(H, Z, L.hipHalfWidth), to: add3(K, Z, L.hipHalfWidth), anterior: front, lateral: Z }, // the right leg, where the scene draws it
+    },
+    moments: { shoulder: Msh, elbow: Mel, armForce: sumF([push, arm.foreW, arm.upperW]) },
+    // For tests: the whole body's balance and the hip from the trunk's side.
+    check: { weight: W, toeR, handsR, hipFromTrunk: -sag(H, [...trunkW, ...armsW, push, { at: mirror(hand), f: mirror(push.f) }]) / 2 },
+    scene: [
+      ...box(v3(hand.x, 0, 0), P.gripHalf + 0.12, 0.2, handY), ...box(v3(toe.x, 0, 0), 0.3, 0.2, feetY),
+      L3(H, mid, 0.3, "body"), dot(head, 0.11, "body"), L3(mirror(S), S, 0.12, "body"), hipBar(mirror(add3(H, Z, L.hipHalfWidth)), add3(H, Z, L.hipHalfWidth)),
+      ...[false, true].flatMap((left) => {
+        const t = left ? mirror : (p) => p, cls = left ? "body back" : "body";
+        const hz = (p) => t(add3(p, Z, L.hipHalfWidth));
+        return [L3(hz(H), hz(K), 0.14, cls), ...(knees ? [L3(hz(K), hz(add3(K, v3(-1, 0, 0), L.shank)), 0.1, cls)] : [L3(hz(K), hz(base), 0.1, cls), L3(hz(base), hz(v3(footTip.x, feetY + 0.02, 0)), 0.06, cls)]),
+          L3(t(S), t(E), 0.07, cls), L3(t(E), t(wrist), 0.06, cls), L3(t(wrist), t(add3(hand, v3(1, 0, 0), 0.04)), 0.05, cls)];
+      }),
+    ],
+    forces: [{ at: hand, dir: unit3(push.f) }, { at: mirror(hand), dir: mirror(unit3(push.f)) }, { at: toe, dir: UP }],
+    flare,
+    handSpread: spread,
+    balance: null,
+    reactions: { toes: toeR, hands: handsR, weight: W },
+    // The lumbar spine model straight on the body (front = towards the floor, up = towards the head).
+    lumbarPlace: { frame: { X: front, Y: u, Z, at: L5, trunk: L.trunk - tp.l5s1 }, flexDeg: 0, twist: 0, ribYaw: 0 },
+    holding: [
+      { id: "neck", name: "Neck (extensors)", torque: tp.head * kg * G * 0.13 * Math.abs(u.x),
+        note: "Neck extensors (splenius, semispinalis, upper trapezius) holding the head in line with the trunk, face down.",
+        draw: [1, -1].map((s) => [add3(add3(add3(mid, u, -0.03), front, -0.07), Z, s * 0.04), add3(add3(add3(mid, u, 0.1), front, -0.06), Z, s * 0.04)]) },
+      { id: "shoulder-blades", name: "Shoulder blades (serratus anterior)", kgPerSide: Fv / G - (m.upperArm + m.forearmHand) * kg,
+        note: "Per arm: the serratus anterior holds the ribcage up between the shoulder blades: what the hand pushes, less the arm's own weight.",
+        // From the ribs at the side of the chest to the shoulder blade's inner edge on the back.
+        draw: [1, -1].map((s) => [add3(add3(add3(mid, toFeet, 0.14), front, 0.02), Z, s * 0.15), add3(add3(add3(mid, toFeet, 0.08), front, -0.08), Z, s * 0.07)]) },
+    ],
+    info: [{ text: `The body is tilted ${Math.round(deg(beta))}° from horizontal. The hands carry ${Math.round((100 * handsR) / W)}% of the weight, the ${knees ? "knees" : "toes"} the rest.` },
+      { text: `Elbow flare (upper arm from the body, seen from above): ${Math.round(flare)}°; upper arm ${Math.round(arm.elevation)}° from the trunk.` },
+      { text: `Shoulder blades turned ${Math.round(protraction)}° forward round the ribs (measured push-ups, Suprak et al. 2013)${P.scapRetract ? `, drawn ${Math.round(-extra * 100)} cm further back` : ""}.` },
+      ...(Math.abs(spread) > 0.005 ? [{ text: `Hands ${spread > 0 ? "push the floor apart" : "pull the floor together"} with ${Math.round(Math.abs(spread) * 100)}% of the vertical force${auto ? " (least-effort estimate)" : ""}.` }] : []),
+      // Towards lockout the straightening arm draws the elbows in: expected, so not a warning.
+      ...(ok ? [] : [{ text: "The elbows come in as far as the straightening arm needs." }]),
       ...(flare < 0 ? [{ warn: true, text: "The upper arm runs inside the shoulder line here: it would press into the ribs, so real elbows stay further out." }] : [])],
   };
 }
@@ -730,6 +993,153 @@ export function press3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
       ...(!dumbbells && Math.abs(spread) > 0.005 ? [{ text: `Hands ${spread > 0 ? "pull the bar apart" : "squeeze the bar inwards"} with ${Math.round(Math.abs(spread) * 100)}% of the vertical force${auto ? " (least-effort estimate)" : ""}.` }] : []),
       // Near lockout a straight arm can't put the elbow under a wide hand; that's expected, not a warning.
       ...(ok || elbowFlex < 30 ? [] : [{ warn: true, text: "The elbows can't sit that far from the hands at this bar height; shown as close as the arm allows." }])],
+  };
+}
+
+// ---------- axe chop (cable woodchop) ----------
+
+/**
+ * Axe chop (cable woodchop) in 3D: x forward, y up, z the right side; the cable comes from the
+ * left (`params.pulley`: forward, side, height in metres, or height "hands" for a level cable at
+ * the hands). Driver: the shoulders' turn, degrees: negative = towards the cable (the start),
+ * positive = away. The trunk stays upright and turns about the vertical. Standing, the pelvis takes
+ * `params.pelvisShare` of the turn on the hips (seated, none).
+ * `params.grip` "arms": straight arms, the hands together in front of the shoulders at full reach;
+ * `params.lift` [start, end] (diagonal chops) raises or lowers them from the horizontal, degrees,
+ * linearly over the variant's turn: high-to-low starts high on the cable's side and ends low on the
+ * other, low-to-high the reverse. Without `lift` the hands stay at `handHeight` above L5/S1.
+ * "ball": a gym ball held against the chest at hand height (diameter `placement.ball`), the cable
+ * wound round its front to the right hand on the far side; it leaves the ball tangentially.
+ * Joints: the twist about the spine (the cable's moment about the vertical through L5/S1), the same
+ * twist through both hips (standing), the lower back's side-bend and front–back moments (in the
+ * trunk's frame, about L5/S1; an upward pull in front of the body tips the trunk back), and per arm
+ * the shoulders' up–down moment (half the pull each): positive = the cable lifts the arms (the
+ * extensors hold), negative = it pulls them down (the flexors hold).
+ */
+export function chop3d(ex, v, x, { loadKg, body, placement }) {
+  const P = { ...v.params, ...placement };
+  const L = body.lengths, sh = L.shoulderHalfWidth;
+  const seated = P.pelvisShare == null;
+  const pelvisTurn = seated ? 0 : x * P.pelvisShare, trunkTurn = x - pelvisTurn;
+  const turnDir = (degrees) => { const a = (degrees * Math.PI) / 180; return { fwd: v3(Math.cos(a), 0, Math.sin(a)), right: v3(-Math.sin(a), 0, Math.cos(a)) }; };
+  const { fwd, right } = turnDir(x);
+  const hipY = seated ? 0.5 : L.ankleHeight + L.shank + L.thigh;
+  const l5 = v3(0, hipY + body.trunkParts.l5s1, 0), mid = v3(0, hipY + L.trunk, 0);
+  const handY = l5.y + P.handHeight;
+  const F = loadKg * G;
+  const reach = Math.sqrt((L.upperArm + L.forearm) ** 2 - sh * sh) - 0.005;
+  const [lo, hi] = v.angleRange ?? ex.angleRange;
+  // Arm elevation from the horizontal: from `lift` along the turn, else level with handHeight.
+  const lift = P.lift ? P.lift[0] + (P.lift[1] - P.lift[0]) * ((x - lo) / (hi - lo)) : (Math.asin(Math.max(-1, Math.min(1, (handY - mid.y) / reach))) * 180) / Math.PI;
+  const la = (lift * Math.PI) / 180;
+  const pulleyY = P.pulley.height === "hands" ? (P.lift ? mid.y : handY) : P.pulley.height;
+  const anchor = v3(P.pulley.forward, pulleyY, P.pulley.side);
+  const scene = [], arc = [];
+  let at, hand, ball = null;
+  if (P.grip === "ball") {
+    // Horizontal: the ball's centre at hand height, a radius in front of the chest; the cable from
+    // the anchor touches it on the far tangent (further from the spine) and wraps to the right hand.
+    const r = Number(P.ball ?? 0.65) / 2, C = add3(v3(0, handY, 0), fwd, P.chest + r);
+    const dC = v3(anchor.x - C.x, 0, anchor.z - C.z), dl = len3(dC), u = unit3(dC);
+    const al = Math.acos(Math.min(1, r / dl));
+    const turnY = (w, a) => v3(w.x * Math.cos(a) - w.z * Math.sin(a), 0, w.x * Math.sin(a) + w.z * Math.cos(a));
+    at = [al, -al].map((a) => add3(C, turnY(u, a), r)).reduce((m, p) => (Math.hypot(p.x, p.z) > Math.hypot(m.x, m.z) ? p : m));
+    hand = add3(C, right, r);
+    // The wrap round the ball's outer side from where the cable touches it to the right hand.
+    const angOf = (p) => Math.atan2(p.z - C.z, p.x - C.x);
+    const a0 = angOf(at), a1 = angOf(hand);
+    const span = (((a1 - a0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    for (let i = 0; i <= 12; i++) { const a = a0 + (span * i) / 12; arc.push(v3(C.x + r * Math.cos(a), C.y, C.z + r * Math.sin(a))); }
+    ball = { C, r };
+  } else {
+    hand = add3(add3(mid, fwd, reach * Math.cos(la)), v3(0, 1, 0), reach * Math.sin(la));
+    at = hand;
+  }
+  const d = unit3(sub3(anchor, at)), pull = { at, f: v3(d.x * F, d.y * F, d.z * F) };
+  // Moments of the pull about L5/S1, in the world and the trunk's frame.
+  const M = cross3(sub3(at, l5), pull.f);
+  const twist = M.y; // about the vertical: positive turns the shoulders back towards the cable
+  const fH = Math.hypot(pull.f.x, pull.f.z);
+  // For the drawing: the twist's lever, horizontal, from the spine to the cable's line at its height.
+  const dH = fH > 1e-9 ? v3(pull.f.x / fH, 0, pull.f.z / fH) : v3(1, 0, 0);
+  const axisAt = v3(0, at.y, 0), foot = add3(at, dH, -dot3(v3(at.x, 0, at.z), dH));
+  // Shoulders: per arm, half the pull at the hand about the shoulder, up–down component (about the
+  // trunk's side-to-side axis). The ball: the pull on the ball, taken at its centre.
+  const S = [add3(mid, right, sh), add3(mid, right, -sh)];
+  const grip = ball ? ball.C : hand;
+  const shoulderM = (s) => dot3(cross3(sub3(grip, s), v3(pull.f.x / 2, pull.f.y / 2, pull.f.z / 2)), right);
+  const flexAngle = 90 + lift; // shoulder flexion: arms level = 90°
+  const joints = {
+    rotation: { at: axisAt, angle: trunkTurn, torque: twist, momentArm: fH > 1e-9 ? Math.abs(twist) / fH : 0, foot },
+    sidebend: { at: l5, angle: 0, torque: Math.abs(dot3(M, fwd)), noDraw: true },
+    flexion: { at: l5, angle: 0, torque: -dot3(M, right), noDraw: true },
+    shoulders: { at: S[0], angle: flexAngle, torque: shoulderM(S[0]), noDraw: true },
+  };
+  if (!seated) joints.hips = { at: v3(0, hipY, 0), angle: pelvisTurn, torque: twist, noDraw: true };
+
+  // Scene: floor, legs (seated: on a bench), pelvis turned by its share, the trunk as a see-through
+  // outline (the lumbar model's muscles show inside it), shoulders turned, arms (straight, or bent
+  // round the ball), the cable to its pulley.
+  const pv = turnDir(pelvisTurn);
+  const hipC = v3(0, hipY, 0);
+  const hipR = add3(hipC, pv.right, L.hipHalfWidth), hipL = add3(hipC, pv.right, -L.hipHalfWidth);
+  scene.push({ kind: "poly", pts: [[-0.6, -1.7], [0.8, -1.7], [0.8, 0.6], [-0.6, 0.6]].map(([px, pz]) => v3(px, 0, pz)), cls: "floor3d" });
+  // Legs: the feet stay put (forward, hip-width) while the pelvis turns above them.
+  const legOf = (hp, z) => seated
+    ? { H: hp, K: v3(L.thigh, hipY, z), A: v3(L.thigh, L.ankleHeight, z) }
+    : { H: hp, K: v3(0, L.ankleHeight + L.shank, z), A: v3(0, L.ankleHeight, z) };
+  const legs = [legOf(hipR, 0.1), legOf(hipL, -0.1)];
+  legs.forEach(({ H, K, A }, i) => {
+    const cls = i === 0 ? "body" : "body back", part = i === 0 ? "legR" : "legL";
+    scene.push({ ...L3(H, K, 0.14, cls), part }, { ...L3(K, A, 0.1, cls), part }, { ...L3(v3(A.x - L.heel, 0.02, A.z), v3(A.x + L.footFront, 0.02, A.z), 0.06, cls), part });
+  });
+  if (seated) scene.push({ kind: "poly", pts: [[-0.2, -0.2], [0.3, -0.2], [0.3, 0.2], [-0.2, 0.2]].map(([px, pz]) => v3(px, hipY - 0.07, pz)), cls: "plate3d bench3d" },
+    L3(v3(0.05, hipY - 0.07, 0), v3(0.05, 0, 0), 0.04, "equipment"));
+  scene.push({ ...L3(hipL, hipR, 0.16, "body"), part: "torso" }, { ...L3(hipC, mid, 0.3 * 1.15, "body ghost"), part: "torso" },
+    { ...L3(S[1], S[0], 0.12, "body"), part: "torso" }, { ...dot(add3(mid, v3(0, 1, 0), 0.24), 0.11, "body"), part: "head" });
+  // Arms: straight to the handle, or round the ball (elbows out and down). The left arm mirrors the
+  // right one in the trunk's mid-plane (the hold is symmetric to the trunk).
+  const reflect = (p) => add3(p, right, -2 * dot3(v3(p.x, 0, p.z), right)); // across the trunk's mid-plane (through the spine)
+  const handR = hand, handL = ball ? add3(ball.C, right, -ball.r) : hand;
+  const elbowR = ball ? placeMid(S[0], handR, L.upperArm, L.forearm, add3(right, v3(0, -1, 0), 0.6)) : add3(S[0], unit3(sub3(handR, S[0])), L.upperArm);
+  const elbowL = ball ? reflect(elbowR) : add3(S[1], unit3(sub3(handL, S[1])), L.upperArm);
+  for (const [s, e, h, cls, part] of [[S[0], elbowR, handR, "body", "armR"], [S[1], elbowL, handL, "body back", "armL"]]) {
+    scene.push({ ...L3(s, e, 0.07, cls), part }, { ...L3(e, h, 0.06, cls), part });
+  }
+  if (ball) {
+    scene.push(dot(ball.C, ball.r, "ball"));
+    for (let i = 1; i < arc.length; i++) scene.push(L3(arc[i - 1], arc[i], 0.008, "cable"));
+  }
+  scene.push(L3(at, anchor, 0.008, "cable"), dot(anchor, 0.04, "pulley"), L3(v3(anchor.x, 0, anchor.z - 0.05), v3(anchor.x, Math.max(anchor.y, 2.1), anchor.z - 0.05), 0.06, "equipment"));
+  // Frames for the muscle models: the trunk (thorax, turned with the shoulders) for the arm model,
+  // the pelvis (turned by its share) for the leg model; right limbs here, the left ones in
+  // `framesLeft` (their own positions: the feet don't follow the turn, so no simple mirror).
+  const armFrames = (s, e, h) => {
+    const dU = unit3(sub3(e, s)), dF = unit3(sub3(h, e));
+    const front = (bone) => unit3(add3(v3(0, 1, 0), bone, -bone.y)); // the biceps' side: up, square to the bone
+    return { upperArm: { from: s, to: e, anterior: front(dU), lateral: unit3(cross3(dU, front(dU))) }, forearm: { from: e, to: h, anterior: front(dF), lateral: unit3(cross3(dF, front(dF))) } };
+  };
+  const legFrames = ({ H, K, A }) => ({ thigh: { from: H, to: K }, shank: { from: K, to: A }, foot: { from: A, to: add3(A, v3(1, 0, 0), 0.1) } });
+  const trunk = { from: hipC, to: mid, anterior: fwd, forward: fwd, lateral: right };
+  const pelvis = { from: hipC, to: mid, anterior: pv.fwd, lateral: pv.right };
+  const { upperArm, forearm } = armFrames(S[0], elbowR, handR);
+  const left = armFrames(S[1], elbowL, handL);
+  // The lumbar model on the pelvis at L5/S1: its own twist (the model's coordinate, − = to the right)
+  // carries about a sixth of the trunk's turn in the lumbar spine; the rib cage turns on for the rest.
+  const tw = Math.max(-45, Math.min(45, -trunkTurn));
+  const twisted = ex.lumbarModel?.data?.twisted ?? [];
+  const k = twisted.length ? twisted.findIndex((p) => p.deg >= tw) : -1;
+  const modelYaw = k > 0 ? twisted[k - 1].torsoYaw + ((twisted[k].torsoYaw - twisted[k - 1].torsoYaw) * (tw - twisted[k - 1].deg)) / (twisted[k].deg - twisted[k - 1].deg) : k === 0 ? twisted[0].torsoYaw : 0;
+  return {
+    joints,
+    frames: { trunk, pelvis, upperArm, forearm, ...legFrames(legs[0]) },
+    framesLeft: { trunk, pelvis, upperArm: left.upperArm, forearm: left.forearm, ...legFrames(legs[1]) },
+    lumbarPlace: { frame: { X: pv.fwd, Y: v3(0, 1, 0), Z: pv.right, at: l5, trunk: L.trunk - body.trunkParts.l5s1 }, flexDeg: 0, twist: tw, ribYaw: trunkTurn - modelYaw },
+    scene,
+    forces: [{ at, dir: d }],
+    ...(ball ? { ball } : {}),
+    pull, hand, anchor,
+    info: [{ text: `The cable's line passes ${Math.round(joints.rotation.momentArm * 100)} cm from the spine${ball ? ` (ball ${Math.round(ball.r * 200)} cm)` : ""}${P.lift ? `; the arms ${lift >= 0 ? `${Math.round(lift)}° above` : `${Math.round(-lift)}° below`} level` : ""}. ${seated ? "Seated: the trunk does all of the turn." : `Standing: the hips take ${Math.round(P.pelvisShare * 100)}% of the turn${Math.round(x) ? ` (here ${Math.round(Math.abs(pelvisTurn))}° of ${Math.round(Math.abs(x))}°)` : ""}, the trunk the rest.`}` }],
   };
 }
 
@@ -1406,4 +1816,207 @@ export function pull3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
   tryAll(pikes(0, rad(60), 4), swings(0, 0.3, 4));
   tryAll(pikes(Math.max(0, best.pk - rad(10)), Math.min(rad(60), best.pk + rad(10)), 2), swings(Math.max(0, best.sw - 0.04), Math.min(0.3, best.sw + 0.04), 4));
   return solve(best.pk, best.sw);
+}
+
+// ---------- one-arm pull-up ----------
+
+/**
+ * One-arm pull-up / chin-up (driver: pull, 0 = hanging from one straight arm, 100 = hand at the
+ * chest). Not half a pull-up: the whole body (and any belt load) hangs from the right hand, so the
+ * body settles with its centre of mass under that hand; the solver finds the sideways tilt (the
+ * top of the trunk tips away from the arm) and the lean that put it there.
+ * - The hang: the arm straight up from the shoulder, plumb under the hand (hanging still).
+ * - The top: the hand beside the shoulder at chest height, `reachIn` from it in the plane of the
+ *   pull, which the trunk's turn sets (`turn`, degrees): 0 = facing the bar, the hand comes down
+ *   beside the head towards the midline (the shoulder adducts, as in a wide pull-up); 90 = turned
+ *   side-on, the hand comes down in front of the shoulder (the shoulder extends, as in a chin-up).
+ * - `swing` (m): the hand path bowed forward mid-pull, the body swinging behind the bar.
+ *   `turn` and `swing` "auto" = least effort (static optimisation): the lifter's free choice.
+ * - `girdle`: "active" (shoulder blade pulled down, as skilled climbers hang) or "passive" (blade
+ *   hanging up on the ligaments, as novices hang; Kozin et al. 2020). Both pulled down at the top.
+ * - `legs`: "straight" (legs held in line with the trunk: the trunk's side-benders hold them) or
+ *   "relaxed" (legs hanging plumb from the hips).
+ * - `assist` (share of the body weight): the free hand holds the working wrist and pulls on it,
+ *   taking that much off the working arm (the bar still holds everything through the right hand).
+ * Joints: the working arm (shoulder and elbow components in the trunk's frame, as `pull3d`) and
+ * the lower back's side-bend at L5/S1 (everything below it). Right arm analysed; the left side is
+ * drawn from its own points and its muscles aren't shaded (`asymmetric`).
+ */
+const pullOneChoice = new WeakMap(); // exercise → (set-up → the whole pull's least-effort turn and swing)
+export function pullOne3d(ex, v, x, opts) {
+  const { loadKg, bodyMassKg: kg, body, placement } = opts;
+  // The lifter's free choices, turn and swing, are kept through the whole pull (no twisting back
+  // and forth mid-pull): "auto" = the pair with the least effort summed over the pull (11
+  // positions; a hold: at the held position only), found once per set-up and cached; each
+  // position is then solved with it.
+  {
+    const P0 = { turn: "auto", swing: "auto", ...v.params, ...placement };
+    const autoT = P0.turn === "auto", autoS = P0.swing === "auto";
+    if (autoT || autoS) {
+      const key = JSON.stringify([v.id, v.params, placement, loadKg, kg, body.lengths, body.mass]);
+      if (!pullOneChoice.has(ex)) pullOneChoice.set(ex, new Map());
+      const memo = pullOneChoice.get(ex);
+      if (!memo.has(key)) {
+        if (memo.size >= 64) memo.clear(); // dragged sliders: keep the cache small
+        const xs = v.hold ? [v.hold.angle] : Array.from({ length: 11 }, (_, i) => i * 10);
+        const total = (d, sw) => xs.reduce((sum, xi) => {
+          const r = pullOne3d(ex, v, xi, { ...opts, placement: { ...placement, turn: d, swing: sw } });
+          return sum + effortCost(ex, r.joints, v);
+        }, 0) + 1e-3 * ((90 - d) / 90) ** 2; // a tiny tie-break towards side-on
+        let best = null;
+        const at = (d, sw) => { const c = total(d, sw); if (!best || c < best.c) best = { c, d, sw }; return c; };
+        for (const d of autoT ? [0, 15, 30, 45, 60, 75, 90] : [+P0.turn || 0]) for (const sw of autoS ? [0, 0.1, 0.2, 0.3] : [+P0.swing || 0]) at(d, sw);
+        const golden = (f, lo, hi, n) => {
+          const g = (Math.sqrt(5) - 1) / 2;
+          let a = lo, b = hi, p = b - g * (b - a), q = a + g * (b - a), fp = f(p), fq = f(q);
+          for (let i = 0; i < n; i++) {
+            if (fp < fq) { b = q; q = p; fq = fp; p = b - g * (b - a); fp = f(p); } else { a = p; p = q; fp = fq; q = a + g * (b - a); fq = f(q); }
+          }
+        };
+        for (let pass = 0; pass < 2; pass++) {
+          if (autoT) { const sw = best.sw; golden((d) => at(d, sw), Math.max(0, best.d - 15), Math.min(90, best.d + 15), 10); }
+          if (autoS) { const d = best.d; golden((sw) => at(d, sw), Math.max(0, best.sw - 0.1), Math.min(0.3, best.sw + 0.1), 8); }
+        }
+        memo.set(key, best);
+      }
+      const { d, sw } = memo.get(key);
+      return pullOne3d(ex, v, x, { ...opts, placement: { ...placement, turn: d, swing: sw }, chosen: { turn: autoT, swing: autoS } });
+    }
+  }
+  const L = body.lengths, m = body.mass, c = body.com, tp = body.trunkParts;
+  const P = { turn: "auto", swing: "auto", girdle: "active", legs: "straight", assist: 0, reachIn: 0.12, touchUp: 0.05, ...v.params, ...placement };
+  const legLen = L.thigh + L.shank;
+  const armKg = (m.upperArm + m.forearmHand) * kg, legsKg = 2 * (m.thigh + m.shank + m.foot) * kg;
+  const W = (kg + loadKg) * G, assist = Math.max(0, Math.min(0.9, +P.assist || 0)) * kg * G;
+  const t = x / 100;
+  const lift = (P.girdle === "passive" ? 0.04 : -0.01) * (1 - t) - 0.01 * t; // shoulder blade: + = up towards the ear
+  const frame = (turn, tilt, lean) => {
+    const f1 = v3(Math.cos(turn), 0, Math.sin(turn)), s1 = v3(-Math.sin(turn), 0, Math.cos(turn)); // turned towards the arm (+z)
+    const u2 = add3(add3(v3(0, 0, 0), UP, Math.cos(tilt)), s1, -Math.sin(tilt)); // the top tipped away from the arm
+    const side = add3(add3(v3(0, 0, 0), s1, Math.cos(tilt)), UP, Math.sin(tilt));
+    const up = add3(add3(v3(0, 0, 0), u2, Math.cos(lean)), f1, -Math.sin(lean)); // leaning back
+    const front = add3(add3(v3(0, 0, 0), f1, Math.cos(lean)), u2, Math.sin(lean));
+    return { up, front, side };
+  };
+  const build = (turn, swing, tilt, lean, O = v3(0, 0, 0)) => {
+    const { up, front, side } = frame(turn, tilt, lean);
+    const mid = add3(O, up, L.trunk);
+    const S = add3(add3(mid, side, L.shoulderHalfWidth), up, lift), SL = add3(mid, side, -L.shoulderHalfWidth);
+    const start = add3(S, UP, (L.upperArm + L.forearm) * 0.998); // hanging still: the arm straight, plumb under the hand
+    const plane = add3(add3(v3(0, 0, 0), front, Math.sin(turn)), side, -Math.cos(turn));
+    const end = add3(add3(add3(mid, side, L.shoulderHalfWidth), up, P.touchUp), plane, P.reachIn);
+    const hand = add3(lerp3(start, end, t), front, swing * Math.sin(Math.PI * t));
+    const hips = [add3(O, side, L.hipHalfWidth), add3(O, side, -L.hipHalfWidth)];
+    const legDir = P.legs === "relaxed" ? DOWN : neg3(up);
+    const legs = hips.map((H) => ({ H, K: add3(H, legDir, L.thigh), A: add3(H, legDir, legLen) }));
+    // The free arm: hanging plumb from its shoulder, or reaching to the working wrist (assisted).
+    const wrist = add3(hand, unit3(sub3(S, hand)), 0.06);
+    const freeHand = assist > 0 ? wrist : add3(SL, DOWN, L.upperArm + L.forearm);
+    const freeElbow = assist > 0 ? placeMid(SL, freeHand, L.upperArm, L.forearm, add3(front, DOWN, 0.5)) : add3(SL, DOWN, L.upperArm);
+    return { up, front, side, O, mid, S, SL, start, end, hand, hips, legs, legDir, wrist, freeHand, freeElbow };
+  };
+  const items = (B) => [
+    [add3(B.O, B.up, 0.04), tp.lowerTrunk * kg], [add3(B.O, B.up, (m.headTrunk * c.headTrunk * L.trunk - tp.lowerTrunk * 0.04) / (m.headTrunk - tp.lowerTrunk)), (m.headTrunk - tp.lowerTrunk) * kg],
+    ...B.legs.map(({ H }) => [add3(H, B.legDir, 0.45 * legLen), legsKg / 2]),
+    [lerp3(B.S, B.hand, 0.45), armKg], [lerp3(B.SL, B.freeHand, 0.45), armKg], [B.O, loadKg],
+  ];
+  const com = (B) => { const it = items(B), M = it.reduce((s, [, k]) => s + k, 0); return it.reduce((s, [p, k]) => add3(s, p, k / M), v3(0, 0, 0)); };
+  // Hanging still: the centre of mass straight under the hand. Tilt for the sideways offset, lean
+  // for the front–back one (each by bisection, the tilt inside the lean).
+  // Newton steps on (tilt, lean) with a numerical Jacobian (a few builds, smooth in the inputs);
+  // nested bisection as the fallback where Newton doesn't settle.
+  const settle = (turn, swing) => {
+    const sideOf = v3(-Math.sin(turn), 0, Math.cos(turn)), ahead = v3(Math.cos(turn), 0, Math.sin(turn));
+    const err = (q, l) => { const B = build(turn, swing, q, l), d = sub3(com(B), B.hand); return [dot3(d, sideOf), dot3(d, ahead)]; };
+    let q = rad(20), l = rad(15), ok = false;
+    for (let it = 0; it < 12; it++) {
+      const e = err(q, l);
+      if (Math.abs(e[0]) + Math.abs(e[1]) < 1e-7) { ok = true; break; }
+      const h = 1e-4, eq = err(q + h, l), el = err(q, l + h);
+      const j11 = (eq[0] - e[0]) / h, j12 = (el[0] - e[0]) / h, j21 = (eq[1] - e[1]) / h, j22 = (el[1] - e[1]) / h, det = j11 * j22 - j12 * j21;
+      if (!Number.isFinite(det) || Math.abs(det) < 1e-9) break;
+      const dq = (j22 * e[0] - j12 * e[1]) / det, dl = (j11 * e[1] - j21 * e[0]) / det;
+      const k = Math.min(1, 0.3 / Math.max(Math.abs(dq), Math.abs(dl))); // at most ~17° a step
+      q -= k * dq; l -= k * dl;
+    }
+    ok = ok && q > rad(-30) && q < rad(60) && l > rad(-40) && l < rad(60);
+    if (!ok) {
+      const tiltFor = (lean) => bisect((tl0) => err(tl0, lean)[0], rad(-30), rad(60), 24);
+      const lb = bisect((ln) => err(tiltFor(ln).t, ln)[1], rad(-40), rad(60), 24), tl = tiltFor(lb.t);
+      q = tl.t; l = lb.t; ok = lb.ok && tl.ok;
+    }
+    const B0 = build(turn, swing, q, l);
+    const B = build(turn, swing, q, l, v3(-B0.hand.x, 2.25 - B0.hand.y, -B0.hand.z)); // the hand on the bar at 2.25 m, over the origin
+    return { B, tilt: q, lean: l, ok };
+  };
+  const solveAt = (turn, swing) => {
+    const { B, tilt, lean, ok } = settle(turn, swing);
+    const { S, hand, up, front, side } = B;
+    const onHand = { at: hand, f: v3(0, W - assist, 0) }; // the bar's push less the free hand's pull on the wrist
+    const { E } = elbowNearestUnder(S, hand, L.upperArm, L.forearm, UP);
+    const upperW = weight(lerp3(S, E, c.upperArm), m.upperArm * kg), foreW = weight(lerp3(E, hand, c.forearmHand), m.forearmHand * kg);
+    const Msh = moment3(S, [upperW, foreW, onHand]), Mel = moment3(E, [foreW, onHand]);
+    const dU = unit3(sub3(E, S)), dF = unit3(sub3(hand, E));
+    const eFlex = unit3(cross3(dU, dF)), eSide = unit3(cross3(eFlex, dF));
+    const elev = angleBetween3(dU, neg3(up));
+    // Lower back: everything below L5/S1 (pelvis, legs, belt load) about it; the side-bend part is
+    // about the trunk's front axis, + = the side-benders on the arm's side hold the legs towards it.
+    const l5 = add3(B.O, up, tp.l5s1);
+    const below = [weight(add3(B.O, up, 0.04), tp.lowerTrunk * kg), ...B.legs.map(({ H }) => weight(add3(H, B.legDir, 0.45 * legLen), legsKg / 2)), ...(loadKg > 0 ? [weight(B.O, loadKg)] : [])];
+    const Ml5 = moment3(l5, below);
+    const joints = {
+      "shoulder-ext": { at: S, angle: elev, torque: dot3(Msh, side), ...toLine(S, hand, UP) },
+      "shoulder-add": { at: S, angle: elev, torque: -dot3(Msh, front) },
+      "shoulder-rotation": { at: S, angle: elev, torque: -dot3(Msh, dU) },
+      elbow: { at: E, angle: angleBetween3(dU, dF), shoulderAngle: elev, torque: -dot3(Mel, eFlex), ...toLine(E, hand, UP) },
+      "elbow-side": { at: E, angle: angleBetween3(dU, dF), torque: dot3(Mel, eSide) },
+      "lumbar-side": { at: l5, angle: 0, torque: dot3(Ml5, front), noDraw: true },
+    };
+    return { B, tilt, lean, ok, E, joints, Msh, Mel, onHand, upperW, foreW, dU, eFlex, elev, turn, swing };
+  };
+  // Turn and swing are set here (the caller's choice, or the whole pull's least effort above).
+  const autoTurn = Boolean(opts.chosen?.turn), autoSwing = Boolean(opts.chosen?.swing);
+  const best = { d: +P.turn || 0, sw: +P.swing || 0 };
+  best.s = solveAt(rad(best.d), best.sw);
+  const R = best.s, turnDeg = best.d;
+  const { B, tilt, lean, ok, E, joints, Msh, Mel, onHand, upperW, foreW, dU, eFlex, elev, swing } = R;
+  const { S, SL, hand, up, front, side, O } = B;
+
+  const head = add3(add3(O, up, L.trunk), up, 0.22);
+  const scene = [L3(v3(hand.x, hand.y + 0.02, -0.7), v3(hand.x, hand.y + 0.02, 0.7), 0.035, "equipment"),
+    L3(v3(hand.x, hand.y + 0.02, -0.7), v3(hand.x, 0, -0.7), 0.04, "equipment"), L3(v3(hand.x, hand.y + 0.02, 0.7), v3(hand.x, 0, 0.7), 0.04, "equipment")];
+  B.legs.forEach(({ H, K, A }, i) => {
+    const cls = i ? "body back" : "body";
+    scene.push(L3(H, K, 0.14, cls), L3(K, A, 0.1, cls), L3(add3(A, front, -L.heel), add3(A, front, L.footFront), 0.06, cls));
+  });
+  scene.push(L3(B.hips[0], B.hips[1], 0.16, "body"), L3(O, add3(O, up, L.trunk), 0.3, "body"), dot(head, 0.11, "body"), L3(SL, S, 0.12, "body"),
+    L3(S, E, 0.07, "body"), L3(E, hand, 0.06, "body"), L3(SL, B.freeElbow, 0.07, "body back"), L3(B.freeElbow, B.freeHand, 0.06, "body back"),
+    { kind: "line", a: B.start, b: B.end, w: 0.006, cls: "line-of-action" });
+  const grip = { id: "grip", name: "Grip (one hand)", kgPerHand: W / G, note: "The working hand holds the whole body (and any belt load) on the bar; with help, the free hand pulls down on its wrist, so the grip still holds it all.",
+    draw: [[lerp3(E, hand, 0.15), lerp3(E, hand, 0.85)]] };
+  // The working shoulder blade carries the whole hanging load from the arm to the trunk.
+  const blade = { id: "shoulder-blades", name: "Shoulder blade (working side)", kgPerSide: len3(add3(add3(onHand.f, upperW.f), foreW.f)) / G,
+    note: P.girdle === "passive" ? "Hanging with the shoulder blade up (passive): the ligaments and capsule round the shoulder carry much of the pull, as novices hang (Kozin et al. 2020); the model can't split ligament from muscle." : "Shoulder blade held down (active): the lower trapezius and lats hold it against the pull, as skilled climbers hang (Kozin et al. 2020)." };
+  const tiltDeg = deg(tilt), leanDeg = deg(lean);
+  const dF = unit3(sub3(hand, E));
+  return {
+    joints,
+    asymmetric: true,
+    frames: {
+      upperArm: { from: S, to: E, anterior: unit3(cross3(dU, eFlex)), lateral: unit3(cross3(dU, cross3(side, dU))) },
+      forearm: { from: E, to: hand, anterior: unit3(cross3(dF, eFlex)), lateral: unit3(cross3(dF, cross3(side, dF))) },
+      trunk: { from: O, to: add3(O, up, L.trunk), anterior: front, lateral: side },
+      thigh: { from: B.legs[0].H, to: B.legs[0].K, anterior: front, lateral: side },
+    },
+    moments: { shoulder: Msh, elbow: Mel, armForce: sumF([upperW, foreW, onHand]) },
+    holding: [grip, blade],
+    scene,
+    forces: [{ at: hand, dir: UP }],
+    parts: { hand, S, E, lean: leanDeg, tilt: tiltDeg, turn: turnDeg, swing, F: W - assist },
+    check: { com: com(B), hand, weight: W },
+    info: [{ text: `Trunk turned ${Math.round(turnDeg)}° towards the arm${autoTurn ? " (kept through the pull: least effort over it)" : ""}, tipped ${Math.round(Math.abs(tiltDeg))}° ${tiltDeg >= 0 ? "away from" : "towards"} it and leaning ${leanDeg >= 0 ? "back" : "forward"} ${Math.round(Math.abs(leanDeg))}°, so the centre of mass hangs under the hand; upper arm raised ${Math.round(elev)}° from the side.` },
+      ...(swing > 0.005 ? [{ text: `The body swings ${Math.round(swing * 100)} cm behind the bar mid-pull${autoSwing ? " (least effort over the pull)" : ""}, keeping the forearm more upright.` }] : []),
+      ...(assist > 0 ? [{ text: `The free hand pulls on the wrist with ${Math.round(assist / G)} kg, which the working arm doesn't lift.` }] : []),
+      ...(ok ? [] : [{ warn: true, text: "No tilt and lean put the centre of mass under the hand here." }])],
+  };
 }

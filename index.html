@@ -45,6 +45,9 @@
         <label>Compare with
           <select id="compare"></select>
         </label>
+        <div id="sex-control" class="field" hidden><span class="label-row"><label for="sex">Body</label> <span class="info"><button type="button" class="info-btn" aria-expanded="false" aria-controls="sex-info" aria-label="What does the body choice change?">i</button><span id="sex-info" class="info-text" role="tooltip"></span></span></span>
+          <select id="sex"><option value="male">Male</option><option value="female">Female</option></select>
+        </div>
         <label><span id="load-label">Load</span> <output id="load-out"></output>
           <input id="load" type="range" min="1" max="30" step="0.5">
         </label>
@@ -69,6 +72,15 @@
       <div id="placement-controls" class="control-grid pulley" data-fold="placement" data-fold-label="Positioning and set-up" hidden>
         <div id="placement-sliders" class="placement-sliders"></div>
         <button id="placement-reset" type="button" class="secondary">Reset to preset</button>
+      </div>
+      <div id="proportions-controls" class="control-grid pulley" data-fold="proportions" data-fold-label="Body proportions" hidden>
+        <div class="placement-sliders">
+          <label for="prop-preset"><span class="label-row">Proportions</span>
+            <select id="prop-preset"></select>
+          </label>
+          <div id="prop-sliders" class="prop-sliders"></div>
+        </div>
+        <button id="prop-reset" type="button" class="secondary">Typical proportions</button>
       </div>
       <div class="angle-row">
         <button id="play" type="button" aria-pressed="false">Play</button>

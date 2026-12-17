@@ -158,7 +158,7 @@ main {
   align-items: end;
 }
 .control-grid.pulley { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
-label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+label, .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--muted); }
 label output { color: var(--text); font-weight: 600; }
 .label-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .info-btn { width: 24px; height: 24px; min-height: 24px; padding: 0; border-radius: 50%; background: transparent; color: var(--accent); border: 1.5px solid var(--accent); font: italic 700 0.8rem/1 Georgia, serif; }
@@ -239,6 +239,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 #figure .plate3d.bench3d { fill: var(--equipment); fill-opacity: 0.25; stroke: var(--equipment); }
 #figure .plate3d.block3d { fill: var(--equipment); fill-opacity: 0.1; stroke: var(--equipment); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 #figure .floor3d { fill: var(--border); fill-opacity: 0.5; stroke: var(--border); }
+#figure .ball { fill: var(--equipment); fill-opacity: 0.18; stroke: var(--equipment); stroke-width: 2; vector-effect: non-scaling-stroke; } /* the axe chop's gym ball, see-through so the cable wrapping it shows */
 #figure.draggable { cursor: grab; touch-action: pan-y; user-select: none; }
 .view-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; }
 .view-buttons button { min-height: 36px; padding: 4px 12px; }
@@ -250,6 +251,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 .auto-toggle input { width: 20px; height: 20px; }
 input[type="range"]:disabled { opacity: 0.4; }
 .placement-sliders { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); grid-column: 1 / -1; }
+.prop-sliders { display: contents; }
 #figure text.ma-label { stroke: var(--card); }
 
 .joint-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
@@ -316,6 +318,10 @@ input[type="range"]:disabled { opacity: 0.4; }
 /* Core holds: the lower back (abdominals or side-bend) and the trunk's twist. */
 .charts .line.joint-lumbar, .charts .line.joint-sidebend { stroke: var(--j-hip-frontal); }
 .charts .line.joint-rotation { stroke: var(--j-hip-rotation); }
+/* The axe chop: the hips carrying the twist, the lower back's front–back moment, the shoulders (arms up–down). */
+.charts .line.joint-hips { stroke: var(--j-hip); }
+.charts .line.joint-flexion { stroke: var(--j-knee-frontal); stroke-width: 2; }
+.charts .line.joint-shoulders { stroke: var(--j-shoulder); }
 /* Upper-body joints (bench, presses, rows, pulls): the leg palette, by plane. */
 .charts .line.joint-shoulder-h { stroke: var(--j-hip); }
 .charts .line.joint-shoulder-flex { stroke: var(--j-shoulder); }
@@ -376,6 +382,12 @@ input[type="range"]:disabled { opacity: 0.4; }
 .legend .sw.joint-shoulder-rotation { border-color: var(--j-hip-rotation); }
 .legend .sw.joint-elbow { border-color: var(--j-ankle); }
 .legend .sw.joint-elbow-side { border-color: var(--j-knee-frontal); }
+/* Core holds and the axe chop (the chart lines above). */
+.legend .sw.joint-lumbar, .legend .sw.joint-sidebend { border-color: var(--j-hip-frontal); }
+.legend .sw.joint-rotation { border-color: var(--j-hip-rotation); }
+.legend .sw.joint-hips { border-color: var(--j-hip); }
+.legend .sw.joint-flexion { border-color: var(--j-knee-frontal); }
+.legend .sw.joint-shoulders { border-color: var(--j-shoulder); }
 .legend .sw.cap { border-color: var(--muted); border-top-style: dotted; }
 .legend .sw.dash { border-color: var(--muted); border-top-style: dashed; }
 
@@ -405,6 +417,10 @@ input[type="range"]:disabled { opacity: 0.4; }
 .m-val { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
 .bar { height: 8px; background: var(--muscle-base); border-radius: 4px; overflow: hidden; margin-top: 3px; }
 .bar span { display: block; height: 100%; background: var(--muscle-on); }
+
+/* The compared case (another variant, or the other body): a thinner bar in the charts' comparison colour. */
+.bar.cmp-bar { height: 4px; }
+.bar.cmp-bar span { background: var(--compare); }
 .m-note { margin: 3px 0 0; font-size: 0.8rem; color: var(--muted); }
 .muscle-list li.picked { animation: picked 1.6s ease-out; border-radius: 8px; }
 @keyframes picked { from { background: color-mix(in srgb, var(--muscle-on) 22%, transparent); } to { background: transparent; } }
@@ -471,6 +487,12 @@ footer { color: var(--muted); font-size: 0.8rem; padding-bottom: 24px; }
 .ref-list { padding-left: 1.2em; margin: 6px 0 10px; }
 .ref-list li { margin: 0 0 8px; overflow-wrap: anywhere; }
 .ref-list small { display: block; color: var(--muted, inherit); opacity: 0.8; }
+
+/* A one-sex study (data/references.json `sex`): a small outlined tag, readable in light and dark mode. */
+.sex-tag {
+  display: inline-block; padding: 0 5px; border: 1px solid currentcolor; border-radius: 8px;
+  font-size: 0.75em; line-height: 1.4; white-space: nowrap; color: var(--warning); vertical-align: baseline;
+}
 .references details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 .references h4 { margin: 12px 0 4px; font-size: 0.95rem; }
 
@@ -537,7 +559,8 @@ footer { color: var(--muted); font-size: 0.8rem; padding-bottom: 24px; }
 .fold-toggle::before { content: "▾"; color: var(--muted); font-size: 0.9em; transition: transform 0.15s; }
 .folded .fold-toggle::before { transform: rotate(-90deg); }
 .folded > :not(.fold-head) { display: none !important; }
-#placement-controls > .fold-head { grid-column: 1 / -1; font-size: 0.9rem; }
+#placement-controls > .fold-head,
+#proportions-controls > .fold-head { grid-column: 1 / -1; font-size: 0.9rem; }
 
 /* Charts you can scrub */
 svg.scrub { cursor: ew-resize; touch-action: pan-y; }

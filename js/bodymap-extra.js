@@ -41,7 +41,7 @@ export const MAP_BY_ID = {
   "erector-spinae": ["erector"],
   "gluteus-medius": ["gluteus-medius"], "gluteus-minimus": ["gluteus-medius"],
   "piriformis": ["hip-rotators"], "external-rotators": ["hip-rotators"],
-  "adductor-magnus": ["adductor-magnus"], "adductors": ["adductors"], "pectineus": ["adductors"],
+  "adductor-magnus": ["adductor-magnus"], "adductors": ["adductors"], "adductors-lower": ["adductors"], "pectineus": ["adductors"],
   "iliopsoas": ["iliopsoas"], "hip-flexors": ["iliopsoas"], "tfl": ["tfl"], "sartorius-rf": ["sartorius", 10],
   "posterior-deltoid": ["posterior-deltoid"], "lateral-deltoid": ["lateral-deltoid"],
   "supraspinatus": ["supraspinatus"], "rotator-cuff-ext": ["infraspinatus"], "teres-major": ["teres-major"],

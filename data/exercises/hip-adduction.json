@@ -19,12 +19,12 @@
     "note": "Hip→knee and knee→ankle in metres, typical adult. The leg is modelled straight.",
     "massLabel": "leg"
   },
-  "defaults": {"loadKg": 5, "peakTorqueNm": 130, "variant": "cable", "bodyMassKg": 75},
+  "defaults": {"loadKg": 5, "peakTorqueNm": 190, "variant": "cable", "bodyMassKg": 75},
   "ui": {"load": [0, 80, 0.5], "strength": [60, 320]},
   "strengthCurve": {
     "label": "Hip adductor strength",
     "points": [[-15, 0.62], [0, 0.72], [15, 0.88], [25, 1], [40, 1]],
-    "note": "Relative isometric hip-adduction torque vs abduction angle: adductors are strongest when stretched (leg out) and weaker towards and past the middle. Shape read off the datasets Chen & Franklin collected (Fig. 6, top right: adduction moments fall roughly 25–35% from about 25° of abduction to neutral; individual datasets from nearly flat to steeper), so approximate; held flat beyond 40° (up to 60°, estimate) and below −15°. Peak torque default 130 Nm (changed 2026-11-05; was 217 Nm): three studies found adduction about as strong as abduction with the leg near neutral (Thorborg et al. 2010: ratio 0.94–1.02 lying on the back, 1.16–1.22 on the side; Alvarenga et al. 2019: equal in young women; McNabb et al. 2024: about 80–100 N·m at 75 kg, a little below abduction). So adduction at neutral is taken as the hip abduction's 92 Nm there (110 Nm × 0.84), and the peak as that ÷ 0.72, this curve's neutral value: about 130 Nm. Danneskiold-Samsøe et al. measured 217 Nm in men aged 20–29 with the hip abducted 15–30° (women 124 Nm); why it is so much higher isn't known (machine or position), so it is kept only as an upper bound.",
+    "note": "Relative isometric hip-adduction torque vs abduction angle: adductors are strongest when stretched (leg out) and weaker towards and past the middle. Shape read off the datasets Chen & Franklin collected (Fig. 6, top right: adduction moments fall roughly 25–35% from about 25° of abduction to neutral; individual datasets from nearly flat to steeper), so approximate; held flat beyond 40° (up to 60°, estimate) and below −15°. Peak torque default 190 Nm (changed 2026-12-16 with the hip abduction default; 130 Nm from 2026-11-05, 217 Nm before): three studies found adduction about as strong as abduction with the leg near neutral (Thorborg et al. 2010: ratio 0.94–1.02 lying on the back, 1.16–1.22 on the side; Alvarenga et al. 2019: equal in young women; McNabb et al. 2024: about 80–100 N·m at 75 kg, a little below abduction). So adduction at neutral is taken as the hip abduction's 136 Nm there (160 Nm × 0.84), and the peak as that ÷ 0.72, this curve's neutral value: about 190 Nm. Danneskiold-Samsøe et al. measured 217 Nm in men aged 20–29 with the hip abducted 15–30° (women 124 Nm), close to this curve's 167–190 Nm at those angles. A young man's value, above Chen & Franklin's range (roughly 75–175 Nm at 75 kg); women, older and untrained lifters are often well below it (set it with the strength slider).",
     "source": "Chen Z, Franklin DW (2025). Joint moment–angle/velocity relations in the hip, knee, and ankle: a meta-visualization of datasets. J Biomech 183 (bioRxiv preprint, CC BY 4.0: Fig. 6, read off the figure); cross-check: McNabb K, Sánchez MB, Selfe J, Reeves ND, Callaghan M (2024). Handheld dynamometry: validity and reliability of measuring hip joint rate of torque development and peak torque. PLoS ONE 19(8):e0308956. doi:10.1371/journal.pone.0308956 (Table 5: 30 adults, 13 of them men, isometric peak torque per kg of body mass); peak: Thorborg K, Petersen J, Magnusson SP, Hölmich P (2010). Clinical assessment of hip strength using a hand-held dynamometer is reliable. Scand J Med Sci Sports 20(3):493–501. doi:10.1111/j.1600-0838.2009.00958.x (Table 3: 9 adults, adduction/abduction ratio 0.94–1.02 lying on the back, 1.16–1.22 on the side); Alvarenga G, Kiyomoto HD, Martinez EC, Polesello G, Alves VLS (2019). Normative isometric hip muscle force values assessed by a manual dynamometer. Acta Ortop Bras 27(2):124–128. doi:10.1590/1413-785220192702202596 (52 young women: adductors and abductors both 16.9% of body weight); upper bound: Danneskiold-Samsøe B, Bartels EM, Bülow PM, Lund H, Stockmarr A, Holm CC, Wätjen I, Appleyard M, Bliddal H (2009). Isokinetic and isometric muscle strength in a healthy population with special reference to age and gender. Acta Physiol 197(Suppl 673):1–68 (isometric hip adduction, men 20–29: 217 Nm)"
   },
   "postures": {
@@ -132,9 +132,9 @@
       "hip": {"flexion": 0, "flexSlider": true},
       "strengthScale": {
         "by": "hipFlexion",
-        "points": [[0, 1], [45, 0.6], [120, 0.6]],
-        "note": "By the hip bend set with the slider, as for the seated machine: Adduction strength vs hip bend: about 40% lower at 45° of hip flexion than straight in the one dataset Chen & Franklin collected across hip flexion (Fig. 6, bottom left); held to 120° (extrapolation). The OpenSim model's leverage alone would predict little change, so the loss is more likely the adductors working at a shorter length (not in the leverage model).",
-        "source": "Chen Z, Franklin DW (2025). Joint moment–angle/velocity relations in the hip, knee, and ankle: a meta-visualization of datasets. J Biomech 183 (bioRxiv preprint, CC BY 4.0: Fig. 6, read off the figure)"
+        "points": [[0, 1], [45, 0.6], [60, 0.65], [90, 0.54], [120, 0.54]],
+        "note": "By the hip bend set with the slider, as for the seated machine: Adduction strength vs hip bend: about 40% lower at 45° of hip flexion than straight in the one dataset Chen & Franklin collected across hip flexion (Fig. 6, bottom left). From 45° on, Taylor et al. 2026 (24 male youth soccer players, isometric, lying on the back, force at the knee, both legs averaged: 386, 419 and 348 N at 45°, 60° and 90°): 8% stronger at 60° and 10% weaker at 90° than at 45°, scaled onto the 45° value; held from 90° to 120° (extrapolation). The OpenSim model's leverage alone would predict little change, so the loss up to 45° is more likely the adductors working at a shorter length (not in the leverage model).",
+        "source": "Chen Z, Franklin DW (2025). Joint moment–angle/velocity relations in the hip, knee, and ankle: a meta-visualization of datasets. J Biomech 183 (bioRxiv preprint, CC BY 4.0: Fig. 6, read off the figure); 60° and 90°: Taylor JM, Pallotta H, Hamilton A, Tears C, Wright MD (2026). Assessing isometric hip adductor and abductor strength in elite youth soccer players: does hip-flexion angle matter? J Strength Cond Res 40(9):e983–e990. doi:10.1519/JSC.0000000000005482 (Table 2)"
       }
     },
     {
@@ -182,9 +182,9 @@
       "angleRange": [0, 60],
       "strengthScale": {
         "by": "hipFlexion",
-        "points": [[0, 1], [45, 0.6], [120, 0.6]],
-        "note": "Adduction strength vs hip bend: about 40% lower at 45° of hip flexion than straight in the one dataset Chen & Franklin collected across hip flexion (Fig. 6, bottom left); held to 120° (extrapolation). The OpenSim model's leverage alone would predict little change, so the loss is more likely the adductors working at a shorter length (not in the leverage model).",
-        "source": "Chen Z, Franklin DW (2025). Joint moment–angle/velocity relations in the hip, knee, and ankle: a meta-visualization of datasets. J Biomech 183 (bioRxiv preprint, CC BY 4.0: Fig. 6, read off the figure)"
+        "points": [[0, 1], [45, 0.6], [60, 0.65], [90, 0.54], [120, 0.54]],
+        "note": "Adduction strength vs hip bend: about 40% lower at 45° of hip flexion than straight in the one dataset Chen & Franklin collected across hip flexion (Fig. 6, bottom left). From 45° on, Taylor et al. 2026 (24 male youth soccer players, isometric, lying on the back, force at the knee, both legs averaged: 386, 419 and 348 N at 45°, 60° and 90°): 8% stronger at 60° and 10% weaker at 90° than at 45°, scaled onto the 45° value; held from 90° to 120° (extrapolation). The OpenSim model's leverage alone would predict little change, so the loss up to 45° is more likely the adductors working at a shorter length (not in the leverage model).",
+        "source": "Chen Z, Franklin DW (2025). Joint moment–angle/velocity relations in the hip, knee, and ankle: a meta-visualization of datasets. J Biomech 183 (bioRxiv preprint, CC BY 4.0: Fig. 6, read off the figure); 60° and 90°: Taylor JM, Pallotta H, Hamilton A, Tears C, Wright MD (2026). Assessing isometric hip adductor and abductor strength in elite youth soccer players: does hip-flexion angle matter? J Strength Cond Res 40(9):e983–e990. doi:10.1519/JSC.0000000000005482 (Table 2)"
       }
     }
   ],
@@ -193,8 +193,8 @@
   "hipModel": {
     "data": "data/opensim/hip-muscles.json",
     "direction": "adduction",
-    "note": "Each muscle's share comes from an OpenSim leg model: its force at full activation at this posture (OpenSim's force–length, so a short muscle counts for less) and its moment arms (abduction angle and hip bend), for all 25 model muscles that cross the hip, wrapped over the model's cylinders. Their working-way total is scaled to the measured strength curve. The activations minimise the sum of squared activations (static optimisation) while making the joint torque about the abduction–adduction axis and nothing about flexion–extension or rotation, so a muscle that also extends or rotates the hip needs others to cancel that (seated, the seat and the pads and footrests are taken to carry those two instead). The model has no obturators, gemelli, quadratus femoris or pectineus.",
-    "source": "Rajagopal AS, Dembia CL, DeMers MS, Delp DD, Hicks JL, Delp SL (2016). Full-body musculoskeletal model for muscle-driven simulation of human gait. IEEE Trans Biomed Eng 63(10):2068–2079, with the hip abductor paths of Uhlrich SD, Jackson RW, Seth A, Kolesar JA, Delp SL (2022). Muscle coordination retraining inspired by musculoskeletal simulations reduces knee contact force. Sci Rep 12 (Rajagopal2016.osim, abductor paths from RajagopalLaiUhlrich2023.osim, both from opensim-org/opensim-models, MIT licence; straight segments wrapped over the model's cylinders)"
+    "note": "Each muscle's share comes from an OpenSim leg model: its force at full activation at this posture (OpenSim's force–length, so a short muscle counts for less) and its moment arms (abduction angle and hip bend), for all 25 model muscles that cross the hip, wrapped over the model's cylinders. Calibrated (2026-12-16) to measured strength: per muscle group, its maximum force and tendon length were fitted in OpenSim so that the model's own strength follows the measured abduction and adduction curves by abduction angle and hip bend (tools/hip-fit.mjs; data/opensim/hip-calibration.json lists the changes and how close each target came). Seated abduction strength still comes out too low, because the deep rotators are missing. Their working-way total is scaled to the measured strength curve. The activations minimise the sum of squared activations (static optimisation) while making the joint torque about the abduction–adduction axis and nothing about flexion–extension or rotation, so a muscle that also extends or rotates the hip needs others to cancel that (seated, the seat and the pads and footrests are taken to carry those two instead). The model has no obturators, gemelli, quadratus femoris or pectineus.",
+    "source": "Rajagopal AS, Dembia CL, DeMers MS, Delp DD, Hicks JL, Delp SL (2016). Full-body musculoskeletal model for muscle-driven simulation of human gait. IEEE Trans Biomed Eng 63(10):2068–2079, with the hip abductor paths of Uhlrich SD, Jackson RW, Seth A, Kolesar JA, Delp SL (2022). Muscle coordination retraining inspired by musculoskeletal simulations reduces knee contact force. Sci Rep 12 (Rajagopal2016.osim, abductor paths from RajagopalLaiUhlrich2023.osim, both from opensim-org/opensim-models, MIT licence; straight segments wrapped over the model's cylinders); calibrated to: Neumann et al. 1988, Welsh et al. 2020, Chen & Franklin 2025, Taylor JM, Pallotta H et al. 2026, Thorborg et al. 2010, Alvarenga G et al. 2019 (see the strength notes)"
   },
   "placement": [
     {
@@ -210,6 +210,7 @@
     },
     {
       "key": "hipFlex",
+      "default": 0,
       "label": "Hip bent forward",
       "min": -20,
       "max": 60,
@@ -219,5 +220,39 @@
       "variants": ["cable"],
       "hint": "0° = leg straight down; + = the leg swung forward before it is pulled across, − = back. The movement then happens in a tilted plane, so only cos(bend) of the leg's weight acts in it, and adduction strength drops with the hip bent (Chen & Franklin's datasets). In the OpenSim hip model the adductor longus and brevis (also hip flexors) take a larger share as the hip bends, and the psoas joins in. The cable keeps the direction it has in the upright stance."
     }
-  ]
+  ],
+  "sexes": {
+    "female": {
+      "label": "Female",
+      "note": "The average female hip model (non-commercial use only), de Leva's female leg proportions and women's measured strength. The male body uses the Rajagopal model, de Leva's male table and men's strength.",
+      "defaults": {
+        "peakTorqueNm": 120,
+        "bodyMassKg": 60
+      },
+      "segments": {
+        "proximal": 0.35,
+        "distal": 0.41,
+        "massFractions": [
+          0.1478,
+          0.061
+        ],
+        "comFractions": [
+          0.361,
+          0.582
+        ],
+        "massNote": "Segment mass as a fraction of body mass, and centre of mass as a fraction of the segment length from its proximal end, from de Leva's adjusted Zatsiorsky-Seluyanov table (young adult females: the thigh 14.78% of body mass, its centre of mass 36.1% down from the hip; shank 4.81%, foot 1.29%). The lower leg includes the foot (combined centre of mass along knee → ankle; the foot's own position is approximated as in the male table).",
+        "massSource": "de Leva P (1996). Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters. J Biomech 29(9):1223–1230. doi:10.1016/0021-9290(95)00178-6 (Table 4, females)",
+        "note": "Hip→knee and knee→ankle in metres: de Leva's female lengths (368.5 and 432.3 mm at 173.5 cm) scaled to 166 cm, the female model's height. The leg is modelled straight."
+      },
+      "strengthCurve": {
+        "note": "Female body: the same curve shape as the male one, read off Chen & Franklin's collected datasets (mostly men). No women's adduction data by angle found, so the shape is an assumption for women. Held flat beyond 40° (up to 60°, estimate) and below −15°. Peak torque default 120 Nm (2026-12-16): adduction at neutral taken as equal to abduction there, as Alvarenga et al. 2019 found in 52 young women (Danneskiold-Samsøe et al.: women's adduction 1.09 × their abduction), i.e. the female hip abduction's 87 Nm, and the peak as that ÷ 0.72, this curve's neutral value: about 120 Nm. Danneskiold-Samsøe et al. 2009 measured 124 Nm in women aged 20–29 with the hip abducted 15–30°, close to this curve's 106–120 Nm at those angles. Measured in young, healthy women; older and untrained women are often weaker (set it with the strength slider).",
+        "source": "Chen Z, Franklin DW (2025). Joint moment–angle/velocity relations in the hip, knee, and ankle: a meta-visualization of datasets. J Biomech 183 (bioRxiv preprint, CC BY 4.0: Fig. 6, read off the figure); women's peak: Alvarenga G, Kiyomoto HD, Martinez EC, Polesello G, Alves VLS (2019). Normative isometric hip muscle force values assessed by a manual dynamometer. Acta Ortop Bras 27(2):124–128. doi:10.1590/1413-785220192702202596 (52 young women: adductors and abductors both 16.9% of body weight); neutral abduction: Whiler L, Fong M, Kim S, Ly A, Qin Y, Yeung E, Mathur S (2017). Gluteus medius and minimus muscle structure, strength, and function in healthy adults: brief report. Physiother Can 69(3):212–216. doi:10.3138/ptc.2016-16 (Table 1: peak hip abduction torque, women 86 Nm, men 140 Nm); cross-check: Danneskiold-Samsøe B, Bartels EM, Bülow PM, Lund H, Stockmarr A, Holm CC, Wätjen I, Appleyard M, Bliddal H (2009). Isokinetic and isometric muscle strength in a healthy population with special reference to age and gender. Acta Physiol 197(Suppl 673):1–68 (isometric hip adduction, women 20–29: 124 Nm)"
+      },
+      "hipModel": {
+        "data": "data/opensim/hip-muscles-female.json",
+        "note": "Each muscle's share comes from the average female OpenSim leg model (Stansfield & Kainz 2026: pelvis, thigh bone, joint centres and hip muscle paths averaged from the MRI of 25 women; non-commercial use only): its force at full activation at this posture (OpenSim's force–length, so a short muscle counts for less) and its moment arms (abduction angle and hip bend), for all 25 model muscles that cross the hip, wrapped over the model's cylinders. Calibrated (2026-12-16) to measured strength: per muscle group, its maximum force and tendon length were fitted in OpenSim so that the model's own strength follows the measured abduction and adduction curves by abduction angle and hip bend (tools/hip-fit.mjs --female; data/opensim/hip-calibration-female.json lists the changes and how close each target came), with the same shape targets as the male model and the women's adduction/abduction ratio (about 1.1). Its abductor moment arms are 13–23% shorter than the male model's at neutral and its adductors' up to 10% longer; at full activation it comes out at 0.64 of the male model's abduction strength, close to the measured women/men ratio (0.61–0.66), which was not a fitting target. Seated abduction strength still comes out too low, because the deep rotators are missing. Their working-way total is scaled to the measured strength curve. The activations minimise the sum of squared activations (static optimisation) while making the joint torque about the abduction–adduction axis and nothing about flexion–extension or rotation, so a muscle that also extends or rotates the hip needs others to cancel that (seated, the seat and the pads and footrests are taken to carry those two instead). The model has no obturators, gemelli, quadratus femoris or pectineus.",
+        "source": "Stansfield E, Kainz H (2026). A female population-averaged musculoskeletal model outperforms conventional male-based generic models in simulating female gait. bioRxiv. doi:10.64898/2026.08.23.746509 (average_female_armless_female-bsp.osim from github.com/katya-stanzy/average_female_model, CC BY-NC 4.0: non-commercial use only; built on Rajagopal et al. 2016, Lai et al. 2017 and Uhlrich et al. 2022; straight segments wrapped over the model's cylinders); calibrated to: Neumann et al. 1988, Welsh et al. 2020, Chen & Franklin 2025, Taylor JM, Pallotta H et al. 2026, Alvarenga G et al. 2019, Danneskiold-Samsøe et al. 2009 (see the strength notes)"
+      }
+    }
+  }
 }

@@ -126,6 +126,22 @@ export function loadForce(exercise, variant, p, angleDeg, { loadKg, pulley, body
 }
 
 /** Weight of the moving limb segments: [{ at, f }] at their centres of mass. */
+/**
+ * The exercise for one body (`sexes` in its JSON: "female"; anything else is the exercise as written,
+ * the male body). Each top-level key of the body's block replaces the exercise's (objects are merged
+ * one level deep: defaults, segments, strengthCurve, hipModel); `label` and `note` describe the body.
+ */
+export function withSex(exercise, sex) {
+  const over = exercise.sexes?.[sex];
+  if (!over) return exercise;
+  const out = { ...exercise, sex };
+  for (const [k, v] of Object.entries(over)) {
+    if (k === "label" || k === "note") continue;
+    out[k] = v && typeof v === "object" && !Array.isArray(v) ? { ...exercise[k], ...v } : v;
+  }
+  return out;
+}
+
 export function limbWeights(exercise, variant, p, bodyMassKg = 75) {
   const { massFractions, comFractions } = exercise.segments;
   if (!massFractions) return [];

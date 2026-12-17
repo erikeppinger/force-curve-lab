@@ -1,0 +1,230 @@
+{
+  "note": "Hip muscles of the average female model (Stansfield & Kainz 2026: the Rajagopal / Lai / Uhlrich model with pelvis, femur and hip muscle paths averaged from the MRI of 25 women), fitted by tools/hip-fit.mjs as the male model (see data/opensim/hip-calibration.json): the same shape targets, as Neumann et al. 1988 found no sex × angle interaction in hip abduction (20 men, 20 women); the other shape data are from men or mixed groups, so for adduction this is an assumption. The adduction/abduction ratio at neutral is the women's (about 1.1). A fit, not a measurement.",
+  "source": "Model: Stansfield E, Kainz H (2026). A female population-averaged musculoskeletal model outperforms conventional male-based generic models in simulating female gait. bioRxiv, doi:10.64898/2026.08.23.746509. Fitted to: Neumann DA, Soderberg GL, Cook TM (1988) Phys Ther 68(4):496–502; Welsh P, Howitt S, Howarth SJ (2020) Int J Sports Phys Ther 15(1):22–33; Chen Z, Franklin DW (2025) J Biomech 183; Taylor JM, Pallotta H, et al. (2026) J Strength Cond Res 40(9):e983–e990; Thorborg K et al. (2010) Scand J Med Sci Sports 20(3):493–501; Alvarenga G et al. (2019) Acta Ortop Bras 27(2):124–128; Danneskiold-Samsøe B et al. (2009) Acta Physiol 197(Suppl 673):1–68",
+  "licence": "Derived from the average female model of Stansfield & Kainz 2026 (CC BY-NC 4.0): non-commercial use only, as data/opensim/hip-muscles-female.json",
+  "groups": {
+    "gluteus medius": [
+      "glmed1",
+      "glmed2",
+      "glmed3"
+    ],
+    "gluteus minimus": [
+      "glmin1",
+      "glmin2",
+      "glmin3"
+    ],
+    "tfl": [
+      "tfl"
+    ],
+    "piriformis": [
+      "piri"
+    ],
+    "gluteus maximus, upper": [
+      "glmax1",
+      "glmax2"
+    ],
+    "gluteus maximus, lower": [
+      "glmax3"
+    ],
+    "adductor longus and brevis": [
+      "addlong",
+      "addbrev"
+    ],
+    "adductor magnus": [
+      "addmagProx",
+      "addmagMid",
+      "addmagDist",
+      "addmagIsch"
+    ],
+    "gracilis": [
+      "grac"
+    ],
+    "hamstrings": [
+      "semimem",
+      "semiten",
+      "bflh"
+    ],
+    "rectus femoris and sartorius": [
+      "recfem",
+      "sart"
+    ],
+    "iliopsoas": [
+      "iliacus",
+      "psoas"
+    ]
+  },
+  "force": {
+    "gluteus medius": 1.503,
+    "gluteus minimus": 1.074,
+    "tfl": 0.92,
+    "piriformis": 1.294,
+    "gluteus maximus, upper": 2,
+    "gluteus maximus, lower": 1.185,
+    "adductor longus and brevis": 0.904,
+    "adductor magnus": 0.643,
+    "gracilis": 0.875,
+    "hamstrings": 0.548,
+    "rectus femoris and sartorius": 0.764,
+    "iliopsoas": 0.96
+  },
+  "tendon": {
+    "gluteus medius": 0.161,
+    "gluteus minimus": 0.121,
+    "tfl": 0.061,
+    "piriformis": 0.022,
+    "gluteus maximus, upper": 0.071,
+    "gluteus maximus, lower": -0.084,
+    "adductor longus and brevis": 0.191,
+    "adductor magnus": -0.173,
+    "gracilis": 0.014,
+    "hamstrings": -0.02,
+    "rectus femoris and sartorius": 0.039,
+    "iliopsoas": 0.093
+  },
+  "sweep": {
+    "model": "average_female_armless_female-bsp.osim",
+    "opensim": "4.6-2026-03-31-d6972f9e6"
+  },
+  "targets": [
+    {
+      "target": "abduction at -10° / 0°",
+      "measured": 1.19,
+      "opensim": 0.893,
+      "fitted": 0.971,
+      "source": "Neumann et al. 1988 (supine, 40 adults)"
+    },
+    {
+      "target": "abduction at 10° / 0°",
+      "measured": 0.845,
+      "opensim": 1.023,
+      "fitted": 0.921,
+      "source": "Neumann et al. 1988 (supine, 40 adults)"
+    },
+    {
+      "target": "abduction at 20° / 0°",
+      "measured": 0.702,
+      "opensim": 0.933,
+      "fitted": 0.755,
+      "source": "Neumann et al. 1988 (supine, 40 adults)"
+    },
+    {
+      "target": "abduction at 30° / 0°",
+      "measured": 0.56,
+      "opensim": 0.75,
+      "fitted": 0.573,
+      "source": "Neumann et al. 1988 (supine, 40 adults)"
+    },
+    {
+      "target": "abduction at 40° / 0°",
+      "measured": 0.429,
+      "opensim": 0.575,
+      "fitted": 0.429,
+      "source": "Neumann et al. 1988 (supine, 40 adults)"
+    },
+    {
+      "target": "abduction at 10° / 0°",
+      "measured": 0.861,
+      "opensim": 1.023,
+      "fitted": 0.921,
+      "source": "Welsh et al. 2020 (side-lying, 12 men)"
+    },
+    {
+      "target": "abduction at 20° / 0°",
+      "measured": 0.735,
+      "opensim": 0.933,
+      "fitted": 0.755,
+      "source": "Welsh et al. 2020 (side-lying, 12 men)"
+    },
+    {
+      "target": "abduction, hip bent 45° / straight",
+      "measured": 1,
+      "opensim": 1.015,
+      "fitted": 1.133,
+      "source": "Chen & Franklin 2025 (Fig. 6)"
+    },
+    {
+      "target": "abduction, hip bent 60° / straight",
+      "measured": 1.04,
+      "opensim": 0.877,
+      "fitted": 1.026,
+      "source": "Taylor et al. 2026 (supine, 24 youth soccer players)"
+    },
+    {
+      "target": "abduction, hip bent 90° / straight",
+      "measured": 0.93,
+      "opensim": 0.531,
+      "fitted": 0.756,
+      "source": "Taylor et al. 2026 (supine, 24 youth soccer players)"
+    },
+    {
+      "target": "adduction at -15° / 25°",
+      "measured": 0.62,
+      "opensim": 0.476,
+      "fitted": 0.515,
+      "source": "Chen & Franklin 2025 (Fig. 6)"
+    },
+    {
+      "target": "adduction at 0° / 25°",
+      "measured": 0.72,
+      "opensim": 0.76,
+      "fitted": 0.792,
+      "source": "Chen & Franklin 2025 (Fig. 6)"
+    },
+    {
+      "target": "adduction at 15° / 25°",
+      "measured": 0.88,
+      "opensim": 0.943,
+      "fitted": 0.96,
+      "source": "Chen & Franklin 2025 (Fig. 6)"
+    },
+    {
+      "target": "adduction at 40° / 25°",
+      "measured": 1,
+      "opensim": 0.989,
+      "fitted": 0.935,
+      "source": "Chen & Franklin 2025 (Fig. 6)"
+    },
+    {
+      "target": "adduction at 10° / 0°",
+      "measured": 1.083,
+      "opensim": 1.178,
+      "fitted": 1.157,
+      "source": "Welsh et al. 2020 (side-lying, 12 men)"
+    },
+    {
+      "target": "adduction at 20° / 0°",
+      "measured": 1.079,
+      "opensim": 1.284,
+      "fitted": 1.248,
+      "source": "Welsh et al. 2020 (side-lying, 12 men)"
+    },
+    {
+      "target": "adduction, hip bent 45° / straight",
+      "measured": 0.6,
+      "opensim": 0.921,
+      "fitted": 0.757,
+      "source": "Chen & Franklin 2025 (Fig. 6)"
+    },
+    {
+      "target": "adduction, hip bent 60° / straight",
+      "measured": 0.651,
+      "opensim": 0.892,
+      "fitted": 0.691,
+      "source": "Taylor et al. 2026 (supine, 24 youth soccer players)"
+    },
+    {
+      "target": "adduction, hip bent 90° / straight",
+      "measured": 0.541,
+      "opensim": 0.791,
+      "fitted": 0.587,
+      "source": "Taylor et al. 2026 (supine, 24 youth soccer players)"
+    },
+    {
+      "target": "adduction / abduction at 0°",
+      "measured": 1.1,
+      "opensim": 1.62,
+      "fitted": 1.23,
+      "source": "Danneskiold-Samsøe et al. 2009 (women), Alvarenga et al. 2019 (women)"
+    }
+  ]
+}

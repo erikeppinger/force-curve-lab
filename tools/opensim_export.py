@@ -19,6 +19,10 @@ What it writes, for every right-leg muscle that crosses the hip, knee or ankle:
   - the active fibre force along the tendon at full activation, and the passive force
     (newtons), so moment arm x force gives the muscle's torque capacity at that posture.
 
+With --calibration data/opensim/hip-calibration.json (written by tools/hip-fit.mjs), each listed
+muscle group's max isometric force is multiplied by its `force` factor and its tendon slack length
+lengthened by `tendon` x its optimal fibre length before the export.
+
 Angles are in degrees, in the model's own coordinate convention (recorded in the output
 with each coordinate's range). Converting to the app's conventions happens when the JSON
 is turned into exercise data, not here.
@@ -70,9 +74,20 @@ def main(argv=None):
     ap.add_argument("--abd-hip-range", type=parse_range, default=frange(0, 120, 15), help="hip flexion grid of the hip-adduction grids (default 0:120:15)")
     ap.add_argument("--adduction-range", type=parse_range, default=frange(-60, 20, 10), help="hip adduction grid, + = adducted (default -60:20:10; write --adduction-range=-60:20:10)")
     ap.add_argument("--grids", default="hip-knee,knee-ankle,hip-adduction,hip-adduction-knee90", help="which grids to export (comma-separated)")
+    ap.add_argument("--calibration", help="hip-calibration.json from tools/hip-fit.mjs: per muscle group, force factor and tendon slack change")
     args = ap.parse_args(argv)
 
     model = osim.Model(args.model)
+    calibration = None
+    if args.calibration:
+        with open(args.calibration, encoding="utf-8") as f:
+            calibration = json.load(f)
+        allm = model.getMuscles()
+        for group, ids in calibration["groups"].items():
+            for mid in ids:
+                m = allm.get(mid + args.side)
+                m.setMaxIsometricForce(m.getMaxIsometricForce() * calibration["force"][group])
+                m.setTendonSlackLength(m.getTendonSlackLength() + calibration["tendon"][group] * m.getOptimalFiberLength())
     state = model.initSystem()
     coordset = model.getCoordinateSet()
     names = [coordset.get(i).getName() for i in range(coordset.getSize())]
@@ -174,6 +189,7 @@ def main(argv=None):
         "modelFile": args.model.replace("\\", "/").split("/")[-1],
         "opensimVersion": osim.GetVersion() if hasattr(osim, "GetVersion") else None,
         "generated": datetime.date.today().isoformat(),
+        "calibration": {"force": calibration["force"], "tendon": calibration["tendon"]} if calibration else None,
         "coordinates": {k: {"name": c.getName(), "rangeDegrees": rng(c)} for k, c in coords.items()},
         "muscles": {m.getName(): {
             "crosses": sorted(crosses[m.getName()]),
