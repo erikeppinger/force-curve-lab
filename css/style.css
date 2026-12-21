@@ -9,6 +9,11 @@
   --muted: #62676f;
   --border: #e2e0da;
   --accent: #2f6fdb;
+  --force: var(--accent);
+
+  /* Muscle effort is one scale from --muscle-base (idle) to --muscle-on (full). This standard scale
+     is grey to red; for red-green colour blindness the header's "Colour-blind" switch
+     (data-colours="cvd", below) swaps it for a blue one that reads by brightness. */
   --compare: #d9822b;
   --strength: #8a8f98;
   --muscle-on: #d23c3c;
@@ -97,6 +102,37 @@
   color-scheme: dark;
 }
 
+/* Colour-blind scale (header switch, data-colours="cvd"): light blue to dark navy (light mode) or
+   navy to bright sky blue (dark mode) on a warm grey body, orange for compare and hold. Blue stays
+   blue in red-green colour blindness and the scale reads by brightness; checked with Machado et
+   al. 2009's simulation for protan, deutan and tritan vision. The force arrows turn black (white in
+   dark mode) so they don't share the muscles' blue. */
+:root[data-colours="cvd"] {
+  --compare: #d9822b;
+  --muscle-on: #123f8c;
+  --muscle-base: #b6cbea;
+  --muscle-hold: #c25e00;
+  --force: #1d1f23;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-colours="cvd"]:not([data-theme="light"]) {
+    --compare: #f0a35a;
+    --muscle-on: #79c8ff;
+    --muscle-base: #263a5e;
+    --muscle-hold: #ff9f40;
+  --force: #e8e9eb;
+  }
+}
+
+:root[data-colours="cvd"][data-theme="dark"] {
+  --compare: #f0a35a;
+  --muscle-on: #79c8ff;
+  --muscle-base: #263a5e;
+  --muscle-hold: #ff9f40;
+  --force: #e8e9eb;
+}
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -111,13 +147,37 @@ a { color: var(--accent); }
 .site-header { padding-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; }
 .site-header h1 { grid-column: 1; grid-row: 1; }
 .site-header .tagline { grid-column: 1; grid-row: 2; }
-.header-switches { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.header-switches { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 8px; }
+
 .theme-switch { display: flex; gap: 2px; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
 .theme-switch button { background: transparent; color: var(--muted); font-weight: 600; padding: 6px 12px; min-height: 32px; border-radius: 999px; font-size: 0.85rem; }
 .theme-switch button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+/* Display menu: theme, muscle colours and layout behind one button; Basic / Expert stays beside it. */
+.display { position: relative; }
+
+.display-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border-radius: 999px;
+  background: var(--card); color: var(--text); border: 1px solid var(--border); font-weight: 600; font-size: 0.85rem;
+}
+.display-btn svg { width: 18px; height: 18px; fill: var(--card); stroke: currentcolor; stroke-width: 1.6; stroke-linecap: round; }
+.display-btn[aria-expanded="true"] { border-color: var(--accent); }
+
+.display-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: max-content; display: grid; gap: 10px; padding: 12px 14px;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+.display-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.display-label { color: var(--muted); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+.display-menu .theme-switch { background: var(--bg); }
+.display-menu .theme-switch button { white-space: nowrap; }
+
 @media (max-width: 720px) {
-  .site-header { grid-template-columns: minmax(0, 1fr); }
-  .header-switches { grid-column: 1; grid-row: 2; flex-direction: row; flex-wrap: wrap; align-items: center; margin: 8px 0 0; }
+  .site-header { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .header-switches { grid-column: 1; grid-row: 2; flex-wrap: wrap; margin: 8px 0 0; }
+  .display { position: static; }
+  .display-menu { left: 16px; right: 16px; top: auto; width: auto; margin-top: 6px; }
+  .display-row { flex-wrap: wrap; row-gap: 4px; }
   .site-header .tagline { grid-row: 3; }
 }
 h1 { margin: 0; font-size: 1.6rem; }
@@ -126,6 +186,8 @@ h3 { margin: 0 0 8px; font-size: 1.05rem; }
 h4 { margin: 12px 0 6px; font-size: 0.95rem; }
 .tagline, .hint { color: var(--muted); }
 .hint { font-size: 0.85rem; margin: 4px 0 8px; }
+.body-link { display: inline-block; font-size: 0.85rem; margin-top: 4px; }
+.body-link-row { grid-column: 1 / -1; margin: 0; }
 .wip-note { margin: 4px 0 10px; padding: 8px 12px; border: 1px solid var(--warning); border-radius: 8px; font-size: 0.9rem; }
 
 main {
@@ -218,13 +280,13 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 #figure .pulley { fill: var(--card); stroke: var(--cable); stroke-width: 3; }
 #figure .line-of-action { stroke: var(--accent); stroke-dasharray: calc(4px * var(--k, 1)) calc(5px * var(--k, 1)); opacity: 0.6; stroke-width: calc(1.5px * var(--k, 1)); }
 #figure .moment-arm { stroke: var(--compare); stroke-dasharray: calc(6px * var(--k, 1)) calc(4px * var(--k, 1)); stroke-width: calc(2.5px * var(--k, 1)); }
-#figure .force { stroke: var(--accent); stroke-width: calc(3px * var(--k, 1)); }
-#figure .arrowhead { fill: var(--accent); }
+#figure .force { stroke: var(--force); stroke-width: calc(3px * var(--k, 1)); }
+#figure .arrowhead { fill: var(--force); }
 #figure .hand-outline { stroke: var(--card); stroke-linecap: round; stroke-linejoin: round; }
 #figure .hand-fingers { stroke: var(--body); stroke-linecap: round; stroke-linejoin: round; }
 #figure .hand-label { font-size: 14px; font-weight: 600; }
 #figure .fig-label { fill: var(--text); font-size: calc(15px * var(--k, 1)); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: calc(4px * var(--k, 1)); }
-#figure .force-label { fill: var(--accent); }
+#figure .force-label { fill: var(--force); }
 #figure .body.back { opacity: 0.55; }
 #figure g.part.back { opacity: 0.55; }
 #figure .balance { stroke: var(--muted); stroke-dasharray: 3 5; }
@@ -397,7 +459,11 @@ input[type="range"]:disabled { opacity: 0.4; }
 .bodymaps.both { width: 210px; }
 .bodymap { position: relative; flex: 1; min-width: 0; aspect-ratio: 200 / 369; }
 .bodymap img { position: absolute; inset: 0 auto auto 0; width: 100%; height: auto; }
-.bodymap img.overlay { transition: opacity 0.15s linear; }
+
+.bodymap .overlay {
+  position: absolute; inset: 0; background: var(--muscle-on); transition: opacity 0.15s linear;
+  mask-size: 100% 100%; mask-repeat: no-repeat;
+}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .bodymap img:not(.overlay) { filter: invert(0.85) hue-rotate(180deg); }
 }
@@ -415,7 +481,7 @@ input[type="range"]:disabled { opacity: 0.4; }
 .m-name { font-weight: 600; }
 .m-role { font-size: 0.78rem; color: var(--muted); }
 .m-val { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
-.bar { height: 8px; background: var(--muscle-base); border-radius: 4px; overflow: hidden; margin-top: 3px; }
+.bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin-top: 3px; }
 .bar span { display: block; height: 100%; background: var(--muscle-on); }
 
 /* The compared case (another variant, or the other body): a thinner bar in the charts' comparison colour. */
@@ -515,7 +581,7 @@ footer { color: var(--muted); font-size: 0.8rem; padding-bottom: 24px; }
 #figure .ef-fdp { stroke: var(--j-hip); }
 #figure .ef-fds { stroke: var(--j-knee); }
 #figure .ef-pulley { stroke-linecap: round; }
-#figure .ef-force { stroke: var(--accent); }
+#figure .ef-force { stroke: var(--force); }
 #figure .ef-moment { stroke: var(--compare); stroke-width: 4; fill: none; }
 #figure .ef-label { fill: var(--text); font-size: calc(13px * var(--k, 1)); font-weight: 500; paint-order: stroke; stroke: var(--card); stroke-width: calc(3px * var(--k, 1)); }
 #figure .ef-name { font-size: calc(15px * var(--k, 1)); font-weight: 700; }

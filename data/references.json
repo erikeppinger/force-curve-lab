@@ -1102,7 +1102,7 @@
       "group": "Strength curves",
       "citation": "McNabb K, Sánchez MB, Selfe J, Reeves ND, Callaghan M (2024). Handheld dynamometry: validity and reliability of measuring hip joint rate of torque development and peak torque. PLoS ONE 19(8):e0308956.",
       "url": "https://doi.org/10.1371/journal.pone.0308956",
-      "usedFor": "Cross-check of the hip adduction peak (it measured about half of the value used).",
+      "usedFor": "Cross-check of the hip abduction and adduction peaks: lying on the back and on the side, hip straight; well below the young men's values used as defaults.",
       "sex": "both",
       "sample": "30 adults (13 men, 17 women)"
     },

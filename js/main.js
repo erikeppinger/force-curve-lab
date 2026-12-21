@@ -523,13 +523,14 @@ function buildBodyMap() {
     bg.src = bodyBackground(front);
     bg.alt = `${front ? "Front" : "Back"} view of the human muscular system`;
     box.appendChild(bg);
+    // Each muscle's shape (wger's overlay image, or the site's own) used as a mask, so it is painted
+    // in the muscle colour of the page (--muscle-on) rather than the image's own red.
     for (const { m, o } of here) {
-      const img = new Image();
-      img.src = o.src;
-      img.alt = "";
-      img.dataset.muscle = m.id;
-      img.className = "overlay";
-      box.appendChild(img);
+      const el = document.createElement("span");
+      el.className = "overlay";
+      el.dataset.muscle = m.id;
+      el.style.maskImage = `url("${o.src}")`;
+      box.appendChild(el);
     }
   }
   $("bodymap-front").parentElement.classList.toggle("both", !$("bodymap-front").hidden && !$("bodymap-back").hidden);
@@ -1362,7 +1363,7 @@ function renderMuscles(act, cmp = null) {
     li.querySelector(".cmp-bar").hidden = c?.value == null;
     li.querySelector(".cmp-bar span").style.width = `${(c?.value ?? 0) * 100}%`;
   });
-  for (const img of $("muscles-card").querySelectorAll(".bodymap img.overlay")) {
+  for (const img of $("muscles-card").querySelectorAll(".bodymap .overlay")) {
     const m = act.find((x) => x.id === img.dataset.muscle);
     img.style.opacity = (0.12 + 0.88 * (m?.value ?? 0)).toFixed(3);
   }
@@ -1440,6 +1441,12 @@ function bind() {
     try { if (t === "auto") localStorage.removeItem("theme"); else localStorage.setItem("theme", t); } catch (e) { /* storage blocked: the choice lasts for this page */ }
     showTheme();
   });
+  // Display menu (theme, muscle colours, layout): opens below its button; a click outside or Escape closes it.
+  const displayBtn = $("display-open"), displayMenu = $("display-menu");
+  const setDisplay = (open) => { displayMenu.hidden = !open; displayBtn.setAttribute("aria-expanded", String(open)); };
+  displayBtn.addEventListener("click", () => setDisplay(displayMenu.hidden));
+  document.addEventListener("click", (e) => { if (!displayMenu.hidden && !e.target.closest(".display")) setDisplay(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !displayMenu.hidden) { setDisplay(false); displayBtn.focus(); } });
   showTheme();
   // Basic / Expert: expert mode shows the curated numbers and their papers in place (beside the
   // strength slider, as dots on the strength curve, under each muscle) and the "Sources and numbers" card.
@@ -1450,6 +1457,16 @@ function bind() {
     if (m === "basic") delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = m;
     try { if (m === "basic") localStorage.removeItem("mode"); else localStorage.setItem("mode", m); } catch (e) { /* storage blocked */ }
     showMode();
+  // Muscle colours: the standard grey-to-red scale or a blue one for red-green colour blindness.
+  const colourButtons = [...document.querySelectorAll("[data-colours-set]")];
+  const showColours = () => { const c = document.documentElement.dataset.colours ?? "standard"; for (const b of colourButtons) b.setAttribute("aria-pressed", String(b.dataset.coloursSet === c)); };
+  for (const b of colourButtons) b.addEventListener("click", () => {
+    const c = b.dataset.coloursSet;
+    if (c === "standard") delete document.documentElement.dataset.colours; else document.documentElement.dataset.colours = c;
+    try { if (c === "standard") localStorage.removeItem("colours"); else localStorage.setItem("colours", c); } catch (e) { /* storage blocked: the choice lasts for this page */ }
+    showColours();
+  });
+  showColours();
     // Switching to expert opens the full card at the bottom too (the numbers also appear in place).
     if (m === "expert") { chosen.numbers = false; applyFold($("numbers-card")); }
   });
