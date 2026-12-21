@@ -47,10 +47,10 @@
 <main>
 <p class="back"><a href="../">← Back to Force Curve Lab</a></p>
 <h1>Female and male bodies in the model</h1>
-<p class="lede">Which exercises have a female body, what differs between the two bodies (limb lengths, segment masses, muscles, strength), and what research says about whether the differences in bone shape change the shape of a strength curve or only its size.</p>
+<p class="lede">What the female body changes in each exercise (limb lengths, segment masses, strength, muscles), and what research says about whether the differences in bone shape change the shape of a strength curve or only its size.</p>
 
 <div class="card">
-  <strong>In short.</strong> Only hip abduction and hip adduction have a separate female body. Every other exercise uses one body built from data on men, whose limb lengths you can change with the body-proportion sliders (including a typical woman's proportions); its masses, strength and muscle paths stay the men's. Research suggests women's bone shape changes most strength curves mainly in size, with a few measured shifts in shape (elbow, knee) that come from the muscles more than from the bones.
+  <strong>In short.</strong> Every exercise has a "Body" choice, male or female. Hip abduction and adduction switch to a female muscle model built from women's scans. Every other exercise uses a shared female body: women's segment masses and typical proportions, and women's strength as a measured share of men's for each movement. Its muscles are the male models scaled to the smaller body, and each strength curve keeps the men's shape except at the knee, which follows the female leg model's bone geometry. Research suggests women's bone shape changes most strength curves mainly in size, with a few measured shifts in shape (elbow, knee); the elbow's isn't applied yet.
 </div>
 
 <nav class="toc card" aria-label="Contents">
@@ -58,8 +58,9 @@
   <ol>
     <li><a href="#where">Where the app has a female body</a></li>
     <li><a href="#hip">Hip abduction and adduction: the two bodies</a></li>
-    <li><a href="#others">All other exercises: one body, adjustable proportions</a></li>
+    <li><a href="#others">All other exercises: the shared female body</a></li>
     <li><a href="#bones">Does bone shape change the strength curve?</a></li>
+    <li><a href="#legmodel">Checked against the female leg model</a></li>
     <li><a href="#missing">What isn't modelled yet</a></li>
     <li><a href="#refs">References</a></li>
   </ol>
@@ -67,9 +68,9 @@
 
 <h2 id="where">1. Where the app has a female body</h2>
 <ul>
-  <li><strong>Hip abduction and hip adduction:</strong> a "Body" choice (male / female) switches the whole model: leg lengths and masses, the muscle model, and the strength curve. "Compare with" offers the same variant in the other body.</li>
-  <li><strong>All multi-joint lifts</strong> (squat, deadlift, bench press, push-up, pull-ups and the rest): one body with "Body proportions" sliders. The preset "Typical woman's proportions (1.63 m)" changes lengths only.</li>
-  <li><strong>The other single-joint exercises</strong> (curls, raises, leg extension and so on): one body, from data on men or mixed groups; each exercise's sources say which (expert mode shows the sample of every paper).</li>
+  <li><strong>Every exercise</strong> has a "Body" choice (male / female), and "Compare with" offers the same variant in the other body.</li>
+  <li><strong>Hip abduction and hip adduction:</strong> the choice switches the whole model: leg lengths and masses, the muscle model, and the strength curve. "Compare with" offers the same variant in the other body.</li>
+  <li><strong>All other exercises</strong> (curls, raises, the core exercises, squat, deadlift, bench press, pull-ups, the edge and pinch lifts): the shared female body of section 3. The male body is built from data on men or mixed groups; each exercise's sources say which (expert mode shows the sample of every paper).</li>
 </ul>
 
 <h2 id="hip">2. Hip abduction and adduction: the two bodies</h2>
@@ -116,20 +117,55 @@
 </ul>
 <p><strong>Comparing the bodies.</strong> "Same variant, female body" (or male) scales strength and body mass by the same ratio to each body's defaults, the same relative person. So the difference you see comes mostly from the bodies' geometry: levers, proportions and segment masses.</p>
 
-<h2 id="others">3. All other exercises: one body, adjustable proportions</h2>
+<h2 id="others">3. All other exercises: the shared female body</h2>
+<p>One female body (<code>data/body.json</code>, <code>female</code>) serves every other exercise. Switching to it resets strength and body mass to the female defaults; the sliders then work as before.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th></th><th>Male body</th><th>Female body</th></tr></thead>
+  <tbody>
+  <tr><td>Body mass (default)</td><td>75 kg</td><td>60 kg</td></tr>
+  <tr><td>Proportions (multi-joint lifts)</td><td>the men's medians in ANSUR II: 1.75 m</td><td>the women's medians: 1.63 m, thigh ÷ shin 0.96, torso 0.98 and arms 0.99 of the men's</td></tr>
+  <tr><td>Segment lengths (single-joint exercises)</td><td>the typical body's</td><td>scaled by the same proportions (arms 0.92, thigh 0.92, shin 0.96, trunk 0.91)</td></tr>
+  <tr><td>Segment masses</td><td>de Leva's men</td><td>de Leva's women: thigh 14.8% of body mass (men 14.2%), upper arm 2.6% (2.7%), forearm and hand 1.9% (2.2%), head and trunk 49.3% (50.4%)</td></tr>
+  <tr><td>Holding loads (lower back, grip)</td><td>270 N·m, 51 kg</td><td>181 N·m, 31 kg</td></tr>
+  <tr><td>Strength</td><td>each exercise's measured or estimated peaks</td><td>the men's peaks × women's share for that movement (table below); the curves keep the men's shape, except the knee's (section 5) <span class="est">estimate</span></td></tr>
+  <tr><td>Muscles</td><td>the leg, arm and lower-back models and the curated shares</td><td>the same, scaled to the female body's lengths <span class="est">scaled by size</span></td></tr>
+  </tbody>
+</table></div>
+
+<h3>Women's strength as a share of men's</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>Movement</th><th>Women ÷ men</th><th>From</th></tr></thead>
+  <tbody>
+  <tr><td>Elbow flexion / extension</td><td class="num">0.52 / 0.58</td><td>Harbo et al. 2012</td></tr>
+  <tr><td>Wrist flexion / extension</td><td class="num">0.58 / 0.53</td><td>Harbo et al. 2012</td></tr>
+  <tr><td>Shoulder flexion / extension</td><td class="num">0.57 / 0.56</td><td>Kritzer et al. 2024</td></tr>
+  <tr><td>Shoulder abduction / adduction</td><td class="num">0.59 / 0.55</td><td>Kritzer et al. 2024</td></tr>
+  <tr><td>Horizontal adduction / abduction</td><td class="num">0.55 / 0.51</td><td>Kritzer et al. 2024</td></tr>
+  <tr><td>Shoulder internal / external rotation</td><td class="num">0.56 / 0.60</td><td>Kritzer et al. 2024</td></tr>
+  <tr><td>Hip extension / flexion</td><td class="num">0.72 / 0.67</td><td>Harbo et al. 2012</td></tr>
+  <tr><td>Hip abduction / adduction</td><td class="num">0.65 / 0.63</td><td>the hip exercises' female defaults (Whiler et al. 2017, Alvarenga et al. 2019)</td></tr>
+  <tr><td>Hip rotation</td><td class="num">0.67</td><td><span class="est">estimate</span> Harbo et al.'s hip flexion share</td></tr>
+  <tr><td>Knee extension / flexion</td><td class="num">0.68 / 0.62</td><td>Harbo et al. 2012</td></tr>
+  <tr><td>Ankle (calf)</td><td class="num">0.68</td><td>Harbo et al. 2012</td></tr>
+  <tr><td>Lower back extension</td><td class="num">0.67</td><td>Anders et al. 2026 (Dolan et al. 1994: 0.57 lifting from the floor)</td></tr>
+  <tr><td>Trunk flexion, rotation, side-bend</td><td class="num">0.67</td><td><span class="est">estimate</span> the back extensors' share</td></tr>
+  <tr><td>Fingers and pinch (edge and pinch lifts)</td><td class="num">0.61</td><td><span class="est">estimate</span> women's share of grip strength (Dodds et al. 2014: 31 against 51 kg)</td></tr>
+  </tbody>
+</table></div>
 <ul>
-  <li>The multi-joint lifts use one body (<code>data/body.json</code>): de Leva's segment masses for men and strength data mostly from men.</li>
-  <li>The "Body proportions" sliders change height, thigh ÷ shin, torso and arm length, over the range of 98% of the men and women in the ANSUR II survey of US soldiers.</li>
-  <li>The preset "Typical woman's proportions (1.63 m)" sets height 163 cm, thigh ÷ shin 0.96, torso 0.98 and arms 0.99 of the typical body. It changes lengths only: segment masses, strength and the muscle models (leg, arm, lower back) stay the men's. Set body mass and strength with their own sliders.</li>
-  <li>So for a woman, the squat, deadlift and the other lifts show the effect of her proportions, not of differences in muscle geometry, mass distribution or curve shape.</li>
+  <li>Harbo et al. tested 85 women and 93 men aged 15–83 on one machine; Kritzer et al. averaged 63 studies of the shoulder, whose single results ranged from under 30% to over 100%. The shares come from other postures than the app's curves, so they set only the size.</li>
+  <li>Each share applies to the men's default peak: the biceps curl's 65 Nm becomes 34 Nm, the bench press's elbow extension 80 Nm becomes 46 Nm. Expert mode lists every share with its source under Sources and numbers.</li>
+  <li>The edge and pinch lifts start their strength slider at 61% of the men's typical. No women's maximal finger forces on climbing holds were checked.</li>
+  <li>The knee's extension and flexion curves also change shape, by the female leg model's bone geometry (section 5). Non-commercial use only.</li>
 </ul>
+<p><strong>Comparing the bodies.</strong> As for the hip, "Same variant, female body" (or male) keeps the same relative person: the strength slider at the same share of each body's default, body mass scaled 75 ↔ 60 kg. Typical proportions change to the other body's typical ones; your own proportions stay. So the comparison shows the lower strength, the lighter body and its shorter levers together.</p>
 
 <h2 id="bones">4. Does bone shape change the strength curve?</h2>
 <p>Joint strength is muscle force × moment arm (the muscle's lever about the joint), and bone shape sets the levers. So women's different pelvis and shoulders do change the levers. Most of that difference scales with body size, which changes how strong someone is, not the shape of the curve. Only levers that change differently with the joint angle bend the curve. What research shows, joint by joint:</p>
 <p class="muted">All papers read in full.</p>
 <ul>
   <li><strong>Hip.</strong> Women's femoral neck is steeper (134° against 130°) and their hips wider for their thigh length (hip width ÷ femur length 0.44 against 0.42); their hip abduction strength was 1.8 against 2.0 Nm per kg (15 women, 14 men, recreational runners; Liu et al. 2021). In walking women's greater trochanter sat further in, which shortens the abductors' lever (Abd-Eltawab et al. 2022). The female model above shows the same: abductor levers 0.6–0.8 cm shorter. Yet the abduction strength curve had the same shape in women and men (Neumann et al. 1988).</li>
-  <li><strong>Knee.</strong> The kneecap tendon's lever was 5–10 mm longer in men, but the difference went once it was scaled by knee size, both in 34 living knees (Sheehan 2007) and in 24 cadaver knees (Dandridge et al. 2021). Where along the movement it peaks did differ: at 15° of knee bend in women and 29° in men (Dandridge et al. 2021), not explained by knee size. Strength: knee extension peaked at 70° of knee bend in both sexes, but men's torque rose more steeply from 10° to 70°, so women's curve is flatter (15 women, 14 men; Pincivero et al. 2004). Women reached lower knee extension and flexion torque per kg body mass too (Pincivero et al. 2003).</li>
+  <li><strong>Knee.</strong> The kneecap tendon's lever was 5–10 mm longer in men, but the difference went once it was scaled by knee size, both in 34 living knees (Sheehan 2007) and in 24 cadaver knees (Dandridge et al. 2021). Where along the movement it peaks did differ: at 15° of knee bend in women and 29° in men (Dandridge et al. 2021), not explained by knee size. Strength: knee extension peaked at 70° of knee bend in both sexes, but men's torque rose more steeply from 10° to 70°, so women's curve is flatter (15 women, 14 men; Pincivero et al. 2004). Women reached lower knee extension and flexion torque per kg body mass too (Pincivero et al. 2003). The female leg model's levers agree (section 5).</li>
   <li><strong>Elbow.</strong> Women's elbow flexion strength peaked at 90° of elbow bend, men's at 60° (the arm more open), and from there to 105° of bend men lost about 20% while women lost almost nothing (15 women, 18 men; Tsunoda et al. 1993). The authors explain it by muscle size, not bone shape: larger biceps and brachialis fibres pull more obliquely when short. Women's peak sits where the biceps' and brachialis' levers are longest. Earlier studies found 90° for both sexes, so the shift may depend on the set-up. The forearm also angles out more from the upper arm in women: carrying angle 15.1° against 11.0° on average, with wide overlap (280 women, 285 men; Paraskevas et al. 2004); its effect on a curl is small.</li>
   <li><strong>Shoulder.</strong> A review of 63 studies (Kritzer et al. 2024) found that the gap depends on the movement: in scaption (raising the arm in the shoulder blade's plane) women reached a steady 55–62% of men's strength, in internal and external rotation about 40–70%, in horizontal pushing and pulling about 40–55%, and in abduction anything from 29% to 127% between studies. So one scale factor doesn't fit the whole shoulder; the review has little on how the gap changes with arm angle.</li>
   <li><strong>Lower back.</strong> Standing back extension: women 162 Nm, men 241 Nm, but against each one's own upper body weight the two were nearly the same (2.00 against 2.16 times; 115 women, 124 men; Anders et al. 2026).</li>
@@ -145,28 +181,61 @@
 <p>So scaling a male muscle model by size is a sound first step for a woman's body; the measured shape differences (elbow, knee) come on top.</p>
 
 <h3>Women's strength as a share of men's</h3>
-<p>Isometric strength at one neutral position, 85 women and 93 men aged 15–83 (Harbo et al. 2012): shoulder abduction 62%, elbow flexion 52%, hip flexion 67%, knee extension 68%. The shares are the useful part; the absolute values include older people. The elbow matches Miller et al.'s 52%, the shoulder Kritzer et al.'s 55–62% for scaption.</p>
+<p>Isometric strength at one neutral position, 85 women and 93 men aged 15–83 (Harbo et al. 2012): shoulder abduction 62%, elbow flexion 52%, hip flexion 67%, knee extension 68%. The shares are the useful part; the absolute values include older people. The elbow matches Miller et al.'s 52%, the shoulder Kritzer et al.'s 55–62% for scaption. The female body uses these shares (section 3).</p>
 
 <h3>The lifts themselves</h3>
 <p>In the back squat, 13 women and 13 men moved the bar at the same speeds in sets of 1 to 10 repetitions; the women's thigh and calf muscles showed higher EMG near the end of the longer sets (van den Tillaar et al. 2024). In 9 women and 14 men, both adjusted their lower back similarly through the squat; only the men flattened the lowest part of the lower back before starting (Bengtsson et al. 2023). Neither changes the joint moments the model computes.</p>
 
-<h2 id="missing">5. What isn't modelled yet</h2>
+<h2 id="legmodel">5. Checked against the female leg model</h2>
+<p>The female model used for the hip (Stansfield &amp; Kainz 2026) covers both legs: 40 muscles each, the same muscles as the male leg model the app uses (Rajagopal et al. 2016), on bones averaged from the MRI scans of 25 women. Both models were set to the same hip, knee and ankle angles, and each muscle's lever and its force at full activation were compared (OpenSim 4.6, December 2026). The model has no trunk muscles, and its optional arms are the male model's, shortened and without muscles, so it says nothing about the upper body. Non-commercial use only (CC BY-NC 4.0).</p>
+
+<h3>Strength level: the measured shares stay</h3>
+<div class="table-wrap"><table>
+  <thead><tr><th>Movement</th><th class="num">Female ÷ male model, peaks</th><th class="num">Measured share (Harbo et al. 2012)</th></tr></thead>
+  <tbody>
+  <tr><td>Knee extension</td><td class="num">0.57–0.60</td><td class="num">0.68</td></tr>
+  <tr><td>Knee flexion</td><td class="num">0.66–0.88</td><td class="num">0.62</td></tr>
+  <tr><td>Hip extension</td><td class="num">0.71</td><td class="num">0.72</td></tr>
+  <tr><td>Hip flexion</td><td class="num">0.79</td><td class="num">0.67</td></tr>
+  <tr><td>Plantarflexion</td><td class="num">0.83–0.87</td><td class="num">0.68</td></tr>
+  </tbody>
+</table></div>
+<p>Every muscle group's maximum force in the female model is 0.75–0.82 × the male model's: a uniform scaling, not women's measured strength. So the measured shares (section 3) set the size.</p>
+
+<h3>Bone geometry alone: small changes in shape</h3>
+<p>With the same muscle forces in both models only the levers differ. Women's curve relative to its peak ÷ men's:</p>
 <ul>
-  <li>Women's strength for the other joints: Harbo et al.'s shares (shoulder, elbow, hip, knee) and Anders et al.'s lower back could become female defaults.</li>
-  <li>Curve shapes measured in women: the elbow (Tsunoda et al. 1993) and the knee extension (Pincivero et al. 2004).</li>
-  <li>The kneecap tendon's lever peaking earlier in women (Dandridge et al. 2021): the leg model uses one male knee.</li>
-  <li>Female bone and muscle geometry beyond the hip: no female arm or full-leg model is available, so elsewhere the male geometry would be scaled by size, which the muscle-volume studies above support (and labelled as such).</li>
-  <li>Women's segment masses in the multi-joint lifts (de Leva's female table; Dumas et al. 2007 also give the trunk's in 3D).</li>
+  <li><strong>Knee extension:</strong> 1.08 at a straight knee, 1 at 30°, falling to 0.81–0.87 at 75–105° and 0.75 at 120°. The same at every hip angle. Women's levers fall off more as the knee bends, which fits the kneecap tendon's lever peaking earlier in women (Dandridge et al. 2021).</li>
+  <li><strong>Knee flexion:</strong> 1.11 at a straight knee, about 1 from 30° to 90°, 1.21 at 120°.</li>
+  <li><strong>Hip:</strong> extension 0.93 at 20° behind the body to 1.21 at 120° of flexion; flexion within ±10%. <strong>Ankle:</strong> within ±4%.</li>
+</ul>
+
+<h3>Applied: the knee</h3>
+<p>The female body multiplies the men's measured knee extension and flexion curves by these factors and rescales each so its peak stays the men's × the share. Knee extension then rises less steeply from a straight knee: at a straight knee 17% of its peak instead of 14%, at 15° 55% instead of 46%. That is what Pincivero et al. 2004 measured in women. It applies wherever the knee has a strength curve: leg extension, leg curl, squat, deadlift, Romanian deadlift, split squat, leg press, hip thrust, bent-over row and Nordic curl. <span class="est">estimate</span> It comes from a model; no women's knee flexion curve has checked it.</p>
+
+<h3>Not applied: the muscles' working range</h3>
+<p>With each model's own muscle forces and force–length data, the differences grow and often reverse. Knee extension becomes 21–35% relatively stronger with the knee deeply bent. Plantarflexion peaks about 10° further towards the toes pointed. Hip flexion falls off 35–47% faster past 40°, and dorsiflexion peaks at the other end of its range. These shifts come from the female model's fibre and tendon lengths: for example its vastus lateralis fibres are 15% longer and its gluteus maximus tendon 66% longer than the male model's. How those were set isn't published yet. The male model's own curves also miss the measured ones (its knee extension peaks at 30°, measured curves at 60–70°), which is why the hip model had to be calibrated to measured strength. So these shifts, and the hip and ankle geometry, stay out until the methods are published or women's curves are measured.</p>
+
+<h2 id="missing">6. What isn't modelled yet</h2>
+<ul>
+  <li>Measured women's shares for hip rotation, trunk flexion, rotation and side-bend, and finger and pinch forces on holds: these use estimates now (section 3).</li>
+  <li>The elbow's curve shape measured in women (Tsunoda et al. 1993). The knee's follows the female leg model's bone geometry instead (section 5), which agrees in direction with Pincivero et al. 2004.</li>
+  <li>The female leg model's muscle working ranges and its hip and ankle geometry (section 5).</li>
+  <li>The 3D leg muscles and their shares: still the male leg model scaled by size.</li>
+  <li>Female arm, shoulder and trunk geometry: no female OpenSim model of the arm, shoulder or lumbar spine was found, so there the male geometry is scaled by size, which the muscle-volume studies above support.</li>
+  <li>The trunk's segment masses in 3D for women (Dumas et al. 2007); the female body uses de Leva's table along the trunk.</li>
   <li>Measured joint moments by sex for the barbell lifts themselves (squat, deadlift, bench press): none found so far; the squat studies above report bar speed, EMG and back posture only.</li>
 </ul>
 
-<h2 id="refs">6. References</h2>
+<h2 id="refs">7. References</h2>
 <ul>
   <li>Abd-Eltawab AE, Ameer MA, Eladl MA, et al. (2022). Sexual dimorphism impact on the ground reaction force acting on the mediolateral direction during level walking: hip abductor muscle biomechanics and its correlation to GRF moment arm. <i>Front Bioeng Biotechnol</i> 10:863194. <a href="https://doi.org/10.3389/fbioe.2022.863194">doi:10.3389/fbioe.2022.863194</a></li>
   <li>Alvarenga G, Kiyomoto HD, Martinez EC, Polesello G, Alves VLS (2019). Normative isometric hip muscle force values assessed by a manual dynamometer. <i>Acta Ortop Bras</i> 27(2):124–128. <a href="https://doi.org/10.1590/1413-785220192702202596">doi:10.1590/1413-785220192702202596</a></li>
   <li>Anders C, Steiniger B, Saenger F, et al. (2026). Maximum force capacity of back extensor muscles in healthy women and men: not different, if anthropometrically normalized. <i>J Funct Morphol Kinesiol</i> 11(2):212. <a href="https://doi.org/10.3390/jfmk11020212">doi:10.3390/jfmk11020212</a></li>
   <li>Bengtsson V, Berglund L, Öhberg F, Aasa U (2023). Thoracolumbar and lumbopelvic spinal alignment during the barbell back squat: a comparison between men and women. <i>Int J Sports Phys Ther</i> 18(4):820–830. <a href="https://doi.org/10.26603/001c.83942">doi:10.26603/001c.83942</a></li>
   <li>Dandridge O, Garner A, Amis AA, Cobb JP, van Arkel RJ (2021). Variation in the patellar tendon moment arm identified with an improved measurement framework. <i>J Orthop Res</i> 40(4):799–807. <a href="https://doi.org/10.1002/jor.25124">doi:10.1002/jor.25124</a></li>
+  <li>Dodds RM, Syddall HE, Cooper R, et al. (2014). Grip strength across the life course: normative data from twelve British studies. <i>PLoS ONE</i> 9(12):e113637. <a href="https://doi.org/10.1371/journal.pone.0113637">doi:10.1371/journal.pone.0113637</a></li>
+  <li>Dolan P, Mannion AF, Adams MA (1994). Passive tissues help the back muscles to generate extensor moments during lifting. <i>J Biomech</i> 27(8):1077–1085. <a href="https://doi.org/10.1016/0021-9290(94)90224-0">doi:10.1016/0021-9290(94)90224-0</a></li>
   <li>Dumas R, Chèze L, Verriest JP (2007). Adjustments to McConville et al. and Young et al. body segment inertial parameters. <i>J Biomech</i> 40(3):543–553. <a href="https://doi.org/10.1016/j.jbiomech.2006.02.013">doi:10.1016/j.jbiomech.2006.02.013</a></li>
   <li>Handsfield GG, Meyer CH, Hart JM, Abel MF, Blemker SS (2014). Relationships of 35 lower limb muscles to height and body mass quantified using MRI. <i>J Biomech</i> 47(3):631–638. <a href="https://doi.org/10.1016/j.jbiomech.2013.12.002">doi:10.1016/j.jbiomech.2013.12.002</a></li>
   <li>Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. <i>Eur J Appl Physiol</i> 112(1):267–275. <a href="https://doi.org/10.1007/s00421-011-1975-3">doi:10.1007/s00421-011-1975-3</a></li>
