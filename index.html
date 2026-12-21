@@ -5,26 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Force Curve Lab</title>
   <meta name="description" content="Interactive teaching tool: resistance curves, strength curves and muscle involvement for strength exercises across equipment variants.">
-  <script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; const l = localStorage.getItem("layout"); if (l === "side" || l === "stacked") document.documentElement.dataset.layout = l; if (localStorage.getItem("mode") === "expert") document.documentElement.dataset.mode = "expert"; } catch (e) {}</script>
+  <script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; const l = localStorage.getItem("layout"); if (l === "side" || l === "stacked") document.documentElement.dataset.layout = l; if (localStorage.getItem("mode") === "expert") document.documentElement.dataset.mode = "expert"; if (localStorage.getItem("colours") === "cvd") document.documentElement.dataset.colours = "cvd"; } catch (e) {}</script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="site-header">
     <h1>Force Curve Lab</h1>
     <div class="header-switches">
-      <div class="theme-switch" role="group" aria-label="Colour theme">
-        <button type="button" data-theme-set="auto">Auto</button>
-        <button type="button" data-theme-set="light">Light</button>
-        <button type="button" data-theme-set="dark">Dark</button>
-      </div>
-      <div class="theme-switch" role="group" aria-label="Page layout">
-        <button type="button" data-layout-set="auto" title="Figure beside the curves on wide screens, one column on narrow ones">Auto</button>
-        <button type="button" data-layout-set="side" title="Figure stays beside the curves while you scroll">Side by side</button>
-        <button type="button" data-layout-set="stacked" title="One column, sections fold">Stacked</button>
-      </div>
       <div class="theme-switch" role="group" aria-label="Detail">
         <button type="button" data-mode-set="basic" title="The lesson: figure, curves, muscles">Basic</button>
         <button type="button" data-mode-set="expert" title="Also the measured numbers and sources behind each curve and muscle share">Expert</button>
+      </div>
+      <div class="display">
+        <button type="button" id="display-open" class="display-btn" aria-expanded="false" aria-controls="display-menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h8M15 5h2M3 10h2M9 10h8M3 15h10M17 15h0" /><circle cx="13" cy="5" r="2" /><circle cx="7" cy="10" r="2" /><circle cx="15" cy="15" r="2" /></svg>Display</button>
+        <div id="display-menu" class="display-menu" role="group" aria-label="Display settings" hidden>
+          <div class="display-row"><span class="display-label">Theme</span>
+            <div class="theme-switch" role="group" aria-label="Colour theme">
+              <button type="button" data-theme-set="auto">Auto</button>
+              <button type="button" data-theme-set="light">Light</button>
+              <button type="button" data-theme-set="dark">Dark</button>
+            </div>
+          </div>
+          <div class="display-row"><span class="display-label">Muscle colours</span>
+            <div class="theme-switch" role="group" aria-label="Muscle colours">
+              <button type="button" data-colours-set="standard" title="Muscles grey to red">Standard</button>
+              <button type="button" data-colours-set="cvd" title="Muscles light to dark blue, for red-green colour blindness">Colour-blind</button>
+            </div>
+          </div>
+          <div class="display-row"><span class="display-label">Layout</span>
+            <div class="theme-switch" role="group" aria-label="Page layout">
+              <button type="button" data-layout-set="auto" title="Figure beside the curves on wide screens, one column on narrow ones">Auto</button>
+              <button type="button" data-layout-set="side" title="Figure stays beside the curves while you scroll">Side by side</button>
+              <button type="button" data-layout-set="stacked" title="One column, sections fold">Stacked</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
     <p class="tagline">How equipment and positioning change where an exercise is hard and which muscles do the work. <button type="button" id="intro-open" class="link-button">▶ Intro video</button></p>
@@ -47,6 +62,7 @@
         </label>
         <div id="sex-control" class="field" hidden><span class="label-row"><label for="sex">Body</label> <span class="info"><button type="button" class="info-btn" aria-expanded="false" aria-controls="sex-info" aria-label="What does the body choice change?">i</button><span id="sex-info" class="info-text" role="tooltip"></span></span></span>
           <select id="sex"><option value="male">Male</option><option value="female">Female</option></select>
+          <a class="body-link" href="docs/body-models.html">What differs between the bodies</a>
         </div>
         <label><span id="load-label">Load</span> <output id="load-out"></output>
           <input id="load" type="range" min="1" max="30" step="0.5">
@@ -81,6 +97,7 @@
           <div id="prop-sliders" class="prop-sliders"></div>
         </div>
         <button id="prop-reset" type="button" class="secondary">Typical proportions</button>
+        <p class="hint body-link-row"><a href="docs/body-models.html">Female and male bodies: what this model does and doesn't change</a></p>
       </div>
       <div class="angle-row">
         <button id="play" type="button" aria-pressed="false">Play</button>
