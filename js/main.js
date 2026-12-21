@@ -1,4 +1,4 @@
-import { analyze, sampleCurve, rangeOf, gravityOf, camOf, camChoice, belowFloor, withSex } from "./physics.js";
+import { analyze, sampleCurve, rangeOf, gravityOf, camOf, camChoice, belowFloor, withSex, bodyWithSex } from "./physics.js";
 import { muscleActivation } from "./muscles.js";
 import { renderChart } from "./chart.js";
 import { renderFigure, figureBounds, zoomBounds, viewTitle, renderMultiFigure, multiBounds, figureInsets } from "./figure.js";
@@ -37,7 +37,7 @@ const state = {
   body: null, // data/body.json with the user's proportions (proportionedBody); baseBody is the file itself
   baseBody: null,
   proportions: null, // {height (cm), thighShin, trunk, arms}: the multi-joint lifts' body proportions
-  sex: "male", // body model where an exercise offers one (`sexes`: the hip abduction / adduction)
+  sex: "male", // the body: "female" = the hip exercises' own female model (`sexes`), else the shared female body (data/body.json `female`)
   placement: null, // live foot placement for 3D lifts (main variant only)
   hand: null, // edge lift: the user's own finger bone lengths (m), or null for the typical hand
   edgeView: "fingers", // edge lift: which figure (fingers | hand | arm)
@@ -77,7 +77,7 @@ function readHash() {
   const hand = p.has("hand") ? p.get("hand").split(",").map(Number) : undefined;
   // View: cam=2d | 3d | side | front | top (the view buttons).
   const cam = ["2d", "3d", "side", "front", "top"].includes(p.get("cam")) ? p.get("cam") : undefined;
-  // Body: sex=female (exercises with `sexes`); absent = the male body.
+  // Body: sex=female; absent = the male body.
   const sex = p.get("sex") === "female" ? "female" : "male";
   // Body proportions (multi-joint lifts): pr=height cm,thigh÷shin,torso,arms; absent = typical.
   // An empty or broken value keeps that one typical (setProportions); out-of-range ones are clamped.
@@ -96,7 +96,7 @@ function writeHash() {
   const changed = Object.entries(state.placement ?? {}).filter(([k, v]) => v !== (variant().params?.[k] ?? state.exercise.placement?.find((s) => s.key === k)?.default ?? (k === "cam" ? variant().load?.camProfiles?.[0]?.id : undefined)));
   if (changed.length) p.set("pl", changed.map(([k, v]) => `${k}:${typeof v === "string" ? v : +v.toFixed(4)}`).join(","));
   if (state.camName) p.set("cam", state.camName);
-  if (state.exercise.sexes && state.sex !== "male") p.set("sex", state.sex);
+  if (state.sex !== "male") p.set("sex", state.sex);
   if (isMulti() && !typicalProportions()) p.set("pr", PROP_KEYS.map((k) => +state.proportions[k].toFixed(2)).join(","));
   if (state.hand && state.exercise.fingers) p.set("hand", handList().map((x) => +(x * 1000).toFixed(1)).join(","));
   history.replaceState(null, "", `#${p}`);
@@ -258,10 +258,14 @@ function infoTip(text, about) {
 
 // ---------- body proportions (multi-joint lifts) ----------
 const PROP_KEYS = ["height", "thighShin", "trunk", "arms"];
-const typicalOf = () => ({ height: state.baseBody.proportions.referenceHeightCm, thighShin: +(state.baseBody.lengths.thigh / state.baseBody.lengths.shank).toFixed(2), trunk: 1, arms: 1 });
+/** The typical proportions of a body: the men's median (the file's own lengths), or for the female body its preset (the women's medians). */
+const typicalOf = (sex = state.sex) => {
+  const pr = state.baseBody.proportions, w = sex === "female" && pr.presets.find((x) => x.id === state.baseBody.female?.proportions);
+  return w ? { height: w.height, thighShin: w.thighShin, trunk: w.trunk, arms: w.arms } : { height: pr.referenceHeightCm, thighShin: +(state.baseBody.lengths.thigh / state.baseBody.lengths.shank).toFixed(2), trunk: 1, arms: 1 };
+};
 const typicalProportions = () => { const t = typicalOf(); return PROP_KEYS.every((k) => Math.abs(state.proportions[k] - t[k]) < 1e-9); };
 const PROP_SPEC = {
-  height: { label: "Height", hint: "Scales every limb and the trunk together. The default body is 1.75 m (the median man in ANSUR II, a survey of 6,068 US soldiers). Strength stays as set above, so a taller body with the same strength works harder against longer levers." },
+  height: { label: "Height", hint: "Scales every limb and the trunk together. The default body is 1.75 m (the median man in ANSUR II, a survey of 6,068 US soldiers), the female body 1.63 m (the median woman). Strength stays as set above, so a taller body with the same strength works harder against longer levers." },
   thighShin: { label: "Thigh ÷ shin", hint: "The same leg length, split differently between thigh and shin. In a squat, long thighs bring the knees further forward and the knees work harder, while the trunk keeps about the same lean (measured: Demers et al. 2018, Lee et al. 2025); only once the ankle reaches its limit does the trunk lean further. The range spans 98% of the men and women in ANSUR II; women's thighs are relatively shorter (0.96 of the men's median here)." },
   trunk: { label: "Torso", hint: "Hip → shoulder length against the typical one; the legs give or take the difference, so the height stays. The range spans 98% of the men and women in ANSUR II." },
   arms: { label: "Arms", hint: "Upper arm and forearm against the typical length, for the same height. Long arms hang the bar lower, so the deadlift starts with the hips higher and the bench press travels further. The range spans 98% of the men and women in ANSUR II." },
@@ -270,7 +274,7 @@ const PROP_SPEC = {
 function setProportions(p) {
   const r = state.baseBody.proportions.ranges;
   state.proportions = Object.fromEntries(PROP_KEYS.map((k) => [k, Math.min(r[k][1], Math.max(r[k][0], Number.isFinite(p?.[k]) ? p[k] : typicalOf()[k]))]));
-  state.body = proportionedBody(state.baseBody, state.proportions);
+  state.body = proportionedBody(bodyWithSex(state.baseBody, state.sex), state.proportions);
   const L = state.body.lengths, cm = (x) => Math.round(x * 100);
   const text = {
     height: `${Math.round(state.proportions.height)} cm`,
@@ -489,6 +493,19 @@ function setHand(list) {
 
 /** What the strength setting means for this exercise, and why it matters (the "i" next to it). */
 function strengthInfo(ex) {
+  return strengthInfoBase(ex) + femaleInfo(ex);
+}
+/** The shared female body's strength (js/physics.js femaleVersion), for the "i" text. */
+function femaleInfo(ex) {
+  if (!ex.femaleScale?.length) return "";
+  if (ex.defaults.strengthPct != null) return ` Female body: starts at ${ex.defaults.strengthPct}%, women's share of men's grip strength (an estimate for the fingers: no women's maximal forces on holds were checked).`;
+  const knee = ex.femaleCurves?.length ? " The knee's curves are reshaped by the female OpenSim model's bone geometry (an estimate; non-commercial use only)." : "";
+  if (ex.joints) return ` Female body: each joint's typical peak is the men's × women's share of men's strength for that movement (Harbo et al. 2012 for the elbow, wrist, hip, knee and ankle; Kritzer et al. 2024 for the shoulder; Anders et al. 2026 for the lower back; a few are estimates). Each curve keeps the men's shape${knee ? " except at the knee" : ""}.${knee} Expert mode lists every share.`;
+  const x = ex.femaleScale[0];
+  if (!x.rule) return "";
+  return ` Female body: the men's ${x.male} Nm × ${x.rule.ratio}, women's share of men's strength for this movement${x.rule.estimate ? " (an estimate)" : ""}; ${knee ? "the curve's shape follows the female OpenSim model's bone geometry: it rises less steeply from a straight knee (an estimate; non-commercial use only)." : "the curve keeps the men's shape."}`;
+}
+function strengthInfoBase(ex) {
   const why = "Why it matters: effort = the load's torque ÷ strength at that angle, so strength decides how hard the same load feels, where it fails (the sticking point is where effort peaks) and how much load is possible. It doesn't move the resistance curve: a stronger lifter has the same hardest point, just further from the limit.";
   if (ex.model === "finger") return `100% = typical maximum finger forces measured in recreational climbers (the reference tendon tensions and fingertip forces in the sources). The percentage scales every finger's maximum together. Strong climbers are often well above 100%: climbers around French 7a (IRCRA 20) held 133% of their body mass for 5 s in a two-arm hang on a 21 mm edge (Ferrer-Uris et al. 2023), which this model reaches at about 125% (half crimp) to 150% (full crimp); in one-arm hangs on a 20 mm rung, 421 intermediate to elite climbers held about 85% (men, about 60 kg) and 80% (women, about 44 kg) of body mass (Torr et al. 2022): about 160% and 115% here in the half crimp. ${why}`;
   if (ex.model === "pinch") return `100% = the mean maximal pinch of advanced climbers (about 60 kg, men and women) on 5–8 cm wooden pinch holds, about 194 N on each face (Huang et al.); a pinch gauge between thumb and two finger pads gives about half that in untrained adults. ${why}`;
@@ -621,12 +638,12 @@ function syncViewButtons(ex) {
 /** The exercise for the chosen body (one copy per exercise and body, kept apart from the catalog entry). */
 const sexCopies = new WeakMap();
 function forSex(base, sex) {
-  if (!base.sexes?.[sex]) return base;
+  if (sex !== "female") return base;
   if (!sexCopies.has(base)) sexCopies.set(base, {});
-  return (sexCopies.get(base)[sex] ??= withSex(base, sex));
+  return (sexCopies.get(base)[sex] ??= withSex(base, sex, state.baseBody?.female));
 }
 
-/** "Compare with" the same variant in the other body (exercises with `sexes`). */
+/** "Compare with" the same variant in the other body. */
 const BODY_CMP = "~body";
 const otherSex = () => (state.sex === "female" ? "male" : "female");
 /**
@@ -638,21 +655,26 @@ const otherSex = () => (state.sex === "female" ? "male" : "female");
 function compareCase() {
   if (!state.compareId) return null;
   if (state.compareId !== BODY_CMP) { const v = variant(state.compareId); return v ? { ex: state.exercise, v, o: opts(v) } : null; }
-  const ex = forSex(state.catalog[state.exercise.id], otherSex());
+  const other = otherSex(), ex = forSex(state.catalog[state.exercise.id], other);
   const v = ex.variants.find((x) => x.id === state.variantId);
   const d = state.exercise.defaults, e = ex.defaults;
-  return { ex, v, o: { ...opts(v), peakTorqueNm: state.peakTorqueNm * (e.peakTorqueNm / d.peakTorqueNm), bodyMassKg: state.bodyMassKg * ((e.bodyMassKg ?? 75) / (d.bodyMassKg ?? 75)) } };
+  // The other body's segment masses; its typical proportions if these are this body's typical ones, else the same lengths.
+  const body = proportionedBody(bodyWithSex(state.baseBody, other), typicalProportions() ? typicalOf(other) : state.proportions);
+  return { ex, v, o: { ...opts(v), body, peakTorqueNm: state.peakTorqueNm * ((e.peakTorqueNm ?? 1) / (d.peakTorqueNm ?? 1)), strengthPct: state.strengthPct * ((e.strengthPct ?? 100) / (d.strengthPct ?? 100)), bodyMassKg: state.bodyMassKg * ((e.bodyMassKg ?? 75) / (d.bodyMassKg ?? 75)) } };
 }
 
 function setExercise(id, h = {}) {
   Object.assign(zoom3d, { k: 1, ox: 0, oy: 0 }); // a new figure starts whole
+  const sexChanged = h.sex && h.sex !== state.sex;
   if (h.sex) state.sex = h.sex;
   if (h.proportions) setProportions(h.proportions);
+  else if (sexChanged) setProportions(typicalOf()); // a link to the other body without its own proportions: that body's typical ones
   const base = state.catalog[id];
   const ex = (state.exercise = forSex(base, state.sex));
-  $("sex-control").hidden = !base.sexes;
-  $("sex").value = base.sexes?.[state.sex] ? state.sex : "male";
-  $("sex-info").textContent = base.sexes ? `${Object.values(base.sexes).map((b) => b.note).join(" ")} Switching resets the strength and body mass to that body's typical values.` : "";
+  const female = state.baseBody?.female;
+  $("sex-control").hidden = !base.sexes && !female;
+  $("sex").value = state.sex;
+  $("sex-info").textContent = `${base.sexes ? Object.values(base.sexes).map((b) => b.note).join(" ") : female?.note ?? ""} Switching resets the strength and body mass to that body's typical values.`;
   const view = ex.view ?? "side";
   const ui = { load: [1, 30, 0.5], strength: [25, 110], ...ex.ui };
   $("exercise").value = id;
@@ -685,13 +707,13 @@ function setExercise(id, h = {}) {
   state.bodyMassKg = ex.defaults.bodyMassKg ?? 75;
   [$("load").min, $("load").max, $("load").step] = ui.load;
   [$("strength").min, $("strength").max] = pct ? [50, 200] : ui.strength;
-  state.strengthPct = 100;
+  state.strengthPct = ex.defaults.strengthPct ?? 100; // the edge and pinch lifts' female body: women's share of the men's typical
   $("bodymass-control").hidden = !usesBodyMass(ex);
   $("proportions-controls").hidden = ex.model !== "multi";
   $("bodymass").value = state.bodyMassKg; $("bodymass-out").textContent = `${state.bodyMassKg} kg`;
   $("load").value = state.loadKg; $("load-out").textContent = `${state.loadKg} kg`;
-  $("strength").value = pct ? 100 : state.peakTorqueNm;
-  $("strength-out").textContent = pct ? "100%" : `${state.peakTorqueNm} Nm`;
+  $("strength").value = pct ? state.strengthPct : state.peakTorqueNm;
+  $("strength-out").textContent = pct ? `${state.strengthPct}%` : `${state.peakTorqueNm} Nm`;
   $("readouts").hidden = multi || finger || pinch;
   // The edge lift is a static hold: no lifting animation, the slider compares holds.
   $("play").hidden = pinch || Boolean(ex.hold); // holds (pinch lift, planks): the slider compares set-ups, nothing to play
@@ -723,8 +745,9 @@ function setExercise(id, h = {}) {
 
   const vId = ex.variants.some((v) => v.id === h.variant) ? h.variant : ex.defaults.variant;
   setVariant(vId, h.px != null && h.py != null ? { x: h.px, y: h.py } : undefined, h.load, h.variant === vId ? h.placement : undefined);
-  if (base.sexes) $("compare").add(new Option(`Same variant, ${state.sex === "female" ? "male" : (base.sexes.female.label ?? "female").toLowerCase()} body`, BODY_CMP));
-  state.compareId = ex.variants.some((v) => v.id === h.compare) || (h.compare === BODY_CMP && base.sexes) ? h.compare : "";
+  const bodies = Boolean(base.sexes || female);
+  if (bodies) $("compare").add(new Option(`Same variant, ${state.sex === "female" ? "male" : ((base.sexes ?? { female })?.female?.label ?? "female").toLowerCase()} body`, BODY_CMP));
+  state.compareId = ex.variants.some((v) => v.id === h.compare) || (h.compare === BODY_CMP && bodies) ? h.compare : "";
   $("compare").value = state.compareId;
 
   setHand(h.hand);
@@ -1408,7 +1431,15 @@ function setPlaying(on) {
 function bind() {
   $("exercise").addEventListener("change", (e) => { setExercise(e.target.value); writeHash(); render(); });
   // Body model: the same exercise, variant, load and set-up with the other body's data (strength and body mass reset to its defaults).
-  $("sex").addEventListener("change", (e) => { state.sex = e.target.value; writeHash(); setExercise(state.exercise.id, readHash()); render(); });
+  $("sex").addEventListener("change", (e) => {
+    // Typical proportions follow the body (the men's ↔ the women's medians); your own stay, on the new body's masses.
+    const typical = typicalProportions();
+    state.sex = e.target.value;
+    setProportions(typical ? typicalOf() : state.proportions);
+    writeHash();
+    setExercise(state.exercise.id, readHash());
+    render();
+  });
   $("variant").addEventListener("change", (e) => { setVariant(e.target.value); writeHash(); render(); });
   $("compare").addEventListener("change", (e) => { state.compareId = e.target.value; writeHash(); render(); });
   $("load").addEventListener("input", (e) => { state.loadKg = +e.target.value; $("load-out").textContent = `${state.loadKg} kg`; writeHash(); renderSoon(); });
@@ -1432,6 +1463,12 @@ function bind() {
     writeHash();
     render();
   });
+  // Display menu (theme, muscle colours, layout): opens below its button; a click outside or Escape closes it.
+  const displayBtn = $("display-open"), displayMenu = $("display-menu");
+  const setDisplay = (open) => { displayMenu.hidden = !open; displayBtn.setAttribute("aria-expanded", String(open)); };
+  displayBtn.addEventListener("click", () => setDisplay(displayMenu.hidden));
+  document.addEventListener("click", (e) => { if (!displayMenu.hidden && !e.target.closest(".display")) setDisplay(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !displayMenu.hidden) { setDisplay(false); displayBtn.focus(); } });
   // Theme: Auto follows the system; Light/Dark override it (remembered in this browser if allowed).
   const themeButtons = [...document.querySelectorAll("[data-theme-set]")];
   const showTheme = () => { const t = document.documentElement.dataset.theme ?? "auto"; for (const b of themeButtons) b.setAttribute("aria-pressed", String(b.dataset.themeSet === t)); };
@@ -1441,22 +1478,7 @@ function bind() {
     try { if (t === "auto") localStorage.removeItem("theme"); else localStorage.setItem("theme", t); } catch (e) { /* storage blocked: the choice lasts for this page */ }
     showTheme();
   });
-  // Display menu (theme, muscle colours, layout): opens below its button; a click outside or Escape closes it.
-  const displayBtn = $("display-open"), displayMenu = $("display-menu");
-  const setDisplay = (open) => { displayMenu.hidden = !open; displayBtn.setAttribute("aria-expanded", String(open)); };
-  displayBtn.addEventListener("click", () => setDisplay(displayMenu.hidden));
-  document.addEventListener("click", (e) => { if (!displayMenu.hidden && !e.target.closest(".display")) setDisplay(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !displayMenu.hidden) { setDisplay(false); displayBtn.focus(); } });
   showTheme();
-  // Basic / Expert: expert mode shows the curated numbers and their papers in place (beside the
-  // strength slider, as dots on the strength curve, under each muscle) and the "Sources and numbers" card.
-  const modeButtons = [...document.querySelectorAll("[data-mode-set]")];
-  const showMode = () => { const m = document.documentElement.dataset.mode ?? "basic"; for (const b of modeButtons) b.setAttribute("aria-pressed", String(b.dataset.modeSet === m)); };
-  for (const b of modeButtons) b.addEventListener("click", () => {
-    const m = b.dataset.modeSet;
-    if (m === "basic") delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = m;
-    try { if (m === "basic") localStorage.removeItem("mode"); else localStorage.setItem("mode", m); } catch (e) { /* storage blocked */ }
-    showMode();
   // Muscle colours: the standard grey-to-red scale or a blue one for red-green colour blindness.
   const colourButtons = [...document.querySelectorAll("[data-colours-set]")];
   const showColours = () => { const c = document.documentElement.dataset.colours ?? "standard"; for (const b of colourButtons) b.setAttribute("aria-pressed", String(b.dataset.coloursSet === c)); };
@@ -1467,6 +1489,15 @@ function bind() {
     showColours();
   });
   showColours();
+  // Basic / Expert: expert mode shows the curated numbers and their papers in place (beside the
+  // strength slider, as dots on the strength curve, under each muscle) and the "Sources and numbers" card.
+  const modeButtons = [...document.querySelectorAll("[data-mode-set]")];
+  const showMode = () => { const m = document.documentElement.dataset.mode ?? "basic"; for (const b of modeButtons) b.setAttribute("aria-pressed", String(b.dataset.modeSet === m)); };
+  for (const b of modeButtons) b.addEventListener("click", () => {
+    const m = b.dataset.modeSet;
+    if (m === "basic") delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = m;
+    try { if (m === "basic") localStorage.removeItem("mode"); else localStorage.setItem("mode", m); } catch (e) { /* storage blocked */ }
+    showMode();
     // Switching to expert opens the full card at the bottom too (the numbers also appear in place).
     if (m === "expert") { chosen.numbers = false; applyFold($("numbers-card")); }
   });
@@ -1751,6 +1782,7 @@ async function init() {
   const [all, body, refs] = await Promise.all([Promise.all(EXERCISES.map(loadExercise)), fetch("data/body.json").then((r) => r.json()),
     fetch("data/references.json").then((r) => r.json()).catch(() => null)]);
   state.baseBody = body;
+  state.sex = h.sex; // before the proportions: a female link starts from the women's typical ones
   buildProportions(h);
   state.references = refs;
   for (const ex of all) state.catalog[ex.id] = ex;

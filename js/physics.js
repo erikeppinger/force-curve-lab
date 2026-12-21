@@ -125,15 +125,104 @@ export function loadForce(exercise, variant, p, angleDeg, { loadKg, pulley, body
   return { x: mag * g.x, y: mag * g.y, mag: mag * Math.hypot(g.x, g.y), at };
 }
 
+/** Women's strength as a share of men's for a joint action: the first rule in `female.strength` (data/body.json) that matches its name, else null. */
+export function femaleShare(action, female) {
+  return female?.strength?.find((r) => new RegExp(r.match, "i").test(action ?? "")) ?? null;
+}
+
+/** The female body's curve-shape factor for a joint action (`female.curveShape`, data/body.json; the knee), else null. */
+export function femaleCurveShape(action, female) {
+  return female?.curveShape?.find((r) => new RegExp(r.match, "i").test(action ?? "")) ?? null;
+}
+
+/** A relative strength curve × a shape factor by angle, rescaled so its peak value is unchanged (the share still sets the peak). Same angles as the input. */
+export function reshapeCurve(points, factor) {
+  const raw = points.map(([a, v]) => [a, v * interp(factor, a)]);
+  const k = Math.max(...points.map((p) => p[1])) / Math.max(...raw.map((p) => p[1]));
+  return raw.map(([a, v]) => [a, Math.round(v * k * 1000) / 1000]);
+}
+
+const roundTorque = (x) => (x >= 20 ? Math.round(x) : Math.round(x * 10) / 10);
+
+/**
+ * The shared female body for an exercise without its own (`female` from data/body.json): every peak
+ * torque × women's share of men's strength for that action (`femaleShare`; the curves keep their
+ * shape, except where `female.curveShape` has a factor for the action: the knee, by the female
+ * OpenSim model's bone geometry, `reshapeCurve`), the edge and pinch lifts' strength as a percentage
+ * of the men's, the default body mass, and in single-joint exercises de Leva's female segment masses
+ * with the segment lengths scaled to the typical woman's proportions. `femaleScale` lists what was
+ * scaled and by which rule (null: no rule matched, left as the men's), `femaleCurves` which curves
+ * were reshaped, for the numbers card.
+ */
+export function femaleVersion(ex, female) {
+  const femaleScale = [], femaleCurves = [];
+  const scale = (name, action, nm, unit = "Nm") => {
+    const rule = femaleShare(action, female);
+    femaleScale.push({ name, action, rule, male: nm, unit });
+    return rule ? roundTorque(nm * rule.ratio) : nm;
+  };
+  const reshape = (name, action, points) => {
+    const rule = femaleCurveShape(action, female);
+    if (!rule || !points) return null;
+    femaleCurves.push({ name, action, rule });
+    return reshapeCurve(points, rule.points);
+  };
+  const out = { ...ex, sex: "female", femaleScale, femaleCurves, defaults: { ...ex.defaults, bodyMassKg: female.bodyMassKg } };
+  if (ex.joints) {
+    out.joints = ex.joints.map((j) => {
+      const k = { ...j };
+      if (j.peakTorqueNm != null) k.peakTorqueNm = scale(j.name, j.action, j.peakTorqueNm);
+      if (j.negative?.peakTorqueNm != null) k.negative = { ...j.negative, peakTorqueNm: scale(j.name, j.negative.action, j.negative.peakTorqueNm) };
+      const pts = reshape(j.name, j.action, j.strength?.points);
+      if (pts) k.strength = { ...j.strength, points: pts };
+      // The other direction uses the main curve when it has none of its own (multijoint.js), so reshape that.
+      const npts = j.negative && reshape(j.name, j.negative.action, j.negative.points ?? j.strength?.points);
+      if (npts) k.negative = { ...k.negative, points: npts };
+      return k;
+    });
+  } else if (ex.model === "finger" || ex.model === "pinch") {
+    out.defaults.strengthPct = scale(ex.joint, ex.joint, 100, "%");
+  } else if (ex.defaults.peakTorqueNm != null) {
+    out.defaults.peakTorqueNm = scale(ex.joint, ex.joint, ex.defaults.peakTorqueNm);
+    const pts = reshape(ex.joint, ex.joint, ex.strengthCurve?.points);
+    if (pts) out.strengthCurve = { ...ex.strengthCurve, points: pts };
+    const ratio = out.defaults.peakTorqueNm / ex.defaults.peakTorqueNm;
+    const [lo, hi] = ex.ui?.strength ?? [25, 110];
+    out.ui = { ...ex.ui, strength: [Math.min(lo, Math.floor(lo * ratio)), hi] };
+  }
+  const seg = ex.segments;
+  if (seg && seg.proximal != null) {
+    const near = (a, b) => a?.length === b?.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+    const m = female.segments.find((x) => near(x.male, seg.massFractions));
+    const [a, b] = m?.lengths ?? ["height", "height"];
+    out.segments = {
+      ...seg,
+      proximal: seg.proximal * female.lengthScale[a],
+      distal: seg.distal * female.lengthScale[b],
+      ...(m ? { massFractions: m.female, comFractions: near(m.comMale, seg.comFractions) ? m.comFemale : seg.comFractions, massSource: female.massSource } : {}),
+    };
+  }
+  return out;
+}
+
+/** The body for the multi-joint lifts (data/body.json) for one sex: the female block's masses, centres of mass, trunk parts and holding norms over the men's. */
+export function bodyWithSex(body, sex) {
+  const f = body?.female;
+  if (sex !== "female" || !f) return body;
+  return { ...body, sex: "female", mass: f.mass, com: f.com, trunkParts: f.trunkParts, holdingStrength: { ...body.holdingStrength, ...f.holdingStrength } };
+}
+
 /** Weight of the moving limb segments: [{ at, f }] at their centres of mass. */
 /**
- * The exercise for one body (`sexes` in its JSON: "female"; anything else is the exercise as written,
- * the male body). Each top-level key of the body's block replaces the exercise's (objects are merged
- * one level deep: defaults, segments, strengthCurve, hipModel); `label` and `note` describe the body.
+ * The exercise for one body: "female", anything else is the exercise as written (the male body).
+ * An exercise's own `sexes.female` block (the hip abduction / adduction, with their female muscle
+ * model) wins: each of its top-level keys replaces the exercise's (objects merged one level deep:
+ * defaults, segments, strengthCurve, hipModel); `label` and `note` describe the body. Every other
+ * exercise gets the shared female body (`female`, data/body.json): see femaleVersion.
  */
-export function withSex(exercise, sex) {
+export function withSex(exercise, sex, female = null) {
   const over = exercise.sexes?.[sex];
-  if (!over) return exercise;
+  if (!over) return sex === "female" && female ? femaleVersion(exercise, female) : exercise;
   const out = { ...exercise, sex };
   for (const [k, v] of Object.entries(over)) {
     if (k === "label" || k === "note") continue;

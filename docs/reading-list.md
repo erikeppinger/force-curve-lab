@@ -218,6 +218,8 @@ Also not obtainable (not numbered):
 | 11 | Hip abduction strength with the hip bent 90° (sitting) vs straight | Seated abduction machine strength | Done 2026-12-16: Taylor et al. 2026 (row 125), 0.93 of the 45° value at 90°; replaces the OpenSim leverage estimate (0.54) |
 | 12 | Trunk extension strength (isometric, Nm, ideally by trunk angle) and grip strength norms for young adults | Effort for the holding muscles (lower and upper back, grip) | Done 2026-11-05: grip from Dodds et al. 2014 (row 111), lower back 270 Nm in lifting postures (rows 112–115). Upper back and neck: none yet. |
 | 13 | Position of L5/S1 (and the trunk segments' centres of mass) along the hip → shoulder line | Holding muscles: lower- and upper-back moments | Estimates: L5/S1 10 cm above the hips |
+| 14 | Women's share of men's strength for hip rotation, trunk flexion, trunk rotation and side-bend (isometric, Nm, both sexes in one study) | Female body: those peaks | Estimates: hip rotation 0.67 (Harbo et al.'s hip flexion), trunk 0.67 (Anders et al.'s back extension) |
+| 15 | Women's maximal finger forces on climbing holds (edge and pinch), against men's in the same study | Female body: edge and pinch lifts start at 61% of the men's | Estimate: women's share of grip strength (Dodds et al.: 31 / 51 kg) |
 
 
 ## Already here

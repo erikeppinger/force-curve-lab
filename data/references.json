@@ -1797,6 +1797,39 @@
       "usedFor": "One-arm pull-up: one-arm lock-off at 90° (604 N, about 0.88 of body weight), a check of the model's effort.",
       "sex": "both",
       "sample": "25 experienced climbers (16 men, 9 women)"
+    },
+    {
+      "key": "Harbo 2012",
+      "match": "Harbo T, Brincks J",
+      "group": "Strength data",
+      "citation": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275.",
+      "url": "https://doi.org/10.1007/s00421-011-1975-3",
+      "usedFor": "Female body: women's strength as a share of men's at the elbow, wrist, hip, knee and ankle.",
+      "sex": "both",
+      "sample": "178 healthy adults aged 15–83 (85 women, 93 men)",
+      "uses": "the women ÷ men ratios of the mean peak torques"
+    },
+    {
+      "key": "Kritzer 2024",
+      "match": "Kritzer TD, Lang CJ",
+      "group": "Strength data",
+      "citation": "Kritzer TD, Lang CJ, Holmes MWR, Cudlip AC (2024). Sex differences in strength at the shoulder: a systematic review. PeerJ 12:e16968.",
+      "url": "https://doi.org/10.7717/peerj.16968",
+      "usedFor": "Female body: women's shoulder strength as a share of men's, by direction (flexion, extension, abduction, adduction, horizontal, rotation).",
+      "sex": "both",
+      "sample": "systematic review of 63 studies of women and men",
+      "uses": "the review's average female ÷ male share per direction"
+    },
+    {
+      "key": "Anders 2026",
+      "match": "Anders C, Steiniger B",
+      "group": "Strength data",
+      "citation": "Anders C, Steiniger B, Saenger F, et al. (2026). Maximum force capacity of back extensor muscles in healthy women and men: not different, if anthropometrically normalized. J Funct Morphol Kinesiol 11(2):212.",
+      "url": "https://doi.org/10.3390/jfmk11020212",
+      "usedFor": "Female body: women's lower-back extension strength as a share of men's (also used, as an estimate, for trunk flexion, rotation and side-bend).",
+      "sex": "both",
+      "sample": "239 healthy adults aged 18–52 (115 women, 124 men)",
+      "uses": "the women ÷ men ratio of back extension torque"
     }
   ],
   "resources": [

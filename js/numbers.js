@@ -37,6 +37,15 @@ function strengthItem({ name, action, peak, negative, strength, angleLabel }) {
   return box;
 }
 
+/** One item per scaled peak (same rule and action listed once): men's → women's value, the share, its note and source. */
+function femaleItems(list) {
+  const seen = new Set();
+  return list.filter((x) => { const k = `${x.name}|${x.action}`; return !seen.has(k) && seen.add(k); }).map(({ name, action, rule, male, unit }) => {
+    const head = rule ? ` — ${action}: ${num(male, male < 20 ? 1 : 0)}${unit === "%" ? "% of the men's" : " Nm"} × ${rule.ratio}${rule.estimate ? " (estimate)" : ""}` : ` — ${action}: no share found, the men's value kept`;
+    return el("details", { className: "num-item" }, el("summary", {}, el("strong", { textContent: name }), head), ...noteAndSource(rule));
+  });
+}
+
 /** Fill `box` with the exercise's numbers; `variant` is the selected one, `peakTorqueNm` the current single-joint peak. */
 export function renderNumbers(box, ex, variant, { peakTorqueNm } = {}) {
   const parts = [];
@@ -45,6 +54,12 @@ export function renderNumbers(box, ex, variant, { peakTorqueNm } = {}) {
   if (ex.joints) for (const j of ex.joints) if (j.strength) strength.push(strengthItem({ name: j.name, action: j.action, peak: j.peakTorqueNm, negative: j.negative, strength: j.strength, angleLabel: j.angleLabel }));
   if (ex.strengthCurve) strength.push(strengthItem({ name: ex.strengthCurve.label ?? "Strength", action: "peak", peak: peakTorqueNm ?? ex.defaults?.peakTorqueNm, strength: ex.strengthCurve, angleLabel: ex.angleLabel }));
   if (strength.length) parts.push(el("h4", { textContent: "Strength curves" }), ...strength);
+  // The shared female body (js/physics.js femaleVersion): each peak is the men's × women's share for that action.
+  if (ex.femaleScale?.length) parts.push(el("h4", { textContent: "Female body: women's share of men's strength" }), ...femaleItems(ex.femaleScale));
+  // …and the knee's curves reshaped by the female model's bone geometry (femaleVersion, `female.curveShape`).
+  if (ex.femaleCurves?.length) parts.push(el("h4", { textContent: "Female body: curve shape (non-commercial use only)" }), ...ex.femaleCurves.map(({ name, action, rule }) =>
+    el("details", { className: "num-item" }, el("summary", {}, el("strong", { textContent: name }), ` — ${action}: the men's curve × this factor, peak kept (estimate)`),
+      pointsTable(rule.points, { angleLabel: "knee flexion" }), ...noteAndSource(rule))));
   // Corrections of the selected variant (posture, grip).
   const corr = [];
   if (variant?.strengthScale) corr.push(el("details", { className: "num-item" }, el("summary", {}, el("strong", { textContent: "Strength in this posture" }), variant.strengthScale.factor != null ? ` — × ${variant.strengthScale.factor}` : ""),
@@ -154,6 +169,19 @@ export function renderExpertInline(strengthBox, chartBox, ex, variant, refs) {
       s.push(line);
     }
     if (s.length) c.push(el("p", { className: "src-line", textContent: "Strength lines: each joint's measured curve × its typical peak × the strength slider (posture corrections in Sources and numbers, below)." }));
+  }
+  // The shared female body: each peak above is the men's × women's share (details in Sources and numbers).
+  const shares = [...new Map((ex.femaleScale ?? []).filter((x) => x.rule).map((x) => [x.rule.match, x.rule])).values()];
+  if (shares.length) {
+    const rs = shares.map((r) => r.ratio), lo = Math.min(...rs), hi = Math.max(...rs), est = shares.some((r) => r.estimate);
+    const what = ex.joints ? "peaks" : ex.defaults?.strengthPct != null ? "maximum" : "peak";
+    s.push(el("p", { className: "src-line", textContent: `Female body: the men's typical ${what} × women's share of men's strength (${lo === hi ? lo : `${lo}–${hi} by movement, each listed in Sources and numbers`}${est ? "; in part an estimate" : ""}).` }),
+      sourceLine(shares.map((r) => r.source).join("; "), refs, "Women's share"));
+  }
+  const curves = [...new Map((ex.femaleCurves ?? []).map((x) => [x.rule.match, x.rule])).values()];
+  if (curves.length) {
+    s.push(el("p", { className: "src-line", textContent: "Female body: the knee's curve shape × the female OpenSim model's leverage ÷ the male model's, peak kept (an estimate; non-commercial use only; factors in Sources and numbers)." }),
+      sourceLine(curves[0].source, refs, "Knee curve shape"));
   }
   if (ex.pinch) {
     s.push(el("p", { className: "src-line", textContent: `Maximal squeeze per face (the slider's 100%): ${num(ex.pinch.capacity)} N.` }), sourceLine(ex.pinch.capacitySource, refs, "Squeeze"),

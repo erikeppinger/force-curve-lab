@@ -117,5 +117,334 @@
     ],
     "note": "Your own proportions for the multi-joint lifts (js/multijoint.js proportionedBody). Height scales every length (the default body is about 1.75 m, the median of the ANSUR II men). Thigh ÷ shin splits the same leg length differently. Torso lengthens or shortens hip → shoulder and gives the difference to the legs, so the height stays. Arms scales the upper arm and forearm. Segment masses stay the same fractions of body mass, and strength and the muscles' moment arms don't change: only the levers and the posture do. Ranges and presets from ANSUR II (4,082 men and 1,986 women of the US Army, measured 2010–2012; own analysis of the public data), scaled to this body (1 = the men's median): the sliders span the 1st to 99th percentile of men and women (thigh ÷ shin as greater trochanter → lateral femoral epicondyle ÷ epicondyle → lateral malleolus: men 0.85–1.11, median 0.98; women 0.82–1.10, median 0.94; torso = acromion height − trochanterion height, per stature: 0.87–1.11 of the median; arm = acromion → radiale + radiale → stylion, per stature: 0.93–1.08), the long and short presets are the 95th and 5th percentiles, and the woman's preset is the women's medians against the men's (stature 162.6 cm). In men a long torso goes with relatively short thighs (r = −0.42), in women only weakly (−0.11). The squat keeps the typical body's trunk lean for the same thigh angle and lets the shin lean as balance needs, as Demers et al. 2018 measured (thigh ÷ shank changed knee and ankle angles, not hip flexion) and Lee et al. 2025 found (longer thighs: knees further forward and a larger knee extension moment), up to the 50° of the weight-bearing lunge test (Bennell et al. 1998); beyond it the trunk leans instead. Military personnel, not the general population.",
     "source": "Gordon CC, Blackwell CL, Bradtmiller B, et al. (2014). 2012 Anthropometric Survey of U.S. Army Personnel: Methods and Summary Statistics. Natick/TR-15/007; Demers E, Pendenza J, Radevich V, Preuss R (2018). The effect of stance width and anthropometrics on joint range of motion in the lower extremities during a back squat. Int J Exerc Sci 11(1):764–775; Lee J, Kwon M, Park J (2025). Influence of thigh and shank lengths and ratios on kinematic and kinetic characteristics of the knee joint during barbell back squat. Appl Sci 15:9448; Bennell K, Talbot R, et al. (1998). weight-bearing lunge test"
+  },
+  "female": {
+    "label": "Female",
+    "note": "Female body: de Leva's female segment masses, the typical woman's proportions (ANSUR II) and women's strength as a share of men's for each joint (Harbo et al. 2012, Kritzer et al. 2024, Anders et al. 2026; a few shares are estimates and say so). The muscles' paths and shares are the male models scaled to the female body's size, not a female muscle model (only hip abduction and adduction have one).",
+    "bodyMassKg": 60,
+    "bodyMassNote": "60 kg as in the hip exercises' female body (de Leva's women: 61.9 kg; the female hip model: 59.6 kg).",
+    "proportions": "woman",
+    "mass": {
+      "foot": 0.0129,
+      "shank": 0.0481,
+      "thigh": 0.1478,
+      "headTrunk": 0.4925,
+      "upperArm": 0.0255,
+      "forearmHand": 0.0194
+    },
+    "com": {
+      "shank": 0.558,
+      "thigh": 0.639,
+      "headTrunk": 0.69,
+      "upperArm": 0.575,
+      "forearmHand": 0.544
+    },
+    "trunkParts": {
+      "head": 0.0668,
+      "upperTrunk": 0.1545,
+      "middleTrunk": 0.1465,
+      "lowerTrunk": 0.1247,
+      "l5s1": 0.1
+    },
+    "massNote": "As the male table (same reference points), from de Leva's young adult females: foot 1.29%, shank 4.81% (centre of mass 44.16% below the knee), thigh 14.78% (36.12% below the hip), head 6.68% + trunk 42.57%, upper arm 2.55% (57.54% below the shoulder), forearm 1.38% + hand 0.56% (combined along elbow → grip as for the male value, with the grip at the same fraction of the hand). Head + trunk: the male 0.66 moved by the difference the female table makes when combined the same way (her trunk's centre of mass sits higher: 58.5% of the trunk above the hips against 55.1%), so 0.69 (estimate of the combination, not a measured value). Trunk parts: de Leva's upper, middle and lower trunk and head for women; l5s1 as the male body (estimate).",
+    "massSource": "de Leva P (1996). Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters. J Biomech 29(9):1223–1230. doi:10.1016/0021-9290(95)00178-6 (Table 4, females: body mass 61.9 kg, stature 1.735 m)",
+    "lengthScale": {
+      "height": 0.9314,
+      "thigh": 0.9234,
+      "shank": 0.9619,
+      "trunk": 0.9128,
+      "arm": 0.9221
+    },
+    "lengthScaleNote": "For the single-joint exercises' segments: the typical woman's proportions preset (ANSUR II women's medians against the men's) applied to the typical body: each length's factor. The multi-joint lifts use the preset itself.",
+    "segments": [
+      {
+        "male": [
+          0.0271,
+          0.0223
+        ],
+        "female": [
+          0.0255,
+          0.0194
+        ],
+        "comMale": [
+          0.577,
+          0.534
+        ],
+        "comFemale": [
+          0.575,
+          0.544
+        ],
+        "lengths": [
+          "arm",
+          "arm"
+        ],
+        "label": "arm"
+      },
+      {
+        "male": [
+          0.0162,
+          0.0061
+        ],
+        "female": [
+          0.0138,
+          0.0056
+        ],
+        "comMale": [
+          0.4574,
+          0.79
+        ],
+        "comFemale": [
+          0.4559,
+          0.7474
+        ],
+        "lengths": [
+          "arm",
+          "arm"
+        ],
+        "label": "forearm and hand"
+      },
+      {
+        "male": [
+          0.1416,
+          0.057
+        ],
+        "female": [
+          0.1478,
+          0.061
+        ],
+        "comMale": [
+          0.41,
+          0.604
+        ],
+        "comFemale": [
+          0.361,
+          0.582
+        ],
+        "lengths": [
+          "thigh",
+          "shank"
+        ],
+        "label": "leg"
+      },
+      {
+        "male": [
+          0.2832,
+          0.114
+        ],
+        "female": [
+          0.2956,
+          0.122
+        ],
+        "comMale": [
+          0.41,
+          0.604
+        ],
+        "comFemale": [
+          0.361,
+          0.582
+        ],
+        "lengths": [
+          "thigh",
+          "shank"
+        ],
+        "label": "both legs"
+      },
+      {
+        "male": [
+          0.4217,
+          0.0694
+        ],
+        "female": [
+          0.3908,
+          0.0668
+        ],
+        "comMale": [
+          0.6,
+          0.72
+        ],
+        "comFemale": [
+          0.6,
+          0.72
+        ],
+        "lengths": [
+          "trunk",
+          "trunk"
+        ],
+        "label": "upper body (trunk above the lower back with the arms, and the head; centres of mass kept: they are estimates)"
+      }
+    ],
+    "segmentsNote": "Single-joint exercises: each male pair of segment masses (fractions of body mass) is replaced by de Leva's female values, and the segment lengths scaled by lengthScale. An exercise without segment masses (calf raise) scales its lengths by height.",
+    "holdingStrength": {
+      "lower-back": {
+        "nm": 181,
+        "note": "The men's 270 N·m × 0.67, women's share of standing back extension strength (Anders et al. 2026: 162 against 241 Nm, 115 women and 124 men). Dolan et al. 1994 found less, 0.57, pulling from the floor with the back bent (245 against 430 N·m).",
+        "source": "Anders C, Steiniger B, Saenger F, et al. (2026). Maximum force capacity of back extensor muscles in healthy women and men: not different, if anthropometrically normalized. J Funct Morphol Kinesiol 11(2):212. doi:10.3390/jfmk11020212; Dolan P, Mannion AF, Adams MA (1994). Passive tissues help the back muscles to generate extensor moments during lifting. J Biomech 27(8):1077–1085. doi:10.1016/0021-9290(94)90224-0"
+      },
+      "grip": {
+        "kgPerHand": 31,
+        "note": "Women's median peak grip (ages 26–42, best of both hands, crush grip on a dynamometer).",
+        "source": "Dodds RM, Syddall HE, Cooper R, Benzeval M, Deary IJ, Dennison EM, et al. (2014). Grip strength across the life course: normative data from twelve British studies. PLoS ONE 9(12):e113637. doi:10.1371/journal.pone.0113637"
+      }
+    },
+    "strength": [
+      {
+        "match": "horizontal adduction",
+        "ratio": 0.55,
+        "note": "Kritzer et al. 2024, a systematic review of shoulder strength by sex: on average women produced 55% of men's horizontal flexion (adduction) strength (studies ranged widely).",
+        "source": "Kritzer TD, Lang CJ, Holmes MWR, Cudlip AC (2024). Sex differences in strength at the shoulder: a systematic review. PeerJ 12:e16968. doi:10.7717/peerj.16968"
+      },
+      {
+        "match": "horizontal abduction",
+        "ratio": 0.51,
+        "note": "Kritzer et al. 2024, a systematic review of shoulder strength by sex: on average women produced 51% of men's horizontal extension (abduction) strength (studies ranged widely).",
+        "source": "Kritzer TD, Lang CJ, Holmes MWR, Cudlip AC (2024). Sex differences in strength at the shoulder: a systematic review. PeerJ 12:e16968. doi:10.7717/peerj.16968"
+      },
+      {
+        "match": "hip (external |internal )?rotation",
+        "ratio": 0.67,
+        "estimate": true,
+        "note": "Estimate: no women's hip rotation strength was checked, so this takes Harbo et al.'s share for hip flexion (0.67), between their hip extension (0.72) and knee flexion (0.62). TODO: a measured hip rotation share.",
+        "source": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275. doi:10.1007/s00421-011-1975-3"
+      },
+      {
+        "match": "hip abduction",
+        "ratio": 0.65,
+        "note": "The hip abduction exercise's female default against its male one (104 against 160 Nm): Whiler et al. 2017 measured 86 Nm in 12 young women and 140 Nm in 10 men (0.61).",
+        "source": "Whiler L, Fong M, Kim S, Ly A, Qin Y, Yeung E, Mathur S (2017). Gluteus medius and minimus muscle structure, strength, and function in healthy adults: brief report. Physiother Can 69(3):212–216. doi:10.3138/ptc.2016-16"
+      },
+      {
+        "match": "hip adduction",
+        "ratio": 0.63,
+        "note": "The hip adduction exercise's female default against its male one (120 against 190 Nm): women's adduction taken equal to their abduction, as Alvarenga et al. 2019 found in 52 young women.",
+        "source": "Alvarenga G, Kiyomoto HD, Martinez EC, Polesello G, Alves VLS (2019). Normative isometric hip muscle force values assessed by a manual dynamometer. Acta Ortop Bras 27(2):124–128. doi:10.1590/1413-785220192702202596"
+      },
+      {
+        "match": "hip extension",
+        "ratio": 0.72,
+        "note": "Harbo et al. 2012, isokinetic hip extension at 60°/s: women 128.7 Nm, men 178.1 Nm (85 women and 93 men aged 15–83, healthy, not athletes).",
+        "source": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275. doi:10.1007/s00421-011-1975-3"
+      },
+      {
+        "match": "hip flexion",
+        "ratio": 0.67,
+        "note": "Harbo et al. 2012, isometric hip flexion: women 104.4 Nm, men 156.2 Nm (85 women and 93 men aged 15–83, healthy, not athletes).",
+        "source": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275. doi:10.1007/s00421-011-1975-3"
+      },
+      {
+        "match": "internal rotation",
+        "ratio": 0.56,
+        "note": "Kritzer et al. 2024, a systematic review of shoulder strength by sex: on average women produced 56% of men's internal rotation strength (studies ranged widely).",
+        "source": "Kritzer TD, Lang CJ, Holmes MWR, Cudlip AC (2024). Sex differences in strength at the shoulder: a systematic review. PeerJ 12:e16968. doi:10.7717/peerj.16968"
+      },
+      {
+        "match": "external rotation",
+        "ratio": 0.6,
+        "note": "Kritzer et al. 2024, a systematic review of shoulder strength by sex: on average women produced 60% of men's external rotation strength (studies ranged widely).",
+        "source": "Kritzer TD, Lang CJ, Holmes MWR, Cudlip AC (2024). Sex differences in strength at the shoulder: a systematic review. PeerJ 12:e16968. doi:10.7717/peerj.16968"
+      },
+      {
+        "match": "shoulder flexion",
+        "ratio": 0.57,
+        "note": "Kritzer et al. 2024, a systematic review of shoulder strength by sex: on average women produced 57% of men's flexion strength (studies ranged widely).",
+        "source": "Kritzer TD, Lang CJ, Holmes MWR, Cudlip AC (2024). Sex differences in strength at the shoulder: a systematic review. PeerJ 12:e16968. doi:10.7717/peerj.16968"
+      },
+      {
+        "match": "shoulder extension",
+        "ratio": 0.56,
+        "note": "Kritzer et al. 2024, a systematic review of shoulder strength by sex: on average women produced 56% of men's extension strength (studies ranged widely).",
+        "source": "Kritzer TD, Lang CJ, Holmes MWR, Cudlip AC (2024). Sex differences in strength at the shoulder: a systematic review. PeerJ 12:e16968. doi:10.7717/peerj.16968"
+      },
+      {
+        "match": "shoulder abduction",
+        "ratio": 0.59,
+        "note": "Kritzer et al. 2024, a systematic review of shoulder strength by sex: on average women produced 59% of men's abduction strength (studies ranged widely). Harbo et al. 2012 found 0.62 (isometric).",
+        "source": "Kritzer TD, Lang CJ, Holmes MWR, Cudlip AC (2024). Sex differences in strength at the shoulder: a systematic review. PeerJ 12:e16968. doi:10.7717/peerj.16968"
+      },
+      {
+        "match": "shoulder adduction",
+        "ratio": 0.55,
+        "note": "Kritzer et al. 2024, a systematic review of shoulder strength by sex: on average women produced 55% of men's adduction strength (studies ranged widely). Harbo et al. 2012 found 0.55 (isokinetic).",
+        "source": "Kritzer TD, Lang CJ, Holmes MWR, Cudlip AC (2024). Sex differences in strength at the shoulder: a systematic review. PeerJ 12:e16968. doi:10.7717/peerj.16968"
+      },
+      {
+        "match": "elbow flexion",
+        "ratio": 0.52,
+        "note": "Harbo et al. 2012, isometric elbow flexion: women 26.5 Nm, men 50.9 Nm (85 women and 93 men aged 15–83, healthy, not athletes). Miller et al. 1993 found the same 52% for elbow flexion.",
+        "source": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275. doi:10.1007/s00421-011-1975-3"
+      },
+      {
+        "match": "elbow extension",
+        "ratio": 0.58,
+        "note": "Harbo et al. 2012, isokinetic elbow extension at 60°/s: women 27.2 Nm, men 46.7 Nm (85 women and 93 men aged 15–83, healthy, not athletes).",
+        "source": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275. doi:10.1007/s00421-011-1975-3"
+      },
+      {
+        "match": "wrist flexion",
+        "ratio": 0.58,
+        "note": "Harbo et al. 2012, isometric wrist flexion: women 14.4 Nm, men 24.7 Nm (85 women and 93 men aged 15–83, healthy, not athletes).",
+        "source": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275. doi:10.1007/s00421-011-1975-3"
+      },
+      {
+        "match": "wrist extension",
+        "ratio": 0.53,
+        "note": "Harbo et al. 2012, isokinetic wrist extension at 90°/s: women 6.01 Nm, men 11.4 Nm (85 women and 93 men aged 15–83, healthy, not athletes).",
+        "source": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275. doi:10.1007/s00421-011-1975-3"
+      },
+      {
+        "match": "knee extension",
+        "ratio": 0.68,
+        "note": "Harbo et al. 2012, isometric knee extension: women 166.6 Nm, men 246.6 Nm (85 women and 93 men aged 15–83, healthy, not athletes).",
+        "source": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275. doi:10.1007/s00421-011-1975-3"
+      },
+      {
+        "match": "knee flexion",
+        "ratio": 0.62,
+        "note": "Harbo et al. 2012, isokinetic knee flexion at 90°/s: women 59.3 Nm, men 95.1 Nm (85 women and 93 men aged 15–83, healthy, not athletes).",
+        "source": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275. doi:10.1007/s00421-011-1975-3"
+      },
+      {
+        "match": "plantarflexion",
+        "ratio": 0.68,
+        "note": "Harbo et al. 2012, isokinetic ankle strength at 60°/s in the stronger direction (the paper calls it flexion; most likely plantarflexion): women 76.4 Nm, men 111.8 Nm (85 women and 93 men aged 15–83, healthy, not athletes). Their other two ankle tests gave 0.63 and 0.65.",
+        "source": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275. doi:10.1007/s00421-011-1975-3"
+      },
+      {
+        "match": "lumbar extension|trunk extension",
+        "ratio": 0.67,
+        "note": "Anders et al. 2026, standing back extension: women 162 Nm, men 241 Nm (115 women, 124 men); per kg of upper body nearly the same. Dolan et al. 1994 measured 0.57 pulling from the floor with the back bent (245 against 430 Nm).",
+        "source": "Anders C, Steiniger B, Saenger F, et al. (2026). Maximum force capacity of back extensor muscles in healthy women and men: not different, if anthropometrically normalized. J Funct Morphol Kinesiol 11(2):212. doi:10.3390/jfmk11020212; Dolan P, Mannion AF, Adams MA (1994). Passive tissues help the back muscles to generate extensor moments during lifting. J Biomech 27(8):1077–1085. doi:10.1016/0021-9290(94)90224-0"
+      },
+      {
+        "match": "trunk flexion|trunk rotation|side-bend",
+        "ratio": 0.67,
+        "estimate": true,
+        "note": "Estimate: no women's trunk flexion, rotation or side-bend strength was checked, so this takes the back extensors' share (Anders et al. 2026: 0.67). TODO: measured shares.",
+        "source": "Anders C, Steiniger B, Saenger F, et al. (2026). Maximum force capacity of back extensor muscles in healthy women and men: not different, if anthropometrically normalized. J Funct Morphol Kinesiol 11(2):212. doi:10.3390/jfmk11020212"
+      },
+      {
+        "match": "finger flexion|pinch",
+        "ratio": 0.61,
+        "estimate": true,
+        "note": "Estimate: the share of grip strength (Dodds et al. 2014: women's median peak 31 kg, men's 51 kg). No women's maximal finger or pinch forces on climbing holds were checked. TODO: a measured share.",
+        "source": "Dodds RM, Syddall HE, Cooper R, Benzeval M, Deary IJ, Dennison EM, et al. (2014). Grip strength across the life course: normative data from twelve British studies. PLoS ONE 9(12):e113637. doi:10.1371/journal.pone.0113637"
+      }
+    ],
+    "curveShape": [
+      {
+        "match": "^knee extension",
+        "label": "Knee extension",
+        "points": [[0, 1.08], [15, 1.05], [30, 1.0], [45, 0.95], [60, 0.88], [75, 0.81], [90, 0.87], [105, 0.86], [120, 0.75]],
+        "note": "Shape only, from the bones: the knee extensors' leverage in the average female OpenSim model ÷ the male model's, by knee flexion (each muscle's moment arm × the male model's maximum force, so only the bone geometry differs; the same at every hip angle within 0.01). Women's leverage falls off more as the knee bends, as the kneecap tendon's lever peaks earlier in women (Dandridge et al. 2021). The men's measured curve × this factor, rescaled so its peak is unchanged (women's peak = the men's × the share), rises less steeply from a straight knee to its peak, as Pincivero et al. 2004 measured in women. An estimate from a model, non-commercial use only. The muscles' own force–length data in the female model shift the curve the other way, but how they were set isn't published yet, so they aren't used.",
+        "source": "Stansfield E, Kainz H (2026). A female population-averaged musculoskeletal model outperforms conventional male-based generic models in simulating female gait. bioRxiv. doi:10.64898/2026.08.23.746509 (average_female_armless_female-bsp.osim from github.com/katya-stanzy/average_female_model, CC BY-NC 4.0: non-commercial use only); against Rajagopal AS, Dembia CL, DeMers MS, Delp DD, Hicks JL, Delp SL (2016). Full-body musculoskeletal model for muscle-driven simulation of human gait. IEEE Trans Biomed Eng 63(10):2068–2079 (Rajagopal2016.osim; OpenSim 4.6, tools/opensim_export.py, then tools/female-knee-shape.mjs)"
+      },
+      {
+        "match": "^knee flexion",
+        "label": "Knee flexion",
+        "points": [[0, 1.11], [15, 1.02], [30, 1.0], [45, 0.99], [60, 0.98], [75, 1.0], [90, 1.03], [105, 1.1], [120, 1.21]],
+        "note": "Shape only, from the bones: the knee flexors' leverage in the average female OpenSim model ÷ the male model's, by knee flexion (each muscle's moment arm × the male model's maximum force; the same at every hip angle within 0.01). Women's hamstrings keep relatively more leverage near a straight knee and in deep flexion. The men's measured curve × this factor, rescaled so its peak is unchanged (women's peak = the men's × the share). An estimate from a model, not checked against women's measured knee flexion curves; non-commercial use only.",
+        "source": "Stansfield E, Kainz H (2026). A female population-averaged musculoskeletal model outperforms conventional male-based generic models in simulating female gait. bioRxiv. doi:10.64898/2026.08.23.746509 (average_female_armless_female-bsp.osim from github.com/katya-stanzy/average_female_model, CC BY-NC 4.0: non-commercial use only); against Rajagopal AS, Dembia CL, DeMers MS, Delp DD, Hicks JL, Delp SL (2016). Full-body musculoskeletal model for muscle-driven simulation of human gait. IEEE Trans Biomed Eng 63(10):2068–2079 (Rajagopal2016.osim; OpenSim 4.6, tools/opensim_export.py, then tools/female-knee-shape.mjs)"
+      }
+    ],
+    "strengthNote": "Women's strength as a share of men's, by the joint action's name (the first rule whose `match` fits, case ignored). The female body's peak torques are the men's defaults × that share. Shares come from different studies and postures than the app's curves, so they set the size only: each curve keeps the men's shape, except at the knee (curveShape). Measured shape differences at the elbow aren't applied yet."
   }
 }
