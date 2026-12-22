@@ -127,14 +127,20 @@ export function scene3d(exercise, result, activation) {
 }
 
 /**
- * Screen-space bounds of a set of scenes for a camera, the same size from every camera angle, so
- * turning the figure never rescales it: as wide as the scenes reach round their vertical axis (a
- * turn about it leaves that width) and as tall as their full 3D radius (no tilt can exceed it),
- * centred on the scenes' middle as this camera sees it.
+ * Screen-space bounds of a set of scenes as this camera sees them: the tightest box round every
+ * projected point (lines by half their width, dots by their radius) plus `margin`, at least
+ * `MIN_ASPECT` as tall as wide so a lying body doesn't flatten the figure. It changes with the
+ * camera, so main.js keeps a frame's size while the figure is being turned (draw3d) and refits
+ * when the drag ends.
  */
+export const MIN_ASPECT = 0.6;
 export function bounds3d(scenes, cam, margin = 0.12) {
-  const pts = [];
-  const put = (p, r = 0) => pts.push([p, r]);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  const put = (p, r = 0) => {
+    const q = project(p, cam);
+    x0 = Math.min(x0, q.x - r); x1 = Math.max(x1, q.x + r);
+    y0 = Math.min(y0, q.y - r); y1 = Math.max(y1, q.y + r);
+  };
   for (const prims of scenes) {
     for (const p of prims) {
       if (p.kind === "line") { put(p.a, p.w / 2); put(p.b, p.w / 2); }
@@ -142,16 +148,9 @@ export function bounds3d(scenes, cam, margin = 0.12) {
       else p.pts.forEach((q) => put(q));
     }
   }
-  const mid = (k) => { const v = pts.map(([p]) => p[k]); return (Math.min(...v) + Math.max(...v)) / 2; };
-  const c = { x: mid("x"), y: mid("y"), z: mid("z") };
-  let rxz = 0, r3 = 0;
-  for (const [p, r] of pts) {
-    const dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z;
-    rxz = Math.max(rxz, Math.hypot(dx, dz) + r);
-    r3 = Math.max(r3, Math.hypot(dx, dy, dz) + r);
-  }
-  const q = project(c, cam), m = margin;
-  return { x0: q.x - rxz - m, x1: q.x + rxz + m, y0: q.y - r3 - m, y1: q.y + r3 + m };
+  x0 -= margin; x1 += margin; y0 -= margin; y1 += margin;
+  const pad = Math.max(0, MIN_ASPECT * (x1 - x0) - (y1 - y0)) / 2;
+  return { x0, x1, y0: y0 - pad, y1: y1 + pad };
 }
 
 /**

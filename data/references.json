@@ -950,10 +950,40 @@
       "group": "Strength curves",
       "citation": "Danneskiold-Samsøe B, Bartels EM, Bülow PM, Lund H, Stockmarr A, Holm CC, Wätjen I, Appleyard M, Bliddal H (2009). Isokinetic and isometric muscle strength in a healthy population with special reference to age and gender. Acta Physiol 197(Suppl 673):1–68.",
       "url": "https://doi.org/10.1111/j.1748-1716.2009.02022.x",
-      "usedFor": "Hip adduction and abduction peak torques for healthy young men (multi-joint lifts' sideways hip).",
+      "usedFor": "Hip adduction and abduction peak torques for healthy young men (multi-joint lifts' sideways hip); female body: women's share of men's hip rotation and trunk flexion strength (aged 20–29).",
       "sex": "both",
       "sample": "443 adults in six age groups from age 20 (138 men, 305 women)",
       "uses": "the men's values (aged 20–29); the women's for the female body's cross-checks"
+    },
+    {
+      "key": "González-Martín 2025",
+      "match": "González-Martín D",
+      "group": "Strength curves",
+      "citation": "González-Martín D, Santos-Pérez J, Maroto-Izquierdo S, de Paz JA, Gallego-Selles A (2025). Comparison of finger flexor strength and muscle quality between climbers and non-climbers: influence of sex and grip type. Appl Sci 15(13):7161.",
+      "url": "https://doi.org/10.3390/app15137161",
+      "usedFor": "Female body: women's share of men's maximal finger force on an edge (edge lift).",
+      "sex": "both",
+      "sample": "62 young adults: 14 women and 19 men climbing, 15 women and 14 men not climbing"
+    },
+    {
+      "key": "Berta 2025",
+      "match": "Berta P, Michailov M",
+      "group": "Strength curves",
+      "citation": "Berta P, Michailov M, Kaško D, Gajdošík J, Běhounek M, Baláš J (2025). Validity and normative scores of finger flexor strength and endurance tests estimated from a large sample of female and male climbers. J Sports Sci 43(3):245–255.",
+      "url": "https://doi.org/10.1080/02640414.2024.2449316",
+      "usedFor": "Female body: women's share of men's maximal finger force on an edge (edge lift).",
+      "sex": "both",
+      "sample": "307 climbers (122 women, 185 men) in four ability groups"
+    },
+    {
+      "key": "Pan 2025",
+      "match": "Pan F, Cheng J",
+      "group": "Strength curves",
+      "citation": "Pan F, Cheng J, Kong C, Wang W, Lu S (2025). Sex-specific characteristics of the trunk muscle behaviors in an asymptomatic adult cohort. Eur J Med Res 30:471.",
+      "url": "https://doi.org/10.1186/s40001-025-02742-w",
+      "usedFor": "Female body: women's share of men's trunk rotation and side-bend strength (isometric, seated); trunk flexion and extension as cross-checks.",
+      "sex": "both",
+      "sample": "122 healthy adults aged 20–35 (61 women, 61 men), China"
     },
     {
       "key": "Padovan 2025",
