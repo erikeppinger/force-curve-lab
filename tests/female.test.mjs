@@ -40,11 +40,18 @@ test("female body: peaks are the men's × the share (hand-checked cases)", () =>
   assert.equal(elbow.negative.peakTorqueNm, Math.round(80 * 0.52)); // the other direction: elbow flexion
   assert.equal(bench.joints.find((j) => j.id === "shoulder-h").peakTorqueNm, Math.round(92 * 0.55)); // horizontal adduction (Kritzer et al.)
   // Order of the rules: the hip's rotation before the shoulder's, horizontal before plain abduction.
-  assert.equal(femaleShare("Hip external rotation", female).ratio, 0.67);
+  assert.equal(femaleShare("Hip external rotation", female).ratio, 0.74); // Danneskiold-Samsøe et al.: 36.6 / 49.7 Nm
+  assert.equal(femaleShare("Hip internal rotation", female).ratio, 0.56); // 40.6 / 72.7 Nm
+  assert.equal(femaleShare("Hip rotation, one in and one out", female).ratio, 0.65); // their mean
+  assert.equal(femaleShare("Trunk rotation", female).ratio, 0.72); // Pan et al.: (34.1 + 35.2) / (47.7 + 49.2) Nm
+  assert.equal(femaleShare("Trunk side-bend", female).ratio, 0.71); // (49.5 + 46.2) / (71.3 + 63.2) Nm
+  assert.equal(femaleShare("Side-bend towards the arm", female).ratio, 0.71);
+  assert.equal(femaleShare("Trunk flexion", female).ratio, 0.66);
   assert.equal(femaleShare("External rotation", female).ratio, 0.6);
   assert.equal(femaleShare("Horizontal abduction", female).ratio, 0.51);
   // Edge and pinch lifts: strength starts as a percentage of the men's.
-  assert.equal(withSex(load("edge-lift"), "female", female).defaults.strengthPct, 61);
+  assert.equal(withSex(load("edge-lift"), "female", female).defaults.strengthPct, 70); // measured on edges (González-Martín, Berta)
+  assert.equal(withSex(load("pinch-lift"), "female", female).defaults.strengthPct, 61); // estimate: grip strength
   // The hip exercises keep their own female block (its measured peak).
   assert.equal(withSex(load("hip-abduction"), "female", female).defaults.peakTorqueNm, 104);
   // The male body is the exercise as written.

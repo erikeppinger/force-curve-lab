@@ -1615,6 +1615,7 @@ function bind() {
     }
     const pan = zoom3d.k > 1 && (e.shiftKey || e.button === 1);
     drag = { x: e.clientX, y: e.clientY, cam: { ...state.cam }, pan };
+    if (!pan && lastFrame3d) turning3d = { w: lastFrame3d.x1 - lastFrame3d.x0, h: lastFrame3d.y1 - lastFrame3d.y0 };
     if (pan) e.preventDefault();
   });
   fig.addEventListener("pointermove", (e) => {
@@ -1645,7 +1646,10 @@ function bind() {
   const end = (e) => {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = null;
-    if (!pointers.size) drag = null;
+    if (!pointers.size) {
+      drag = null;
+      if (turning3d) { turning3d = null; redraw(); } // refit to the new view
+    }
   };
   fig.addEventListener("pointerup", end);
   fig.addEventListener("pointercancel", end);
@@ -1680,7 +1684,16 @@ function bind() {
 const zoom3d = { k: 1, ox: 0, oy: 0 };
 const ZOOM3D_MAX = 8;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-function draw3d(svg, prims, cam, V) {
+// While the figure is being turned, its frame keeps the size it had when the drag began (only
+// re-centred on the scene), so turning never rescales it; letting go refits it to the new view.
+let lastFrame3d = null, turning3d = null;
+function draw3d(svg, prims, cam, V0) {
+  let V = V0;
+  if (turning3d) {
+    const cx = (V0.x0 + V0.x1) / 2, cy = (V0.y0 + V0.y1) / 2;
+    V = { x0: cx - turning3d.w / 2, x1: cx + turning3d.w / 2, y0: cy - turning3d.h / 2, y1: cy + turning3d.h / 2 };
+  }
+  lastFrame3d = V;
   const w = V.x1 - V.x0, h = V.y1 - V.y0, { k, ox, oy } = zoom3d;
   const x0 = V.x0 + ox * w, y1 = V.y1 - oy * h;
   renderView3d(svg, prims, cam, k === 1 ? V : { x0, x1: x0 + w / k, y0: y1 - h / k, y1 });

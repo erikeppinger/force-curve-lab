@@ -300,11 +300,22 @@
         "source": "Kritzer TD, Lang CJ, Holmes MWR, Cudlip AC (2024). Sex differences in strength at the shoulder: a systematic review. PeerJ 12:e16968. doi:10.7717/peerj.16968"
       },
       {
-        "match": "hip (external |internal )?rotation",
-        "ratio": 0.67,
-        "estimate": true,
-        "note": "Estimate: no women's hip rotation strength was checked, so this takes Harbo et al.'s share for hip flexion (0.67), between their hip extension (0.72) and knee flexion (0.62). TODO: a measured hip rotation share.",
-        "source": "Harbo T, Brincks J, Andersen H (2012). Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects. Eur J Appl Physiol 112(1):267–275. doi:10.1007/s00421-011-1975-3"
+        "match": "hip external rotation",
+        "ratio": 0.74,
+        "note": "Danneskiold-Samsøe et al. 2009, isometric, aged 20–29: women 36.6 Nm, men 49.7 Nm (small age groups: 18 women, 10 men).",
+        "source": "Danneskiold-Samsøe B, Bartels EM, Bülow PM, Lund H, Stockmarr A, Holm CC, Wätjen I, Appleyard M, Bliddal H (2009). Isokinetic and isometric muscle strength in a healthy population with special reference to age and gender. Acta Physiol 197(Suppl 673):1–68. doi:10.1111/j.1748-1716.2009.02022.x"
+      },
+      {
+        "match": "hip internal rotation",
+        "ratio": 0.56,
+        "note": "Danneskiold-Samsøe et al. 2009, isometric, aged 20–29: women 40.6 Nm, men 72.7 Nm (18 women, 10 men; wide spread: SD 18 and 29 Nm).",
+        "source": "Danneskiold-Samsøe B, Bartels EM, Bülow PM, Lund H, Stockmarr A, Holm CC, Wätjen I, Appleyard M, Bliddal H (2009). Isokinetic and isometric muscle strength in a healthy population with special reference to age and gender. Acta Physiol 197(Suppl 673):1–68. doi:10.1111/j.1748-1716.2009.02022.x"
+      },
+      {
+        "match": "hip rotation",
+        "ratio": 0.65,
+        "note": "One hip turning in and the other out: the mean of Danneskiold-Samsøe et al.'s internal (0.56) and external (0.74) rotation shares.",
+        "source": "Danneskiold-Samsøe B, Bartels EM, Bülow PM, Lund H, Stockmarr A, Holm CC, Wätjen I, Appleyard M, Bliddal H (2009). Isokinetic and isometric muscle strength in a healthy population with special reference to age and gender. Acta Physiol 197(Suppl 673):1–68. doi:10.1111/j.1748-1716.2009.02022.x"
       },
       {
         "match": "hip abduction",
@@ -411,21 +422,38 @@
       {
         "match": "lumbar extension|trunk extension",
         "ratio": 0.67,
-        "note": "Anders et al. 2026, standing back extension: women 162 Nm, men 241 Nm (115 women, 124 men); per kg of upper body nearly the same. Dolan et al. 1994 measured 0.57 pulling from the floor with the back bent (245 against 430 Nm).",
-        "source": "Anders C, Steiniger B, Saenger F, et al. (2026). Maximum force capacity of back extensor muscles in healthy women and men: not different, if anthropometrically normalized. J Funct Morphol Kinesiol 11(2):212. doi:10.3390/jfmk11020212; Dolan P, Mannion AF, Adams MA (1994). Passive tissues help the back muscles to generate extensor moments during lifting. J Biomech 27(8):1077–1085. doi:10.1016/0021-9290(94)90224-0"
+        "note": "Anders et al. 2026, standing back extension: women 162 Nm, men 241 Nm (115 women, 124 men); per kg of upper body nearly the same. Dolan et al. 1994 measured 0.57 pulling from the floor with the back bent (245 against 430 Nm). Two other studies roughly agree: Danneskiold-Samsøe et al. 2009, 0.69 (232 against 336 Nm, aged 20–29), and Pan et al. 2025, 0.75 seated (88.1 against 118.1 Nm).",
+        "source": "Anders C, Steiniger B, Saenger F, et al. (2026). Maximum force capacity of back extensor muscles in healthy women and men: not different, if anthropometrically normalized. J Funct Morphol Kinesiol 11(2):212. doi:10.3390/jfmk11020212; Dolan P, Mannion AF, Adams MA (1994). Passive tissues help the back muscles to generate extensor moments during lifting. J Biomech 27(8):1077–1085. doi:10.1016/0021-9290(94)90224-0; Danneskiold-Samsøe B, Bartels EM, Bülow PM, Lund H, Stockmarr A, Holm CC, Wätjen I, Appleyard M, Bliddal H (2009). Isokinetic and isometric muscle strength in a healthy population with special reference to age and gender. Acta Physiol 197(Suppl 673):1–68. doi:10.1111/j.1748-1716.2009.02022.x; Pan F, Cheng J, Kong C, Wang W, Lu S (2025). Sex-specific characteristics of the trunk muscle behaviors in an asymptomatic adult cohort. Eur J Med Res 30:471. doi:10.1186/s40001-025-02742-w"
       },
       {
-        "match": "trunk flexion|trunk rotation|side-bend",
-        "ratio": 0.67,
-        "estimate": true,
-        "note": "Estimate: no women's trunk flexion, rotation or side-bend strength was checked, so this takes the back extensors' share (Anders et al. 2026: 0.67). TODO: measured shares.",
-        "source": "Anders C, Steiniger B, Saenger F, et al. (2026). Maximum force capacity of back extensor muscles in healthy women and men: not different, if anthropometrically normalized. J Funct Morphol Kinesiol 11(2):212. doi:10.3390/jfmk11020212"
+        "match": "trunk flexion",
+        "ratio": 0.66,
+        "note": "Isometric trunk flexion: Danneskiold-Samsøe et al. 2009, aged 20–29, 96.5 against 147 Nm (0.66); Pan et al. 2025, seated, 61 women and 61 men aged 20–35, medians 56.9 against 87.3 Nm (0.65).",
+        "source": "Danneskiold-Samsøe B, Bartels EM, Bülow PM, Lund H, Stockmarr A, Holm CC, Wätjen I, Appleyard M, Bliddal H (2009). Isokinetic and isometric muscle strength in a healthy population with special reference to age and gender. Acta Physiol 197(Suppl 673):1–68. doi:10.1111/j.1748-1716.2009.02022.x; Pan F, Cheng J, Kong C, Wang W, Lu S (2025). Sex-specific characteristics of the trunk muscle behaviors in an asymptomatic adult cohort. Eur J Med Res 30:471. doi:10.1186/s40001-025-02742-w"
       },
       {
-        "match": "finger flexion|pinch",
+        "match": "trunk rotation",
+        "ratio": 0.72,
+        "note": "Pan et al. 2025, isometric, seated with shoulders and pelvis fixed, 61 women and 61 men aged 20–35: medians 34.1 / 35.2 Nm against 47.7 / 49.2 Nm (left / right). Per kg of body weight about the same.",
+        "source": "Pan F, Cheng J, Kong C, Wang W, Lu S (2025). Sex-specific characteristics of the trunk muscle behaviors in an asymptomatic adult cohort. Eur J Med Res 30:471. doi:10.1186/s40001-025-02742-w"
+      },
+      {
+        "match": "side-bend",
+        "ratio": 0.71,
+        "note": "Pan et al. 2025, isometric, seated with shoulders and pelvis fixed, 61 women and 61 men aged 20–35: medians 49.5 / 46.2 Nm against 71.3 / 63.2 Nm (left / right). Per kg of body weight about the same.",
+        "source": "Pan F, Cheng J, Kong C, Wang W, Lu S (2025). Sex-specific characteristics of the trunk muscle behaviors in an asymptomatic adult cohort. Eur J Med Res 30:471. doi:10.1186/s40001-025-02742-w"
+      },
+      {
+        "match": "finger flexion",
+        "ratio": 0.7,
+        "note": "Women's share of men's maximal finger force on an edge, one hand: González-Martín et al. 2025 (20 mm bar; 14 women and 19 men climbing, 15 and 14 not): half crimp 0.67 climbing (318 against 477 N) and 0.68 not (232 against 342 N), three-finger drag 0.71 and 0.74; Berta et al. 2025 (open grip on a 23 mm rung, 122 women and 185 men climbing): 0.72 (45.1 against 62.9 kg, the means of their ability groups weighted by size; the groups aren't matched between the sexes). This is the mean of those five shares; per kg of body mass the difference is small (Berta et al.: not significant within ability groups).",
+        "source": "González-Martín D, Santos-Pérez J, Maroto-Izquierdo S, de Paz JA, Gallego-Selles A (2025). Comparison of finger flexor strength and muscle quality between climbers and non-climbers: influence of sex and grip type. Appl Sci 15(13):7161. doi:10.3390/app15137161; Berta P, Michailov M, Kaško D, Gajdošík J, Běhounek M, Baláš J (2025). Validity and normative scores of finger flexor strength and endurance tests estimated from a large sample of female and male climbers. J Sports Sci 43(3):245–255. doi:10.1080/02640414.2024.2449316"
+      },
+      {
+        "match": "pinch",
         "ratio": 0.61,
         "estimate": true,
-        "note": "Estimate: the share of grip strength (Dodds et al. 2014: women's median peak 31 kg, men's 51 kg). No women's maximal finger or pinch forces on climbing holds were checked. TODO: a measured share.",
+        "note": "Estimate: the share of grip strength (Dodds et al. 2014: women's median peak 31 kg, men's 51 kg). No women's maximal pinch forces were checked; on an edge the measured share is higher (0.70, finger flexion). TODO: a measured pinch share.",
         "source": "Dodds RM, Syddall HE, Cooper R, Benzeval M, Deary IJ, Dennison EM, et al. (2014). Grip strength across the life course: normative data from twelve British studies. PLoS ONE 9(12):e113637. doi:10.1371/journal.pone.0113637"
       }
     ],
