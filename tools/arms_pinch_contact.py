@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Pinch-block postures with the fingers lying along the block's face, from the ARMS hand model.
 
-    python tools/arms_pinch_contact.py Hand_Wrist_Model_for_development.osim out.json
+    python tools/arms_pinch_contact.py Hand_Wrist_Model_for_development.osim out.json [widths]
+
+widths (optional): comma-separated block widths in mm (default 20-80 in 10 mm steps), e.g. "55"
+to add one width; merge its postures, widths and thumbBase entries into the existing file.
 
 The four-finger pinch block grip: the fingers nearly straight, lying on one face, the thumb on the
 other. For each block width (20-80 mm) the index finger takes the posture with the MOST of the
@@ -34,7 +37,7 @@ import opensim as osim
 src, out = sys.argv[1:3]
 TISSUE = 0.016
 THUMB = {"mp_flexion": 3.5, "ip_flexion": 13.3}  # Vigouroux et al. 2011, wide objects
-WIDTHS = list(range(20, 81, 10))  # wider: only the fingertips reach, with the little finger's knuckle bent back 35° at 90 mm; none at 100-110 mm
+WIDTHS = [float(x) if "." in x else int(x) for x in sys.argv[3].split(",")] if len(sys.argv) > 3 else list(range(20, 81, 10))  # wider: only the fingertips reach, with the little finger's knuckle bent back 35° at 90 mm; none at 100-110 mm
 FL, AB = (-41, 11), (-21, 21)
 THUMB_SCALE = {"extrinsic": 2.316, "intrinsic": 8.453}  # data/opensim/pinch-whole-flat.json thumbScale (only their ratio matters here)
 THUMB_EXTRINSIC = ["FPL", "EPL", "EPB", "APL"]

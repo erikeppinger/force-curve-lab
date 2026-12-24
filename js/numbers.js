@@ -184,7 +184,7 @@ export function renderExpertInline(strengthBox, chartBox, ex, variant, refs) {
       sourceLine(curves[0].source, refs, "Knee curve shape"));
   }
   if (ex.pinch) {
-    s.push(el("p", { className: "src-line", textContent: `Maximal squeeze per face (the slider's 100%): ${num(ex.pinch.capacity)} N.` }), sourceLine(ex.pinch.capacitySource, refs, "Squeeze"),
+    s.push(el("p", { className: "src-line", textContent: `Maximal squeeze per face with no block hanging (the slider's 100%): ${num(ex.pinch.capacity)} N. In the whole-hand model a hanging block takes part of that strength (its pull along the fingers), so the squeeze at the largest block is lower.` }), sourceLine(ex.pinch.capacitySource, refs, "Squeeze"),
       sourceLine(ex.pinch.frictionSource, refs, "Finger-pad friction"), sourceLine(ex.pinch.wristSource, refs, "Wrist angle"));
   }
   if (ex.finger) {

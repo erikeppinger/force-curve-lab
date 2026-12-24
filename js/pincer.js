@@ -429,7 +429,7 @@ export function contactAt(P, w) {
 }
 
 /** The thumb pad's height on the face above the index pad (m) at width w (tools/arms_pinch_contact.py, linear between widths). */
-function thumbHeightAt(data, w) {
+export function thumbHeightAt(data, w) {
   const keys = Object.keys(data.thumbBase).sort((p, q) => data.widths[p] - data.widths[q]);
   return interp(keys.map((k) => [data.widths[k], data.thumbBase[k].alongFaceMm / 1000]), w * 1000);
 }
