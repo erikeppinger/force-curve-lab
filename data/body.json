@@ -451,10 +451,9 @@
       },
       {
         "match": "pinch",
-        "ratio": 0.61,
-        "estimate": true,
-        "note": "Estimate: the share of grip strength (Dodds et al. 2014: women's median peak 31 kg, men's 51 kg). No women's maximal pinch forces were checked; on an edge the measured share is higher (0.70, finger flexion). TODO: a measured pinch share.",
-        "source": "Dodds RM, Syddall HE, Cooper R, Benzeval M, Deary IJ, Dennison EM, et al. (2014). Grip strength across the life course: normative data from twelve British studies. PLoS ONE 9(12):e113637. doi:10.1371/journal.pone.0113637"
+        "ratio": 0.69,
+        "note": "Mean of women's share of men's three-point pinch (thumb against index and middle finger, pinch gauge) in four norm studies: 0.70 (Mathiowetz et al., all ages), 0.75 (Massy-Westropp et al., 18–35), 0.70 (Sala et al., 18–39, medians) and 0.62 (Mohammadian et al., 20–39). Not measured with all four fingers on a block. The edge lift's measured share is 0.70.",
+        "source": "Mathiowetz V, Kashman N, Volland G, Weber K, Dowe M, Rogers S (1985). Grip and pinch strength: normative data for adults. Arch Phys Med Rehabil 66(2):69–72; Massy-Westropp C, Massy-Westropp N, Wechalekar H (2023). Normative values for pinch strength. J Hand Surg Glob Online 5(3):272–276. doi:10.1016/j.jhsg.2023.01.007 (Table 1, right hand); Sala E, Riolfi N, De Bellis A, Bisioli A, Tomasi C, Romagnoli F, De Palma G (2026). Reference values for maximal isometric handgrip and pinch strength in healthy Italian adults without occupational biomechanical overload. Med Lav 117(2):18834. doi:10.23749/mdl.2026.18834 (Table 2, right hand); Mohammadian M, Choobineh A, Haghdoost A, Hasheminejad N (2014). Normative data of grip and pinch strengths in healthy adults of Iranian population. Iran J Public Health 43(8):1113–1122 (Tables 3 and 4, dominant hand)"
       }
     ],
     "curveShape": [

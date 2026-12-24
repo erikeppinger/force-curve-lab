@@ -136,7 +136,7 @@ export function sourceLine(src, refs, label = "Source") {
   const p = el("p", { className: "src-line" });
   const list = citedRefs(src, refs);
   if (!list.length) {
-    p.textContent = !src || /^TODO/.test(src) ? `${label}: none checked yet (an estimate)` : `${label}: ${src}`;
+    p.textContent = !src || /^TODO/.test(src) ? `${label}: ${/^TODO: no .* found/.test(src) ? "no measurement found" : "none checked yet"} (an estimate)` : `${label}: ${src}`;
     return p;
   }
   p.append(`${label}: `);

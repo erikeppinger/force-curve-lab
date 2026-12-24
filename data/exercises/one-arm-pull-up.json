@@ -427,7 +427,7 @@
         ]
       ],
       "note": "Internal rotator of the rotator cuff: holds the upper arm from turning outwards.",
-      "source": "TODO: check against EMG literature",
+      "source": "TODO: no subscapularis EMG found for pulldowns or pull-ups (searched 2026-12-24)",
       "sign": -1,
       "draw3d": {
         "seg": "upperArm",

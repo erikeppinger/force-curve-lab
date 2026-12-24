@@ -498,7 +498,7 @@ function strengthInfo(ex) {
 /** The shared female body's strength (js/physics.js femaleVersion), for the "i" text. */
 function femaleInfo(ex) {
   if (!ex.femaleScale?.length) return "";
-  if (ex.defaults.strengthPct != null) return ` Female body: starts at ${ex.defaults.strengthPct}%, women's share of men's grip strength (an estimate for the fingers: no women's maximal forces on holds were checked).`;
+  if (ex.defaults.strengthPct != null) return ` Female body: starts at ${ex.defaults.strengthPct}%, women's share of men's ${ex.id === "pinch-lift" ? "pinch strength (thumb against two fingers on a gauge, not on a block)" : "finger strength on climbing edges"}.`;
   const knee = ex.femaleCurves?.length ? " The knee's curves are reshaped by the female OpenSim model's bone geometry (an estimate; non-commercial use only)." : "";
   if (ex.joints) return ` Female body: each joint's typical peak is the men's × women's share of men's strength for that movement (Harbo et al. 2012 for the elbow, wrist, hip, knee and ankle; Kritzer et al. 2024 for the shoulder; Anders et al. 2026 for the lower back; a few are estimates). Each curve keeps the men's shape${knee ? " except at the knee" : ""}.${knee} Expert mode lists every share.`;
   const x = ex.femaleScale[0];

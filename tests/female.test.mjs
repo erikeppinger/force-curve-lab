@@ -51,7 +51,7 @@ test("female body: peaks are the men's × the share (hand-checked cases)", () =>
   assert.equal(femaleShare("Horizontal abduction", female).ratio, 0.51);
   // Edge and pinch lifts: strength starts as a percentage of the men's.
   assert.equal(withSex(load("edge-lift"), "female", female).defaults.strengthPct, 70); // measured on edges (González-Martín, Berta)
-  assert.equal(withSex(load("pinch-lift"), "female", female).defaults.strengthPct, 61); // estimate: grip strength
+  assert.equal(withSex(load("pinch-lift"), "female", female).defaults.strengthPct, 69); // three-point pinch norms, mean of four studies
   // The hip exercises keep their own female block (its measured peak).
   assert.equal(withSex(load("hip-abduction"), "female", female).defaults.peakTorqueNm, 104);
   // The male body is the exercise as written.

@@ -77,7 +77,7 @@
       "driver": "jointEffort",
       "weight": [[0, 0.5], [120, 0.3]],
       "note": "Calf muscle that also crosses the knee and helps flex it. Pointing the toes shortens it: its EMG was 44% higher toes pointed than pulled up with the knee straight (Marchetti et al., lying), while knee-flexion force was lower; the weight doesn't follow the foot setting.",
-      "source": "TODO: check against EMG literature; Marchetti PH, Magalhaes RA, Gomes WA, da Silva JJ, Stecyk SD, Whiting WC (2021). Different knee and ankle positions affect force and muscle activation during prone leg curl in trained subjects. J Strength Cond Res 35(12):3322–3326. doi:10.1519/JSC.0000000000003333 (Results and Table 1: 15 resistance-trained men, isometric, prone, hip at 15°)",
+      "source": "Weight: TODO (no level against the hamstrings read yet); Marchetti PH, Magalhaes RA, Gomes WA, da Silva JJ, Stecyk SD, Whiting WC (2021). Different knee and ankle positions affect force and muscle activation during prone leg curl in trained subjects. J Strength Cond Res 35(12):3322–3326. doi:10.1519/JSC.0000000000003333 (Results and Table 1: 15 resistance-trained men, isometric, prone, hip at 15°)",
       "draw": {"seg": "distal", "along": [0.03, 0.2], "offset": -0.04, "w": 0.055, "layer": 1}
     }
   ],

@@ -790,9 +790,9 @@
       "group": "Two-joint muscles and grip",
       "citation": "Mathiowetz V, Kashman N, Volland G, Weber K, Dowe M, Rogers S (1985). Grip and pinch strength: normative data for adults. Arch Phys Med Rehabil 66(2):69–72.",
       "url": null,
-      "usedFor": "Pinch lift: comparison of the climbers' squeeze with the palmar (3-point) pinch of untrained adults (men about 104 N, women 73 N).",
+      "usedFor": "Pinch lift: comparison of the climbers' squeeze with the palmar (3-point) pinch of untrained adults (men about 104 N, women 73 N); women's share of men's pinch for the female body.",
       "sex": "both",
-      "sample": "adults, men and women (normative data)"
+      "sample": "328 women and 310 men aged 20–94"
     },
     {
       "key": "Massy-Westropp 2023",
@@ -800,9 +800,29 @@
       "group": "Two-joint muscles and grip",
       "citation": "Massy-Westropp C, Massy-Westropp N, Wechalekar H (2023). Normative values for pinch strength: relationship with joint hypermobility as measured with the Beighton criteria. J Hand Surg Glob Online 5(3):272–276. Open access.",
       "url": "https://doi.org/10.1016/j.jhsg.2023.01.007",
-      "usedFor": "Pinch lift: a recent sample of 3-point pinch norms for comparison (men 83–107 N by age).",
+      "usedFor": "Pinch lift: a recent sample of 3-point pinch norms for comparison (men 83–107 N by age); women's share of men's pinch for the female body.",
       "sex": "both",
-      "sample": "adults, men and women (normative data)"
+      "sample": "270 women and 250 men aged 18–65"
+    },
+    {
+      "key": "Sala 2026",
+      "match": "Sala E, Riolfi N",
+      "group": "Two-joint muscles and grip",
+      "citation": "Sala E, Riolfi N, De Bellis A, Bisioli A, Tomasi C, Romagnoli F, De Palma G (2026). Reference values for maximal isometric handgrip and pinch strength in healthy Italian adults without occupational biomechanical overload. Med Lav 117(2):18834. Open access.",
+      "url": "https://doi.org/10.23749/mdl.2026.18834",
+      "usedFor": "Female body, pinch lift: women's share of men's three-point pinch.",
+      "sex": "both",
+      "sample": "494 women and 319 men aged 18–65"
+    },
+    {
+      "key": "Mohammadian 2014",
+      "match": "Mohammadian M, Choobineh A",
+      "group": "Two-joint muscles and grip",
+      "citation": "Mohammadian M, Choobineh A, Haghdoost A, Hasheminejad N (2014). Normative data of grip and pinch strengths in healthy adults of Iranian population. Iran J Public Health 43(8):1113–1122. Open access.",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4411908/",
+      "usedFor": "Female body, pinch lift: women's share of men's palmar (three-point) pinch.",
+      "sex": "both",
+      "sample": "482 women and 526 men aged 20 and over"
     },
     {
       "key": "Vigouroux 2011",
@@ -1381,7 +1401,7 @@
       "group": "Muscle activity",
       "citation": "Fenwick CMJ, Brown SHM, McGill SM (2009). Comparison of different rowing exercises: trunk muscle activation and lumbar spine motion, load, and stiffness. J Strength Cond Res 23(5):1408–1417.",
       "url": "https://doi.org/10.1519/JSC.0b013e3181b07334",
-      "usedFor": "Bent-over row: back muscles and lumbar load.",
+      "usedFor": "Bent-over row: back muscles, glutes and hamstrings, lumbar load.",
       "sex": "men",
       "sample": "7 healthy men"
     },
