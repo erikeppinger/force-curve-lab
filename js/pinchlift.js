@@ -17,7 +17,7 @@
 //    fails exactly at the capacity: it shows how the load spreads over the muscles, not how
 //    strong the hand is.
 
-import { jointed, pliers, pincerGeometry, pinchHand } from "./pincer.js";
+import { jointed, pliers, pincerGeometry, pinchHand, contactAt, thumbHeightAt } from "./pincer.js";
 
 const G = 9.81;
 export const N0 = 10;
@@ -192,13 +192,23 @@ export function pinchVariant(ex, v) {
   return variantCache.get(v).ex;
 }
 
+/**
+ * How the fingers meet the face, for the figure: `contact` ("mcp" / "pip" / "dip" with fingers
+ * lying along the face, null for the pads alone) and the thumb pad's height above the finger pad (m).
+ */
+function faceOf(ex, data, w) {
+  const contact = contactAt(ex.pincer, w);
+  const h = contact && data?.thumbBase ? thumbHeightAt(data, w) : 0;
+  return { contact, thumbHeight: Number.isFinite(h) ? h : 0 }; // 0 without the posture data's heights
+}
+
 export function analyzePinch(ex, data, v, widthMm, { loadKg, strengthPct = 100, placement } = {}) {
   if (v.pincer) { data = v.pincer.arms ?? data; ex = pinchVariant(ex, v); }
   const P = { ...v.params, ...placement };
   if (P.level === "whole") {
     const w = widthMm / 1000;
     const scale = (strengthPct / 100) * wristFactor(P.wrist ?? 0);
-    return { widthMm, ...analyzeWhole(ex, data, P, w, loadKg * G, scale), geometry: pincerGeometry(ex, w), level: 2, fingers: P.fingers };
+    return { widthMm, ...analyzeWhole(ex, data, P, w, loadKg * G, scale), geometry: pincerGeometry(ex, w), face: faceOf(ex, data, w), level: 2, fingers: P.fingers };
   }
   const fingers = P.fingers, level = P.level === "pliers" ? 0 : 1;
   const f = { mu: P.mu, n: P.n, fingers };
@@ -213,7 +223,7 @@ export function analyzePinch(ex, data, v, widthMm, { loadKg, strengthPct = 100, 
     maxBlockKg: holdsWeight(cap, f) / G,
     friction: { thumb: faceFriction(N, 1, P.mu, P.n), fingers: faceFriction(N, fingers, P.mu, P.n) },
     act: effort <= 1 ? holds(ex, data, w, m, m / fingers, level) ?? {} : null,
-    geometry: pincerGeometry(ex, w), level, fingers,
+    geometry: pincerGeometry(ex, w), face: faceOf(ex, data, w), level, fingers,
   };
 }
 

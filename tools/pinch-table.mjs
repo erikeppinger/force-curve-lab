@@ -17,7 +17,14 @@ const data = JSON.parse(readFileSync(new URL(ex.pincer.data, root)));
 ex.pincer.fingerModel = JSON.parse(readFileSync(new URL(ex.pincer.fingerData, root)));
 delete ex.pincer.whole; // compute live
 
-const widthsOf = ([lo, hi]) => { const out = []; for (let mm = lo; mm <= hi; mm += 5) out.push(mm); return out; };
+// Every 5 mm, plus the widths the posture data was searched at in between (e.g. 52 and 55 mm in
+// the four-finger grip), so a posture found there gets its own row.
+const widthsOf = ([lo, hi], postures) => {
+  const out = new Set();
+  for (let mm = lo; mm <= hi; mm += 5) out.add(mm);
+  for (const mm of Object.values(postures?.widths ?? {})) if (mm >= lo && mm <= hi) out.add(mm);
+  return [...out].sort((a, b) => a - b);
+};
 const muSlider = ex.placement.find((p) => p.key === "mu");
 const mu = [];
 for (let m = muSlider.min; m <= muSlider.max + 1e-9; m += 0.1) mu.push(+m.toFixed(2));
@@ -46,5 +53,5 @@ write(ex.pincer.wholeData ?? "data/opensim/pinch-whole.json", table(ex, data, [4
 for (const v of ex.variants.filter((x) => x.pincer?.wholeData)) {
   const dataV = JSON.parse(readFileSync(new URL(v.pincer.data, root)));
   const exV = pinchVariant(ex, { ...v, pincer: { ...v.pincer, whole: null } });
-  write(v.pincer.wholeData, table(exV, dataV, [v.params.fingers], `${v.name} (its own posture)`, widthsOf(v.angleRange ?? ex.angleRange)));
+  write(v.pincer.wholeData, table(exV, dataV, [v.params.fingers], `${v.name} (its own posture)`, widthsOf(v.angleRange ?? ex.angleRange, dataV)));
 }

@@ -1,6 +1,7 @@
 // Pinch lift figure: the block from the front, the thumb pressing one face and the index finger
-// (standing for the fingers) the other, each in its measured posture for this width, with the
-// squeeze on each face and the friction holding the block. Geometry from pincerGeometry
+// (standing for the fingers) the other, each in its posture for this width, with the squeeze on
+// each face and the friction holding the block. With fingers lying along the face (r.face.contact)
+// the block's top edge is at the highest finger joint on it and the thumb pad at its own height. Geometry from pincerGeometry
 // (js/pincer.js: each digit a planar chain, base at the origin, flexion towards +y, the palm
 // side); drawing only.
 
@@ -31,9 +32,16 @@ export function renderPinchView(svg, { r }) {
   svg.replaceChildren();
   const G = r.geometry;
   const w = r.widthMm / 1000;
-  const thumb = placeDigit(G.thumb, -w / 2, 1);
+  const face = r.face ?? { contact: null, thumbHeight: 0 };
   const index = placeDigit(G.index, w / 2, -1);
-  const all = [...thumb.pts, ...index.pts, { x: -w / 2 - 0.02, y: -0.07 }, { x: w / 2 + 0.02, y: -0.07 }];
+  const thumb0 = placeDigit(G.thumb, -w / 2, 1), th = face.thumbHeight;
+  const thumb = { pts: thumb0.pts.map((p) => ({ x: p.x, y: p.y + th })), pad: { x: -w / 2, y: th } };
+  // The block's top edge: the highest finger joint on the face (mcp: the knuckle, the web on the
+  // edge; pip; dip), else just above the pads (a fingertip pinch).
+  const onFace = { mcp: 0, pip: 1, dip: 2 }[face.contact];
+  const faceTop = onFace != null ? index.pts[onFace].y : Math.max(0, th) + 0.012;
+  const bottom = Math.min(0, th) - 0.07;
+  const all = [...thumb.pts, ...index.pts, { x: -w / 2 - 0.02, y: bottom - 0.02 }, { x: w / 2 + 0.02, y: bottom }, { x: 0, y: faceTop }];
   const x0 = Math.min(...all.map((p) => p.x)) - 0.03, x1 = Math.max(...all.map((p) => p.x)) + 0.03;
   const y0 = Math.min(...all.map((p) => p.y)) - 0.01, y1 = Math.max(...all.map((p) => p.y)) + 0.02;
   const S = 1000; // viewBox units per metre
@@ -49,9 +57,9 @@ export function renderPinchView(svg, { r }) {
   const text = (p, s, cls, anchor = "middle") => { const q = px(p); const t = el("text", { x: q.x, y: q.y, class: `ef-label ${cls}`, "text-anchor": anchor }, svg); t.textContent = s; return t; };
 
   // The block, hanging below the pads.
-  const A = px({ x: -w / 2, y: 0.012 }), B = px({ x: w / 2, y: -0.07 });
+  const A = px({ x: -w / 2, y: faceTop }), B = px({ x: w / 2, y: bottom });
   el("rect", { x: A.x, y: A.y, width: B.x - A.x, height: B.y - A.y, class: "ef-edgeblock" }, svg);
-  text({ x: 0, y: -0.04 }, `${r.widthMm.toFixed(0)} mm`, "ef-small");
+  text({ x: 0, y: bottom + 0.03 }, `${r.widthMm.toFixed(0)} mm`, "ef-small");
   // Digits: skin, bones, joints.
   for (const [d, label] of [[thumb, "Thumb"], [index, r.fingers > 1 ? `Fingers (${r.fingers})` : "Finger"]]) {
     for (let i = 0; i < d.pts.length - 1; i++) line(d.pts[i], d.pts[i + 1], "ef-skin", 0.016);
@@ -60,15 +68,16 @@ export function renderPinchView(svg, { r }) {
     const top = d.pts.reduce((a, p) => (p.y > a.y ? p : a));
     text({ x: top.x, y: top.y + 0.008 }, label, "ef-name");
   }
-  // Squeeze (into each face) and friction (up along each face).
+  // Squeeze (into each face, where the thumb presses: the fingers' push lies opposite it) and
+  // friction (up along each face).
   if (r.squeezeN > 0) {
     const L = 0.025;
-    line({ x: -w / 2 - L - 0.01, y: 0 }, { x: -w / 2 - 0.004, y: 0 }, "ef-force", 0.003, { "marker-end": "url(#pa)" });
-    line({ x: w / 2 + L + 0.01, y: 0 }, { x: w / 2 + 0.004, y: 0 }, "ef-force", 0.003, { "marker-end": "url(#pa)" });
-    text({ x: 0, y: 0.022 }, `squeeze ${Math.round(r.squeezeN)} N each side`, "ef-share");
-    const up = (x, F) => { const h = Math.min(0.035, 0.035 * F / Math.max(1, r.W / 2)); line({ x, y: -0.06 }, { x, y: -0.06 + h }, "ef-moment", 0.0025, { "marker-end": "url(#pa)" }); };
+    line({ x: -w / 2 - L - 0.01, y: th }, { x: -w / 2 - 0.004, y: th }, "ef-force", 0.003, { "marker-end": "url(#pa)" });
+    line({ x: w / 2 + L + 0.01, y: th }, { x: w / 2 + 0.004, y: th }, "ef-force", 0.003, { "marker-end": "url(#pa)" });
+    text({ x: 0, y: bottom - 0.014 }, `squeeze ${Math.round(r.squeezeN)} N each side`, "ef-share");
+    const up = (x, F) => { const h = Math.min(0.035, 0.035 * F / Math.max(1, r.W / 2)); line({ x, y: bottom + 0.01 }, { x, y: bottom + 0.01 + h }, "ef-moment", 0.0025, { "marker-end": "url(#pa)" }); };
     up(-w / 2 + 0.006, r.friction.thumb);
     up(w / 2 - 0.006, r.friction.fingers);
-    text({ x: 0, y: -0.062 }, `friction ${Math.round(r.friction.thumb)} + ${Math.round(r.friction.fingers)} N`, "ef-small");
+    text({ x: 0, y: bottom + 0.008 }, `friction ${Math.round(r.friction.thumb)} + ${Math.round(r.friction.fingers)} N`, "ef-small");
   }
 }

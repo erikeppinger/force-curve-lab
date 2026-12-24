@@ -842,7 +842,7 @@ function phaseAt(angle) {
 /** Legend for the torque chart: one entry per joint for multi-joint lifts. */
 function buildLegend(ex) {
   const items = ex.model === "pinch"
-    ? [["primary", "Squeeze needed"], ["strength", "Most the hand squeezes"], ["dash", "Comparison (dashed)"]]
+    ? [["primary", "Squeeze needed"], ["strength", "Squeeze at the largest block"], ["dash", "Comparison (dashed)"]]
     : ex.model === "finger"
     ? [...ex.fingers.order.map((id) => [`fi-${id}`, ex.fingers.labels[id]]), ["dash", "Comparison (dashed)"]]
     : ex.model === "multi"
@@ -1045,8 +1045,8 @@ function renderFinger() {
   $("zoom3d-buttons").hidden = !(view === "muscles");
   if (view === "muscles") {
     const prims = handScene3d(ex.handModel.geometry.postures[v.id] ?? Object.values(ex.handModel.geometry.postures)[0], set.fingers);
-    // Frame the hand (bones, small margin); forearm muscle paths run off the edge and are clipped.
-    draw3d($("figure"), prims, state.cam, bounds3d([prims.filter((p) => p.bone)], state.cam, 0.025));
+    // Frame the hand (bones, small margin); forearm muscle paths fade out over the margin.
+    draw3d($("figure"), prims, state.cam, bounds3d([prims.filter((p) => p.bone)], state.cam, 0.025), 0.025);
   } else if (view === "fingers") renderFingersView($("figure"), { set, exercise: ex, P, pipDeg: state.angle });
   else if (view === "hand") renderHandView($("figure"), { set, P });
   else renderArmView($("figure"), { arm: r.arm, P, loadKg: state.loadKg });
@@ -1149,7 +1149,7 @@ function renderPinch() {
     const prims = [...handScene3d(geo[key], null, pinchValueOf(r.act)), ...pinchBlock(geo[key], +key.slice(1), r.shares ? Object.keys(r.shares) : ["index", "middle"])];
     $("figure-title").textContent = `Hand and block, 3D (${key.slice(1)} mm; drag to turn)`;
     $("figure").setAttribute("aria-label", "The ARMS hand model holding the block: muscle bellies (thick) and tendons (thin) shaded by effort");
-    draw3d($("figure"), prims, state.cam, bounds3d([prims.filter((p) => p.bone || p.block)], state.cam, 0.02));
+    draw3d($("figure"), prims, state.cam, bounds3d([prims.filter((p) => p.bone || p.block)], state.cam, 0.02), 0.02);
   } else {
     $("figure-title").textContent = "Block and digits, front view";
     $("figure").setAttribute("aria-label", "The pinch block from the front with the thumb and the fingers pressing its faces");
@@ -1686,8 +1686,11 @@ const ZOOM3D_MAX = 8;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // While the figure is being turned, its frame keeps the size it had when the drag began (only
 // re-centred on the scene), so turning never rescales it; letting go refits it to the new view.
+// `fade` (in the scene's units, the bounds' margin): the figure fades out over the outer part of
+// that margin instead of being cut at the frame, for scenes framed on part of what they draw (the
+// hand models' forearm muscles).
 let lastFrame3d = null, turning3d = null;
-function draw3d(svg, prims, cam, V0) {
+function draw3d(svg, prims, cam, V0, fade = 0) {
   let V = V0;
   if (turning3d) {
     const cx = (V0.x0 + V0.x1) / 2, cy = (V0.y0 + V0.y1) / 2;
@@ -1697,8 +1700,22 @@ function draw3d(svg, prims, cam, V0) {
   const w = V.x1 - V.x0, h = V.y1 - V.y0, { k, ox, oy } = zoom3d;
   const x0 = V.x0 + ox * w, y1 = V.y1 - oy * h;
   renderView3d(svg, prims, cam, k === 1 ? V : { x0, x1: x0 + w / k, y0: y1 - h / k, y1 });
+  if (fade > 0) fadeEdges(svg, (fade * svg.viewBox.baseVal.width * k) / w);
   $("zoom3d-in").disabled = k >= ZOOM3D_MAX - 1e-9;
   $("zoom3d-out").disabled = $("zoom3d-fit").disabled = k === 1;
+}
+/** Fade a figure out towards its frame over `m` viewBox units: a mask of a blurred, inset white rectangle. */
+function fadeEdges(svg, m) {
+  const NS = "http://www.w3.org/2000/svg", vb = svg.viewBox.baseVal;
+  const mk = (name, attrs, parent) => { const n = document.createElementNS(NS, name); for (const a in attrs) n.setAttribute(a, attrs[a]); parent?.appendChild(n); return n; };
+  const defs = mk("defs", {}), id = `fade3d-${svg.id}`;
+  const f = mk("filter", { id: `${id}-blur`, x: "-50%", y: "-50%", width: "200%", height: "200%" }, defs);
+  mk("feGaussianBlur", { stdDeviation: (m / 4).toFixed(2) }, f);
+  const mask = mk("mask", { id, maskUnits: "userSpaceOnUse", x: vb.x, y: vb.y, width: vb.width, height: vb.height }, defs);
+  mk("rect", { x: vb.x + m / 2, y: vb.y + m / 2, width: Math.max(0, vb.width - m), height: Math.max(0, vb.height - m), fill: "white", filter: `url(#${id}-blur)` }, mask);
+  const g = mk("g", { mask: `url(#${id})` });
+  g.append(...svg.childNodes);
+  svg.append(defs, g);
 }
 /** Zoom to `k`, keeping the point at (fx, fy) (fractions across and down the current view) in place. */
 function zoom3dTo(k, fx = 0.5, fy = 0.5) {

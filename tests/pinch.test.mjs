@@ -211,3 +211,14 @@ test("3D hands: each muscle path splits into belly and tendon at the model's ten
     assert.ok(prims.filter((p) => p.bone).every((p) => /back/.test(p.cls))); // see-through: the far side shows
   }
 });
+
+test("2D figure data: the four-finger grip says how the fingers meet the face and where the thumb presses; the tip pinch has pads only", () => {
+  const opts = { loadKg: 10, placement: { level: "whole" } };
+  const narrow = analyzePinch(ex, ex.pincer.arms, v("four-fingers"), 30, opts);
+  const wide = analyzePinch(ex, ex.pincer.arms, v("four-fingers"), 60, opts);
+  assert.equal(narrow.face.contact, "mcp"); // the whole finger on the face: the block's top edge at the knuckle
+  assert.equal(wide.face.contact, "pip"); // bent at the middle joint: the top edge there
+  for (const r of [narrow, wide]) assert.ok(r.face.thumbHeight > 0 && r.face.thumbHeight < 0.08, `${r.face.thumbHeight}`); // the thumb pad above the finger pad (5–60 mm in the ARMS postures)
+  const tip = analyzePinch(ex, ex.pincer.arms, v("two-fingers"), 50, opts);
+  assert.deepEqual(tip.face, { contact: null, thumbHeight: 0 });
+});
