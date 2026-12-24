@@ -190,7 +190,7 @@
       "joint": "hip",
       "weight": [[0, 0.8], [120, 1]],
       "note": "With the glutes, hold the hip angle against the cable pulling the trunk forward.",
-      "source": "TODO: check against EMG literature",
+      "source": "TODO: no hip extensor EMG found for the seated row (searched 2026-12-24)",
       "draw3d": {"seg": "thigh", "side": "posterior", "along": [0.12, 0.36], "offset": 0.06, "w": 0.06}
     },
     {
@@ -203,7 +203,7 @@
       "joint": "hip",
       "weight": [[0, 0.8], [90, 1], [130, 1]],
       "note": "Main hip extensor.",
-      "source": "TODO: check against EMG literature",
+      "source": "TODO: no hip extensor EMG found for the seated row (searched 2026-12-24)",
       "draw3d": {"seg": "thigh", "side": "posterior", "along": [0, 0.12], "offset": 0.06, "w": 0.09}
     },
     {

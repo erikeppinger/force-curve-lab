@@ -176,7 +176,7 @@
             "label": "Even (illustrative)",
             "points": [[0, 0.3], [20, 0.34], [45, 0.34]],
             "note": "Effective radius in metres: joint torque per unit of stack weight, including any lever or pulley ratio. Illustrative shape, not measured from a specific machine.",
-            "source": "TODO: replace with a measured profile for a real machine"
+            "source": "TODO: no measured profile of a real machine found (searched 2026-12-24)"
           },
           {
             "id": "falling",
@@ -219,7 +219,7 @@
             "label": "Even (illustrative)",
             "points": [[0, 0.3], [20, 0.34], [45, 0.34]],
             "note": "Effective radius in metres: joint torque per unit of stack weight. Illustrative shape, as for the standing machine.",
-            "source": "TODO: replace with a measured profile for a real machine"
+            "source": "TODO: no measured profile of a real machine found (searched 2026-12-24)"
           },
           {
             "id": "falling",

@@ -164,7 +164,7 @@
             "label": "Illustrative cam",
             "points": [[0, 0.34], [20, 0.34], [60, 0.3]],
             "note": "Effective radius in metres: joint torque per unit of stack weight. Illustrative shape.",
-            "source": "TODO: replace with a measured profile for a real machine"
+            "source": "TODO: no measured profile of a real machine found (searched 2026-12-24)"
           },
           {
             "id": "round",

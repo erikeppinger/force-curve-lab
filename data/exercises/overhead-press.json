@@ -136,7 +136,7 @@
       "joint": "shoulder-rotation",
       "weight": [[-60, 1], [180, 1]],
       "note": "External rotators of the rotator cuff: hold the upper arm from turning inwards.",
-      "source": "TODO: check against EMG literature",
+      "source": "Not modelled from EMG: follows the rotation torque. Townsend H, Jobe FW, Pink M, Perry J (1991). Electromyographic analysis of the glenohumeral muscles during a baseball rehabilitation program. Am J Sports Med 19(3):264–272. doi:10.1177/036354659101900309 (military press: infraspinatus and teres minor below 50% of a manual muscle test, no number given)",
       "sign": 1,
       "draw3d": {"seg": "upperArm", "side": "posterior", "along": [-0.07, -0.01], "offset": 0.05, "w": 0.04}
     },

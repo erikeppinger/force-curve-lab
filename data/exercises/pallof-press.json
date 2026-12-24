@@ -49,7 +49,7 @@
       "joint": "rotation",
       "weight": [[0, 1], [100, 1]],
       "note": "The main trunk rotators: the external oblique on one side works with the internal oblique on the other to stop the twist.",
-      "source": "TODO: no Pallof press EMG read yet",
+      "source": "TODO: no Pallof press EMG levels found (searched 2026-12-24; only a conference abstract with four people)",
       "draw": {"seg": "trunk", "along": [0.05, 0.33], "offset": 0.05, "w": 0.05}
     },
     {
@@ -62,7 +62,7 @@
       "joint": "rotation",
       "weight": [[0, 0.4], [100, 0.4]],
       "note": "Braces the trunk; not a rotator itself.",
-      "source": "TODO: no Pallof press EMG read yet",
+      "source": "TODO: no Pallof press EMG levels found (searched 2026-12-24; only a conference abstract with four people)",
       "draw": {"seg": "trunk", "along": [0.15, 0.23], "offset": 0.07, "w": 0.05}
     },
     {
@@ -76,7 +76,7 @@
       "joint": "sidebend",
       "weight": [[0, 0.6], [100, 0.6]],
       "note": "Hold against the sideways pull bending the trunk towards the cable.",
-      "source": "TODO: no Pallof press EMG read yet",
+      "source": "TODO: no Pallof press EMG levels found (searched 2026-12-24; only a conference abstract with four people)",
       "draw": {"seg": "trunk", "along": [0.12, 0.26], "offset": -0.05, "w": 0.05}
     }
   ],

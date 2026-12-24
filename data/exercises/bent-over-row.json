@@ -243,8 +243,8 @@
       "driver": "jointEffort",
       "joint": "hip",
       "weight": [[0, 0.8], [90, 1]],
-      "note": "Hold the hip bend (with the glutes) and pull the knee back: the knee torque here is a flexor one, as in the Romanian deadlift.",
-      "source": "TODO: check against EMG literature",
+      "note": "Hold the hip bend (with the glutes) and pull the knee back: the knee torque here is a flexor one, as in the Romanian deadlift. Measured in a standing bent-over row: 12.5% of maximum (biceps femoris) against 19% for the gluteus maximus; the model gives both the same share.",
+      "source": "Fenwick CMJ, Brown SHM, McGill SM (2009). Comparison of different rowing exercises: trunk muscle activation and lumbar spine motion, load, and stiffness. J Strength Cond Res 23(5):1408–1417. doi:10.1519/JSC.0b013e3181b07334 (7 men; surface EMG, % of maximal contraction; equal weights for both muscles are an estimate, TODO)",
       "draw3d": {"seg": "thigh", "side": "posterior", "along": [0.12, 0.36], "offset": 0.06, "w": 0.06}
     },
     {
@@ -256,8 +256,8 @@
       "driver": "jointEffort",
       "joint": "hip",
       "weight": [[0, 0.8], [90, 1], [130, 1]],
-      "note": "Main hip extensor.",
-      "source": "TODO: check against EMG literature",
+      "note": "Main hip extensor. 19% of maximum in a standing bent-over row (Fenwick et al.).",
+      "source": "Fenwick CMJ, Brown SHM, McGill SM (2009). Comparison of different rowing exercises: trunk muscle activation and lumbar spine motion, load, and stiffness. J Strength Cond Res 23(5):1408–1417. doi:10.1519/JSC.0b013e3181b07334 (7 men; surface EMG, % of maximal contraction; equal weights for both muscles are an estimate, TODO)",
       "draw3d": {"seg": "thigh", "side": "posterior", "along": [0, 0.12], "offset": 0.06, "w": 0.09}
     },
     {

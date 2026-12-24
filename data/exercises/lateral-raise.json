@@ -222,7 +222,7 @@
             "label": "Illustrative cam",
             "points": [[0, 0.3], [30, 0.36], [60, 0.38], [90, 0.34]],
             "note": "Effective radius in metres: joint torque per unit of stack weight, including any lever or pulley ratio. Illustrative shape, not measured from a specific machine.",
-            "source": "TODO: replace with a measured profile (torque per kg at each angle) for a real machine"
+            "source": "TODO: no measured profile (torque per kg at each angle) of a real machine found (searched 2026-12-24)"
           },
           {
             "id": "round",

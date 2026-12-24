@@ -188,7 +188,7 @@
       "joint": "hips",
       "weight": [[0, 1]],
       "note": "Standing, they turn the pelvis over the feet: the hip on the cable's side turns out (glutes, deep rotators), the other turns in. Seated they do nothing here.",
-      "source": "TODO: no axe chop EMG read yet"
+      "source": "TODO: no axe chop EMG levels found (searched 2026-12-24)"
     },
     {
       "id": "latissimus",
@@ -201,7 +201,7 @@
       "sign": 1,
       "weight": [[0, 1], [180, 1]],
       "note": "Holds the straight arms down against the high cable's upward pull (shoulder extension). It also helps twist the trunk: in seated trunk rotation the lat on the side turned towards was one of the main movers, with the opposite external oblique and the same-side internal oblique (Fan et al. 2014, surface EMG); the model doesn't count that share here.",
-      "source": "TODO: no axe chop EMG read yet. Trunk rotation: Fan JZ, Liu X, Ni GX (2014). Angular velocity affects trunk muscle strength and EMG activation during isokinetic axial rotation. Biomed Res Int 2014:623191. doi:10.1155/2014/623191"
+      "source": "TODO: no axe chop EMG levels found (searched 2026-12-24). Trunk rotation: Fan JZ, Liu X, Ni GX (2014). Angular velocity affects trunk muscle strength and EMG activation during isokinetic axial rotation. Biomed Res Int 2014:623191. doi:10.1155/2014/623191"
     },
     {
       "id": "anterior-deltoid",
@@ -214,7 +214,7 @@
       "sign": -1,
       "weight": [[0, 1], [180, 1]],
       "note": "Hold the straight arms up against the low cable's downward pull (shoulder flexion).",
-      "source": "TODO: no axe chop EMG read yet"
+      "source": "TODO: no axe chop EMG levels found (searched 2026-12-24)"
     }
   ],
   "phases": [
