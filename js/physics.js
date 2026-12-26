@@ -90,6 +90,31 @@ export function camChoice(variant) {
     hint: "Machines differ in the cam (or linkage) between the weight stack and the arm, and that sets how the resistance changes through the movement. Pick the one closest to your machine; each shape's source is in Expert mode and on the model page." };
 }
 
+/** A held handle's diameter (m): the set-up's `handle` choice in inches, else the variant's `grip.diameter`. */
+export const handleDiameter = (variant, placement) => (placement?.handle != null ? Number(placement.handle) * 0.0254 : variant.grip?.diameter ?? 0.06);
+
+/**
+ * The grip a turning handle needs (wrist wrench): the strap's pull acts at the handle's surface, so
+ * the hand must stop it turning by friction. The whole hand rubs on the handle, so a grip G (as a
+ * grip meter shows it: one side only) holds μ · turn · G: grip ≥ weight ÷ (turn · μ), `turn` measured
+ * on cylinders (2 for two flat faces). Capacity: a typical maximal grip
+ * × the wrist angle's factor × the handle size's factor (grip falls with a thicker handle) × the
+ * strength slider's share of its default. Null when the variant holds no such handle.
+ */
+export function gripDemand(exercise, variant, angleDeg, { loadKg, placement, peakTorqueNm }) {
+  const G0 = exercise.gripStrength;
+  if (!variant.grip || !G0) return null;
+  const mu = Number(placement?.mu ?? variant.grip.mu ?? 0.6);
+  const d = handleDiameter(variant, placement);
+  const turn = G0.turn, needN = (loadKg * G) / (turn * mu);
+  // Only inside the measured range (± 1 cm around the fit, Grant et al.): beyond it the factor is held.
+  const cm = (d - G0.fitDiameter) * 100, cmIn = Math.max(-1, Math.min(1, cm));
+  const size = G0.perCmThicker ** cmIn;
+  const strength = (peakTorqueNm ?? exercise.defaults?.peakTorqueNm ?? 1) / (exercise.defaults?.peakTorqueNm ?? 1);
+  const capacityN = G0.maxN * interp(G0.wrist.points, angleDeg) * size * strength;
+  return { needN, capacityN, effort: needN / capacityN, mu, turn, diameter: d, sizeHeld: cm !== cmIn };
+}
+
 export function loadForce(exercise, variant, p, angleDeg, { loadKg, pulley, bodyMassKg = 75, placement }) {
   const { load } = variant;
   const mag = loadKg * G;
@@ -121,7 +146,10 @@ export function loadForce(exercise, variant, p, angleDeg, { loadKg, pulley, body
     return { x: -F * g.x, y: -F * g.y, mag: F * Math.hypot(g.x, g.y), at: p.tip };
   }
   const [a, b] = load.on === "proximal" ? [p.base, p.mid] : [p.mid, p.tip];
-  const at = load.on ? { x: a.x + (b.x - a.x) * load.along, y: a.y + (b.y - a.y) * load.along } : p.tip;
+  let at = load.on ? { x: a.x + (b.x - a.x) * load.along, y: a.y + (b.y - a.y) * load.along } : p.tip;
+  // `strap` (wrist wrench): a strap wound on the handle hangs from it tangentially, so its line
+  // stays a handle radius to one side of the handle's centre (`dir`, fixed in the frame) at every angle.
+  if (load.strap) { const r = handleDiameter(variant, placement) / 2; at = { x: at.x + load.strap.dir.x * r, y: at.y + load.strap.dir.y * r }; }
   return { x: mag * g.x, y: mag * g.y, mag: mag * Math.hypot(g.x, g.y), at };
 }
 
@@ -361,7 +389,21 @@ export function analyze(exercise0, variant0, angleDeg, opts0) {
 
   const pulley = variant.load.type === "cable" || variant.load.type === "band" ? (opts.pulley ?? variant.load.pulley) : undefined;
   if (leanDeg && pulley) p.pulley = pulley;
-  return { angle: angleDeg, pose: p, force: f, limbs, jointTorque, loadTorque, limbTorque, stabiliserDemand, momentArm, momentArmFoot, capacity, effort, strengthScale, placement: opts.placement, ...(crossOut ? { cross: crossOut } : {}), ...(hip ? { hip } : {}), ...(bendSpec ? { knee: bendVal, bend: bendVal, ...(outOfPlane ? { bendOutOfPlane: true } : {}) } : {}), ...(leanDeg ? { pulley, gravity: variant.gravity } : {}) };
+  const grip = gripDemand(exercise0, variant0, angleDeg, opts);
+  if (grip) {
+    // The most the hand can pull here (wrist wrench, plates starting on the floor): the wrist's limit
+    // (its strength left after the hand's own weight, over the strap's lever per kg) and the grip's
+    // (turn × μ × grip strength); the smaller one decides. Heavier plates stay on the floor: an overcoming
+    // isometric at that limit.
+    const g = gravityOf(variant), gm = Math.hypot(g.x, g.y) || 1;
+    const leverPerKg = (-w * cross(sub(f.at, p.joint), { x: (G * g.x) / gm, y: (G * g.y) / gm }));
+    // null: the strap's lever about the wrist has reversed (wrist bent far enough the other way), so the wrist holds nothing.
+    grip.wristMaxKg = leverPerKg > 1e-9 ? Math.max(0, (capacity - limbTorque) / leverPerKg) : null;
+    grip.gripMaxKg = (grip.turn * grip.mu * grip.capacityN) / G;
+    grip.maxKg = grip.wristMaxKg == null ? grip.gripMaxKg : Math.min(grip.wristMaxKg, grip.gripMaxKg);
+    grip.limit = grip.wristMaxKg == null || grip.gripMaxKg <= grip.wristMaxKg ? "grip" : "wrist";
+  }
+  return { angle: angleDeg, pose: p, force: f, limbs, jointTorque, loadTorque, limbTorque, stabiliserDemand, momentArm, momentArmFoot, capacity, effort, strengthScale, placement: opts.placement, ...(grip ? { grip } : {}), ...(crossOut ? { cross: crossOut } : {}), ...(hip ? { hip } : {}), ...(bendSpec ? { knee: bendVal, bend: bendVal, ...(outOfPlane ? { bendOutOfPlane: true } : {}) } : {}), ...(leanDeg ? { pulley, gravity: variant.gravity } : {}) };
 }
 
 /** The variant's strength factor: `strengthScale.points` (by joint angle, or by `at[sc.by]`) or `.factor`; 1 if none. */

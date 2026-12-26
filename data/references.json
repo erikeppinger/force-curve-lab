@@ -1086,17 +1086,6 @@
       "sample": "22 physically active men"
     },
     {
-      "key": "Dodds 2014",
-      "match": "Dodds RM, Syddall HE",
-      "group": "Body data",
-      "citation": "Dodds RM, Syddall HE, Cooper R, et al. (2014). Grip strength across the life course: normative data from twelve British studies. PLoS ONE 9(12):e113637.",
-      "url": "https://doi.org/10.1371/journal.pone.0113637",
-      "usedFor": "The holding loads' grip effort: typical maximal grip (men 51 kg, women 31 kg).",
-      "sex": "both",
-      "sample": "49,964 adults (26,687 women)",
-      "uses": "the men's peak; women's given in the note"
-    },
-    {
       "key": "Tan 1993",
       "match": "Tan JC, Parnianpour M",
       "group": "Strength curves",
@@ -1554,6 +1543,78 @@
       "usedFor": "Pec deck and hip abduction: only the direction of the estimated cam shapes (rising, falling).",
       "sex": "none",
       "sample": "maker's product descriptions"
+    },
+    {
+      "key": "Mogk 2003",
+      "match": "Mogk JPM, Keir PJ",
+      "group": "Strength curves",
+      "citation": "Mogk JPM, Keir PJ (2003). The effects of posture on forearm muscle loading during gripping. Ergonomics 46(9):956–975.",
+      "url": "https://doi.org/10.1080/0014013031000107595",
+      "usedFor": "Wrist wrench: grip strength by wrist angle.",
+      "sex": "unknown",
+      "sample": "TODO: not checked"
+    },
+    {
+      "key": "Grant 1992",
+      "match": "Grant KA, Habes DJ",
+      "group": "Strength curves",
+      "citation": "Grant KA, Habes DJ, Steward LL (1992). An analysis of handle designs for reducing manual effort: the influence of grip diameter. Int J Ind Ergon 10(3):199–206.",
+      "url": "https://stacks.cdc.gov/view/cdc/204116",
+      "usedFor": "Wrist wrench: grip strength by handle thickness.",
+      "sex": "men",
+      "sample": "16 men"
+    },
+    {
+      "key": "Seo 2008",
+      "match": "Seo NJ, Armstrong TJ, Ashton-Miller JA",
+      "group": "Strength curves",
+      "citation": "Seo NJ, Armstrong TJ, Ashton-Miller JA, Chaffin DB (2008). Wrist strength is dependent on simultaneous power grip intensity. Ergonomics 51(10):1594–1605.",
+      "url": "https://doi.org/10.1080/00140130802216925",
+      "usedFor": "Wrist wrench: wrist strength while gripping hard.",
+      "sex": "both",
+      "sample": "6 men, 6 women, 18–35 years",
+      "uses": "the men's mean, scaled to full grip with the whole group's change"
+    },
+    {
+      "key": "Seo & Armstrong 2008",
+      "match": "Investigation of grip force, normal force",
+      "group": "Strength curves",
+      "citation": "Seo NJ, Armstrong TJ (2008). Investigation of grip force, normal force, contact area, hand size, and handle size for cylindrical handles. Hum Factors 50(5):734–744.",
+      "url": "https://doi.org/10.1518/001872008X354192",
+      "usedFor": "Wrist wrench: how hard the whole hand presses on a round handle, against a grip meter's reading (2.3 times).",
+      "sex": "both",
+      "sample": "15 adults over two studies"
+    },
+    {
+      "key": "Seo & Armstrong 2011",
+      "match": "Effect of elliptic handle shape",
+      "group": "Strength curves",
+      "citation": "Seo NJ, Armstrong TJ (2011). Effect of elliptic handle shape on grasping strategies, grip force distribution, and twisting ability. Ergonomics 54(10):961–970.",
+      "url": "https://doi.org/10.1080/00140139.2011.606923",
+      "usedFor": "Wrist wrench: turning force on round handles against friction × pressing force.",
+      "sex": "both",
+      "sample": "3 men, 3 women"
+    },
+    {
+      "key": "Dodds 2014",
+      "match": "Dodds RM, Syddall HE",
+      "group": "Body data",
+      "citation": "Dodds RM, Syddall HE, Cooper R, et al. (2014). Grip strength across the life course: normative data from twelve British studies. PLoS ONE 9(12):e113637.",
+      "url": "https://doi.org/10.1371/journal.pone.0113637",
+      "usedFor": "Wrist wrench and the holding loads' grip effort: typical maximal grip (men 51 kg, women 31 kg).",
+      "sex": "both",
+      "sample": "49,964 adults (26,687 women)",
+      "uses": "the men's peak; women's given in the note"
+    },
+    {
+      "key": "Susta 2009",
+      "match": "Susta D, O'Connell R",
+      "group": "Strength curves",
+      "citation": "Susta D, O'Connell R (2009). Wrist position affects hand-grip strength in tennis players. ISBS conference proceedings.",
+      "url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/3224",
+      "usedFor": "Wrist wrench: grip at the end of the wrist's range.",
+      "sex": "men",
+      "sample": "37 male tennis players"
     },
     {
       "key": "Bourne 2011",

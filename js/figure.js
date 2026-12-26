@@ -244,6 +244,15 @@ export function renderFigure(svg, { exercise, variant: variant0, result, activat
   }
   for (const j of [base, mid]) circle(svg, j, 0.022 / k, "joint");
 
+  // A strap handle (wrist wrench): the handle in the hand, the strap down from its surface to the plates.
+  const handleR = variant.load.strap ? result.grip.diameter / 2 : 0;
+  if (handleR) {
+    const plates = add(result.force.at, unit(result.force), 0.5);
+    seg(svg, result.force.at, plates, "strap", 0.008);
+    circle(svg, plates, 0.1, "weight");
+    circle(svg, tip, handleR, "strap-handle");
+  }
+
   // Hand (wrist exercises): palm and fingers curled round the handle on the palm side, so a palm-up
   // and a palm-down curl look different. exercise.hand.palmSide: +1/−1 along the segment's normal
   // (the side muscle offsets use); exercise.hand.label is printed in the corner.
@@ -254,16 +263,17 @@ export function renderFigure(svg, { exercise, variant: variant0, result, activat
     const L = Math.hypot(tip.x - mid.x, tip.y - mid.y);
     const at = (t, off) => add(add(mid, u, t * L), n, off);
     // Fingers: out from the palm side, round the handle at the tip and back underneath.
-    const pts = [at(0.35, 0.04), at(0.95, 0.045), at(1.3, 0.03), at(1.42, 0), at(1.3, -0.03)].map(toPx);
+    const round = handleR + 0.012, around = (deg) => add(add(tip, n, round * Math.cos((deg * Math.PI) / 180)), u, round * Math.sin((deg * Math.PI) / 180));
+    const pts = (handleR ? [at(0.35, 0.04), ...[0, 30, 60, 90, 120, 150].map(around)] : [at(0.35, 0.04), at(0.95, 0.045), at(1.3, 0.03), at(1.42, 0), at(1.3, -0.03)]).map(toPx);
     const line = pts.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(" ");
     el("polyline", { points: line, class: "hand-outline", "stroke-width": 0.026 * S, fill: "none" }, svg);
     el("polyline", { points: line, class: "hand-fingers", "stroke-width": 0.016 * S, fill: "none" }, svg);
     const lab = el("text", { x: 8, y: 22, class: "fig-label hand-label" }, svg);
-    lab.textContent = exercise.hand.label;
+    lab.textContent = variant.handLabel ?? exercise.hand.label;
   }
 
   // Load at the tip
-  if (variant.load.type === "gravity" && result.force.mag > 0) {
+  if (variant.load.type === "gravity" && result.force.mag > 0 && !handleR) {
     const w = circle(svg, result.force.at, variant.equipment.startsWith("Dumbbell") || variant.equipment.startsWith("Ankle") ? 0.055 : 0.09, "weight");
     if (k > 2) w.setAttribute("opacity", "0.35"); // zoomed: the plate is larger than the hand; keep the hand visible
   } else if (variant.load.type === "cable" || variant.load.type === "band") {

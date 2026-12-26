@@ -89,8 +89,8 @@ for (const id of single) {
       if (v.strengthScale) {
         const sc = v.strengthScale;
         assert.ok(sc.note && sc.source, `${v.id}: strength scale note and source`);
-        // Points may go higher: they reshape the curve (e.g. the knee-straight calf near the top of the raise).
-        assert.ok(sc.points ? sorted(sc.points) && sc.points.every(([, f]) => f > 0.3 && f < 3) : sc.factor > 0.3 && sc.factor < 1.5, `${v.id}: strength scale`);
+        // Up to 2: the wrist wrench's 1.72 (measured while gripping hard, another device). Points may go higher: they reshape the curve (e.g. the knee-straight calf near the top of the raise).
+        assert.ok(sc.points ? sorted(sc.points) && sc.points.every(([, f]) => f > 0.3 && f < 3) : sc.factor > 0.3 && sc.factor < 2, `${v.id}: strength scale`);
       }
       if (v.load.type === "machine") {
         // Every cam shape on offer: sorted points, a note and a source; ids unique, labels for the choice.
