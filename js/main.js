@@ -16,6 +16,7 @@ import { renderNumbers, renderExpertInline, muscleSourceLine, sexTag, sampleText
 import { handScene3d, pinchValueOf, pinchBlock } from "./handfig3d.js";
 import { analyzePinch, samplePinch } from "./pinchlift.js";
 import { renderPinchView } from "./pinchfig.js";
+import { renderWristView } from "./wristfig.js";
 
 const EXERCISES = [
   "biceps-curl", "triceps-extension", "wrist-curl", "reverse-wrist-curl", "edge-lift", "pinch-lift", "lateral-raise", "front-raise", "chest-fly", "straight-arm-pulldown",
@@ -180,13 +181,20 @@ const stackRests = (ex, v) => ["machine", "cable"].includes(v.load?.type) || (ex
 const STACK_NOTE = "The weight stack rests on its pins until you lift it: the curves start at the moment it comes off, and each angle shows what it takes to hold the load there or move it slowly.";
 
 function setVariant(id, pulley, load, placement) {
+  const leavingRange = state.exercise.variants.find((x) => x.id === state.variantId)?.loadRange;
   state.variantId = id;
   const v = variant();
   $("angle-note").textContent = [v.angleNote ?? state.exercise.angleNote, stackRests(state.exercise, v) ? STACK_NOTE : ""].filter(Boolean).join(" ");
   applyRange(v);
   // Machines, cables and ankle weights need very different loads: use the variant's default.
   // A load from a link is kept inside the slider's range.
-  const kg = load != null ? Math.min(+$("load").max, Math.max(+$("load").min, load)) : v.defaultLoadKg;
+  // A variant's own load range (`loadRange`: the wrist wrench takes far more than a curl), else the exercise's.
+  if (state.exercise.variants.some((x) => x.loadRange)) {
+    [$("load").min, $("load").max, $("load").step] = v.loadRange ?? state.exercise.ui.load;
+    state.loadKg = Math.min(+$("load").max, state.loadKg);
+    $("load").value = state.loadKg; $("load-out").textContent = `${state.loadKg} kg`;
+  }
+  const kg = load != null ? Math.min(+$("load").max, Math.max(+$("load").min, load)) : v.defaultLoadKg ?? (leavingRange ? state.exercise.defaults.loadKg : null);
   if (kg != null) { state.loadKg = kg; $("load").value = kg; $("load-out").textContent = `${kg} kg`; }
   state.pulley = anchored(v) ? { ...(pulley ?? v.load.pulley) } : null;
   $("variant").value = id;
@@ -212,7 +220,7 @@ function setVariant(id, pulley, load, placement) {
     state.angle = state.exercise.defaults.angle;
     $("angle").value = state.angle;
   }
-  // A variant that is a hold (the one-arm lock-off): it starts at its held angle and has nothing to play;
+  // A variant that is a hold (the one-arm lock-off, the wrist wrench): it starts at its held angle and has nothing to play;
   // the slider then compares holds at other angles.
   if (v.hold) {
     if (state.playing) setPlaying(false);
@@ -1282,7 +1290,8 @@ function renderView() {
     figureInsets($("figure"), ex, v, r); // the machine's cam, the feet turned in or out, as in 2D
   } else {
     const frame = state.zoom ? zoomBounds(ex, v, main.map((s) => s.pose)) : bounds;
-    renderFigure($("figure"), { exercise: ex, variant: v, result: r, activation: act, pulley: state.pulley, bounds: frame });
+    if (state.zoom && ex.hand) renderWristView($("figure"), { exercise: ex, variant: v, result: r, activation: act }); // the wrist exercises' own close-up
+    else renderFigure($("figure"), { exercise: ex, variant: v, result: r, activation: act, pulley: state.pulley, bounds: frame });
   }
 
   const bands = (v.phases ?? ex.phases).map((p) => ({ from: p.range[0], to: p.range[1], label: p.name }));
@@ -1302,7 +1311,12 @@ function renderView() {
   const effortSeries = [
     ...(cmp ? [{ points: cmp.map((s) => [s.angle, s.effort * 100]), className: "compare" }] : []),
     { points: main.map((s) => [s.angle, s.effort * 100]), className: "primary" },
+    // A turning handle (wrist wrench): the grip's effort too.
+    ...(main[0]?.grip ? [{ points: main.map((s) => [s.angle, s.grip.effort * 100]), className: "grip" }] : []),
   ];
+  $("effort-hint").textContent = r.grip
+    ? "Joint torque ÷ strength at each angle (the peak is the sticking point). Orange: the grip, the squeeze that stops the handle turning ÷ grip strength at that wrist angle."
+    : "Joint torque ÷ strength at each angle. The peak is the sticking point.";
   renderChart($("effort-chart"), { onScrub: scrubAngle,
     xRange: chartRange(), yMax: Math.max(100, ...effortSeries.flatMap((s) => s.points.map((p) => p[1]))),
     series: effortSeries, bands, marker: state.angle,
@@ -1314,16 +1328,20 @@ function renderView() {
   $("ro-torque").textContent = `${Math.max(0, r.jointTorque).toFixed(1)} Nm`;
   $("ro-arm").textContent = r.force.mag > 0 ? `${Math.abs(r.momentArm * 100).toFixed(1)} cm` : "—";
   $("ro-limb").hidden = !r.limbs.length;
-  $("ro-limb").textContent = `Includes ${r.limbTorque.toFixed(1)} Nm from the ${ex.segments.massLabel ?? "limb"}'s own weight; the moment arm is the load's.`;
+  $("ro-limb").textContent = `Includes ${r.limbTorque.toFixed(1)} Nm from the ${ex.segments.massLabel ?? (ex.hand ? "hand" : "limb")}'s own weight; the moment arm is the load's.`
+    + (r.grip ? ` Grip: the strap turns the handle, so the hand needs ${Math.round(r.grip.needN)} N of grip (weight ÷ (${r.grip.turn} × μ ${r.grip.mu.toFixed(2)})), ${Math.round(r.grip.effort * 100)}% of its grip strength at this wrist angle and handle size${r.grip.sizeHeld ? " (grip strength by handle size is measured only from 4.3 to 6.3 cm; beyond that it is held at the edge value, so a thicker handle is probably harder than shown)" : ""}. The most this hand pulls here: ${r.grip.maxKg.toFixed(1)} kg, limited by the ${r.grip.limit} (wrist ${r.grip.wristMaxKg == null ? "no load at this angle" : r.grip.wristMaxKg.toFixed(1) + " kg"}, grip ${r.grip.gripMaxKg.toFixed(1)} kg).` : "");
   $("ro-effort").textContent = `${(r.effort * 100).toFixed(0)}%`;
   $("ro-effort").classList.toggle("over", r.effort > 1);
-  const over = r.effort > 1;
+  // The wrist wrench: plates heavier than the most the hand pulls stay on the floor (an overcoming isometric).
+  const over = r.effort > 1 || r.grip?.effort > 1;
   // A limb that would sink into the floor (e.g. a lying leg raise with the knees bent, low down).
   const sink = belowFloor(ex, v, r.pose) > 0.03;
   $("ro-warning").hidden = !over && !sink;
   $("ro-warning").textContent = [
     ...(sink ? [`The ${ex.segments.names?.[1]?.toLowerCase() ?? "limb"} would go through the floor here: with this set-up the movement can't start this low (the numbers are for the posture shown, not a real one).`] : []),
-    ...(over ? ["Load exceeds strength at this angle — this is where the lift would fail."] : []),
+    ...(!over ? [] : [r.grip
+      ? `Heavier than the most this hand pulls here (${r.grip.maxKg.toFixed(1)} kg, limited by the ${r.grip.limit}): the plates stay on the floor and the pull is an overcoming isometric at that limit.`
+      : "Load exceeds strength at this angle — this is where the lift would fail."]),
   ].join(" ");
   renderPhase(ex);
   renderMuscles(act, cAct);

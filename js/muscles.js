@@ -108,6 +108,8 @@ export function muscleActivation(exercise, variant, result, angleDeg) {
     // `cross`: a muscle that also holds the load out of the movement's plane (variant `outOfPlane`);
     // both loads act on it at once, so the two shares add.
     if (m.cross && result.cross) value = Math.min(1, value + result.cross.effort * (m.cross.share ?? 1));
+    // `grip`: a finger flexor also holds a turning handle (wrist wrench): the larger of the two demands.
+    if (m.grip && result.grip) value = Math.max(value, Math.min(1, Math.max(0, result.grip.effort * (m.grip.share ?? 1))));
     return { ...m, value };
   });
 }

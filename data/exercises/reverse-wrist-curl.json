@@ -35,6 +35,12 @@
       { "shape": "seg", "from": [-0.22, -0.05], "to": [-0.08, 0.3], "w": 0.2 },
       { "shape": "seg", "from": [-0.07, 0.29], "to": [0, 0], "w": 0.07 },
       { "shape": "circle", "at": [0.0, 0.43], "r": 0.1 }
+    ],
+    "standing-behind": [
+      { "shape": "seg", "from": [0, 0], "to": [0, 0.3], "w": 0.07 },
+      { "shape": "seg", "from": [-0.08, 0.33], "to": [-0.08, -0.2], "w": 0.2 },
+      { "shape": "seg", "from": [-0.08, -0.2], "to": [-0.07, -1.05], "w": 0.14 },
+      { "shape": "circle", "at": [-0.1, 0.56], "r": 0.11 }
     ]
   },
   "weightsNote": "Muscle weights (extensors): each muscle's moment-generating potential, PCSA × wrist moment arm, relative to the largest at that wrist angle; held flat outside the two angles given. If the load is shared to keep the summed squared activation smallest, activation scales with this potential, so the bars show that pattern, not EMG. The finger flexors are included because they cross the wrist: Gonzalez et al. found they supply about 68% of the flexion potential at 40° of flexion (the long finger and wrist extensors about 45% and 55% of the extension potential).",
@@ -67,6 +73,30 @@
       "note": "Finger extensor that also crosses the wrist; as big a contributor as the ECRB.",
       "source": "Weights: Gonzalez et al. 1997 (see weightsNote)",
       "draw": { "seg": "proximal", "along": [0.05, 0.2], "offset": 0.012, "w": 0.035, "layer": 0 }
+    },
+    {
+      "id": "fds",
+      "name": "Flexor digitorum superficialis",
+      "region": "forearm",
+      "role": "Grip",
+      "driver": "jointEffort",
+      "weight": [[-60, 0], [50, 0]],
+      "note": "Finger flexor: no part in bending the wrist back; with a turning handle (wrist wrench) it holds the grip.",
+      "source": "Not modelled for the wrist here (weight 0); the grip demand: see gripStrength",
+      "draw": { "seg": "proximal", "along": [0.05, 0.2], "offset": -0.012, "w": 0.035, "layer": 0 },
+      "grip": { "share": 1 }
+    },
+    {
+      "id": "fdp",
+      "name": "Flexor digitorum profundus",
+      "region": "forearm",
+      "role": "Grip",
+      "driver": "jointEffort",
+      "weight": [[-60, 0], [50, 0]],
+      "note": "Deep finger flexor: no part in bending the wrist back; with a turning handle (wrist wrench) it holds the grip.",
+      "source": "Not modelled for the wrist here (weight 0); the grip demand: see gripStrength",
+      "grip": { "share": 1 },
+      "draw": { "seg": "proximal", "along": [0.02, 0.21], "offset": -0.004, "w": 0.04, "layer": -1 }
     }
   ],
   "phases": [
@@ -93,6 +123,82 @@
       "load": { "type": "cable", "pulley": { "x": 0.32, "y": -0.5 } },
       "adjustablePulley": true,
       "notes": "Palm down, cable from a low pulley in front of the hand: more tension at the top than with a dumbbell. Move the pulley to see the peak shift."
+    },
+    {
+      "id": "wrist-wrench",
+      "name": "Wrist wrench, strap on the back of the hand (arm hanging)",
+      "equipment": "Wrist wrench (thick handle, strap)",
+      "posture": "standing-behind",
+      "proximalAngle": 0,
+      "defaultLoadKg": 10,
+      "loadRange": [1, 50, 0.5],
+      "handLabel": "Arm hanging · the extensors hold",
+      "load": { "type": "gravity", "strap": { "dir": { "x": 1, "y": 0 } } },
+      "strengthScale": {
+        "factor": 1.26,
+        "note": "× 1.26: 8.0 Nm with the wrist straight while gripping hard, against 6.4 Nm in the other variants (men's average scaled to full grip, Seo et al. 2008, where gripping made the extensors slightly weaker; taken as the same factor at every wrist angle, an estimate).",
+        "source": "Seo NJ, Armstrong TJ, Ashton-Miller JA, Chaffin DB (2008). Wrist strength is dependent on simultaneous power grip intensity. Ergonomics 51(10):1594–1605. doi:10.1080/00140130802216925"
+      },
+      "grip": { "diameter": 0.0603, "mu": 0.6 },
+      "notes": "Standing, arm hanging: a thick handle in the hand with a strap or rope fixed to it, the plates on a loading pin starting on the floor (load per hand). The strap leaves the handle on the back-of-the-hand side and hangs straight down from its surface, so it turns the handle about its own axis with a lever of the handle's radius (3 cm with 2⅜ in), like a capstan. The wrist stays still, in slight extension: the hand squeezes so the handle can't turn in it (the grip line in the effort chart), and the wrist extensors hold the same turning against the wrist (weight × handle radius with the hand straight, where a hanging dumbbell loads the wrist hardly at all). You pull as hard as you can: plates up to the limit shown come off the floor; heavier ones stay down, and the pull is an overcoming isometric at that limit. The slider compares other wrist angles.",
+      "hold": { "angle": 10 },
+      "phases": [
+        {
+          "name": "Curled",
+          "range": [-60, -5],
+          "text": "The wrist held curled towards the palm: the hand's own lever works against the strap's, so the extensors hold less, but the grip weakens (about half its strength at 45° of flexion)."
+        },
+        {
+          "name": "Slight extension (the usual hold)",
+          "range": [-5, 20],
+          "text": "The wrist held about straight, slightly bent back: the extensors hold weight × (handle radius + a little of the hand's lever). They are weaker than the flexors, so they limit before the grip."
+        },
+        {
+          "name": "Bent back",
+          "range": [20, 50],
+          "text": "The wrist held bent back: the hand's lever adds to the strap's, so the extensors hold more; the grip stays nearly as strong as straight."
+        }
+      ]
     }
-  ]
+  ],
+  "placement": [
+    {
+      "key": "handle",
+      "label": "Handle diameter",
+      "type": "choice",
+      "variants": ["wrist-wrench"],
+      "default": "2.375",
+      "options": [
+        ["1.9", "1.9 in (4.8 cm, DIY 1½ in ABS pipe)"],
+        ["2", "2 in (5.1 cm)"],
+        ["2.375", "2⅜ in (6.0 cm)"],
+        ["3", "3 in (7.6 cm)"],
+        ["3.5", "3½ in (8.9 cm)"],
+        ["4", "4 in (10.2 cm)"]
+      ],
+      "hint": "The handle's thickness: the strap hangs from its surface, so a thicker handle adds lever at the wrist and makes the grip weaker (the fingers wrap less of it). 2 to 4 in: one maker's sizes (2⅜ in the most common); 1.9 in: a home-made one from 1½ in ABS pipe (outer diameter about 4.8 cm, an estimate)."
+    },
+    {
+      "key": "mu",
+      "label": "Hand–handle friction (μ)",
+      "variants": ["wrist-wrench"],
+      "min": 0.3,
+      "max": 1.5,
+      "step": 0.05,
+      "unit": "",
+      "scale": 1,
+      "decimals": 2,
+      "default": 0.6,
+      "hint": "How much the skin can hold along the handle per unit of squeeze before the handle turns in the hand. The grip needed is the weight ÷ (1.8 μ), because the whole hand rubs on the handle, not just one side: chalk and a rough handle raise μ, sweat lowers it. 0.6 as in the pinch lift (an estimate for chalked skin on a hard surface)."
+    }
+  ],
+  "gripStrength": {
+    "maxN": 500,
+    "perCmThicker": 0.72,
+    "fitDiameter": 0.053,
+    "turn": 1.8,
+    "wrist": { "points": [[-45, 0.54], [0, 1], [45, 0.98]] },
+    "note": "Grip capacity for a turning handle (wrist wrench): a typical man's maximal grip, 51 kg ≈ 500 N (peak median at 29–39 years; women 31 kg, Dodds et al.), × the wrist angle's factor (Mogk & Keir, men, forearm neutral: 213 N at 45° of flexion, 393 N straight, 386 N at 45° of extension; held beyond ±45°, though at the end of the range grip falls further: flexion 42%, extension 71% of neutral in Susta & O'Connell), × the handle's size (Grant et al.: grip strength 39% higher per cm thinner around the hand's own fit, 5.3 cm in their men; here 0.72 per cm away from 5.3 cm, only within their 4.3–6.3 cm handles and held beyond: thicker handles are probably harder than shown), × the strength slider's share of its default. From grip to turning (`turn` 1.8): a grip meter shows the force of one side only, but the whole hand presses round the handle and every part of it rubs. The sum of those forces is 2.3 times the grip meter's (Seo & Armstrong 2008, 45–83 mm cylinders), and maximal turns reached about 78% of μ × that sum × radius on round handles (Seo & Armstrong 2011, Table 1): 2.3 × 0.78 ≈ 1.8, so the grip needed is weight ÷ (1.8 μ). Measured with a pure turn; the weight also hanging in the fingers is left out.",
+    "source": "Dodds RM, Syddall HE, Cooper R, et al. (2014). Grip strength across the life course: normative data from twelve British studies. PLoS ONE 9(12):e113637. doi:10.1371/journal.pone.0113637; Mogk JPM, Keir PJ (2003). The effects of posture on forearm muscle loading during gripping. Ergonomics 46(9):956–975. doi:10.1080/0014013031000107595 (Table 2, men, forearm neutral); Grant KA, Habes DJ, Steward LL (1992). An analysis of handle designs for reducing manual effort: the influence of grip diameter. Int J Ind Ergon 10(3):199–206; Susta D, O'Connell R (2009). Wrist position affects hand-grip strength in tennis players. ISBS conference proceedings; Seo NJ, Armstrong TJ (2008). Investigation of grip force, normal force, contact area, hand size, and handle size for cylindrical handles. Hum Factors 50(5):734–744. doi:10.1518/001872008X354192; Seo NJ, Armstrong TJ (2011). Effect of elliptic handle shape on grasping strategies, grip force distribution, and twisting ability. Ergonomics 54(10):961–970. doi:10.1080/00140139.2011.606923"
+  }
 }
