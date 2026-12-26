@@ -1120,6 +1120,18 @@ function renderFinger() {
   renderMuscles(act);
 }
 
+/** The 3D hand and block at every exported width in `range`, for one frame at all widths (else the hand changes size with the block). */
+const pinchSceneCache = new WeakMap();
+function pinchScenes(postures, [lo, hi], fingers) {
+  if (!pinchSceneCache.has(postures)) pinchSceneCache.set(postures, new Map());
+  const cache = pinchSceneCache.get(postures), id = [lo, hi, ...fingers].join();
+  if (!cache.has(id)) {
+    const keys = Object.keys(postures).filter((k) => +k.slice(1) >= lo && +k.slice(1) <= hi);
+    cache.set(id, keys.map((k) => [...handScene3d(postures[k], null, () => 0), ...pinchBlock(postures[k], +k.slice(1), fingers)].filter((q) => q.bone || q.block)));
+  }
+  return cache.get(id);
+}
+
 /** Pinch lift: summary strip, the block-and-digits figure, squeeze and effort over block widths. */
 function renderPinch() {
   const ex = state.exercise;
@@ -1146,14 +1158,15 @@ function renderPinch() {
     // ARMS hand at the exported block width nearest the slider; muscles by the whole-hand model.
     const geo = (variant().pincer?.hand ?? ex.handModel.geometry).postures; // the variant's own posture (four-finger flat pads)
     const key = Object.keys(geo).reduce((a, k) => (Math.abs(+k.slice(1) - state.angle) < Math.abs(+a.slice(1) - state.angle) ? k : a));
-    const prims = [...handScene3d(geo[key], null, pinchValueOf(r.act)), ...pinchBlock(geo[key], +key.slice(1), r.shares ? Object.keys(r.shares) : ["index", "middle"])];
+    const held = r.shares ? Object.keys(r.shares) : ["index", "middle"];
+    const prims = [...handScene3d(geo[key], null, pinchValueOf(r.act)), ...pinchBlock(geo[key], +key.slice(1), held)];
     $("figure-title").textContent = `Hand and block, 3D (${key.slice(1)} mm; drag to turn)`;
     $("figure").setAttribute("aria-label", "The ARMS hand model holding the block: muscle bellies (thick) and tendons (thin) shaded by effort");
-    draw3d($("figure"), prims, state.cam, bounds3d([prims.filter((p) => p.bone || p.block)], state.cam, 0.02), 0.02);
+    draw3d($("figure"), prims, state.cam, bounds3d(pinchScenes(geo, v.angleRange ?? ex.angleRange, held), state.cam, 0.02), 0.02);
   } else {
     $("figure-title").textContent = "Block and digits, front view";
     $("figure").setAttribute("aria-label", "The pinch block from the front with the thumb and the fingers pressing its faces");
-    renderPinchView($("figure"), { r });
+    renderPinchView($("figure"), { r, widths: main });
   }
   const bands = (variant().phases ?? ex.phases).map((p) => ({ from: p.range[0], to: p.range[1], label: p.name }));
   const xs = (s, get) => s.map((x) => [x.widthMm, get(x)]);

@@ -95,12 +95,21 @@ export function maxStraightSqueeze(ex, data, mm, strength, iters = 22) {
 /**
  * The thumb's strength factors { extrinsic, intrinsic } that make the straight squeeze the measured
  * maximum at both calibration widths (Newton steps on the logarithms; the long muscles mostly set
- * the wide one, the small ones the narrow one).
+ * the wide one, the small ones the narrow one). With `ex.pincer.thumbLong` the long muscles keep
+ * that factor and only the small ones are fitted, to the measured maximum at the two widths'
+ * geometric mean: in the four-finger grip the straight squeeze hardly depends on the long muscles,
+ * so two factors can't be told apart there.
  */
 export function thumbScale(ex, data) {
   if (ex.pincer.whole?.thumbScale) return ex.pincer.whole.thumbScale;
   if (!calibCache.has(ex.id)) {
     const [w1, w2] = ex.pinch.calibrationMm, cap = ex.pinch.capacity;
+    const long = ex.pincer.thumbLong;
+    if (long) {
+      const mean = (intrinsic) => Math.sqrt([w1, w2].reduce((p, mm) => p * maxStraightSqueeze(ex, data, mm, { extrinsic: long, intrinsic }, 14), 1));
+      calibCache.set(ex.id, { extrinsic: long, intrinsic: bisect((x) => mean(x) < cap, 8, 12) });
+      return calibCache.get(ex.id);
+    }
     const F = (s) => [Math.log(maxStraightSqueeze(ex, data, w1, s) / cap), Math.log(maxStraightSqueeze(ex, data, w2, s) / cap)];
     let s = { extrinsic: 2.5, intrinsic: 8 };
     for (let it = 0; it < 12; it++) {
