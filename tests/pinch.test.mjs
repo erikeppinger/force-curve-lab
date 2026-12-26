@@ -222,3 +222,21 @@ test("2D figure data: the four-finger grip says how the fingers meet the face an
   const tip = analyzePinch(ex, ex.pincer.arms, v("two-fingers"), 50, opts);
   assert.deepEqual(tip.face, { contact: null, thumbHeight: 0 });
 });
+
+test("four fingers: the largest block changes gradually with the width, at ordinary friction (no jump between searched postures)", () => {
+  const T = v("four-fingers").pincer.whole;
+  T.mu.forEach((mu, i) => {
+    if (mu > 0.9) return; // above, the fingertips alone (80 mm) reach their limit first
+    const block = T[4].max.map((rows) => rows[i][0][0]); // the same friction on both faces
+    for (let k = 1; k < block.length; k++) assert.ok(Math.abs(block[k] / block[k - 1] - 1) < 0.04, `μ ${mu}: ${T.widths[k - 1]} → ${T.widths[k]} mm`);
+  });
+});
+
+test("four fingers: the long thumb muscles keep their set factor, the small ones match the measured squeeze on average at the two calibration widths", async () => {
+  const { maxStraightSqueeze, pinchVariant } = await import("../js/pinchlift.js");
+  const four = v("four-fingers"), s = four.pincer.whole.thumbScale;
+  assert.equal(s.extrinsic, four.pincer.thumbLong);
+  const [a, b] = ex.pinch.calibrationMm.map((mm) => maxStraightSqueeze(pinchVariant(ex, four), four.pincer.arms, mm, s, 12));
+  close(Math.sqrt(a * b), ex.pinch.capacity, 2);
+  assert.ok(Math.abs(a / b - 1) < 0.2, `${a} / ${b}`); // Huang et al.: no significant difference
+});

@@ -582,6 +582,11 @@ footer { color: var(--muted); font-size: 0.8rem; padding-bottom: 24px; }
 #figure .ef-fds { stroke: var(--j-knee); }
 #figure .ef-pulley { stroke-linecap: round; }
 #figure .ef-force { stroke: var(--force); }
+#figure .pf-friction { stroke: var(--compare); }
+#figure .pf-friction-head { fill: var(--compare); }
+#figure .ef-label.pf-friction-label { font-size: calc(14px * var(--k, 1)); font-weight: 700; fill: var(--compare); }
+#figure .pf-weight { stroke: var(--text); }
+#figure .pf-weight-head { fill: var(--text); }
 #figure .ef-moment { stroke: var(--compare); stroke-width: 4; fill: none; }
 #figure .ef-label { fill: var(--text); font-size: calc(13px * var(--k, 1)); font-weight: 500; paint-order: stroke; stroke: var(--card); stroke-width: calc(3px * var(--k, 1)); }
 #figure .ef-name { font-size: calc(15px * var(--k, 1)); font-weight: 700; }
