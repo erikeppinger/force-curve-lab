@@ -172,8 +172,94 @@ export function dressBody(prims) {
     }
     x.rings = rings(SHAPE[kind], a, b, fwd(unit(sub(b, a))));
   }
+  fitSkin(out);
   if (used.size) out.forEach((p, i) => { if (p.kind === "dot" && /^toe/.test(p.cls ?? "")) out[i] = { ...p, hidden: true }; }); // the foot shows its toes
   return out;
+}
+
+const MUSCLE = /(^| )(muscle|tendon)-(base|idle)( |$)/, ACTIVE = /(^| )muscle-(on|hold)( |$)/;
+const SKIN = 0.006, GROW = 0.075, SHEET = 0.45; // m of skin over a muscle; most the contour gives way (m); a broad muscle's thickness ÷ its width
+/**
+ * Muscles and skin fitted to each other (the contours are drawn, a model's muscle paths are data):
+ * - model muscles stay where they are and the contour bulges round them (`grow`: metres added in each of
+ *   the ring's directions), up to GROW;
+ * - strips placed by eye (no `model`) first move in under the skin; the contour covers what still sticks out;
+ * - broad muscles lie flat on the body (`flat`: their directions along and across the sheet).
+ */
+function fitSkin(out) {
+  const tubes = out.filter((p) => p.rings && !p.hidden && p.kind === "line").map((p) => p.rings.map((r) => ({ ...r, la: len(r.a) || 1e-6, lb: len(r.b) || 1e-6 })));
+  if (!tubes.length) return;
+  const spans = tubes.flatMap((R) => R.slice(1).map((r1, k) => {
+    const r0 = R[k], d = sub(r1.c, r0.c);
+    return { R, i: k + 1, r0, r1, d, dd: dot(d, d) || 1, max: Math.max(r0.la, r0.lb, r1.la, r1.lb) };
+  }));
+  // Where a point lies in the nearest piece: its rings, the direction out of it, the gap to the surface (− inside).
+  // Runs a few thousand times per drawing: pieces too far away to be the nearest are skipped, the last hit is tried first.
+  let last = spans[0];
+  const locate = (q) => {
+    let far = Infinity, best = null, gap = 0, off = 0, t = 0, u = 0, w = 0, la = 0, lb = 0, rad = 0;
+    const tryIt = (g) => {
+      const { r0, r1, d } = g, c = r0.c, X = q.x - c.x, Y = q.y - c.y, Z = q.z - c.z;
+      const T = Math.max(0, Math.min(1, (X * d.x + Y * d.y + Z * d.z) / g.dd));
+      const x = X - d.x * T, y = Y - d.y * T, z = Z - d.z * T, vv = x * x + y * y + z * z;
+      if (far + g.max > 0 && vv > (far + g.max) ** 2) return;
+      const n = T < 0.5 ? r0 : r1, A = r0.la + (r1.la - r0.la) * T, B = r0.lb + (r1.lb - r0.lb) * T;
+      const U = (x * n.a.x + y * n.a.y + z * n.a.z) / n.la, W = (x * n.b.x + y * n.b.y + z * n.b.z) / n.lb;
+      const O = Math.sqrt(Math.max(0, vv - U * U - W * W)), k = Math.sqrt((U / A) ** 2 + (W / B) ** 2), r = Math.sqrt(U * U + W * W);
+      const G = k > 1e-6 ? r * (1 - 1 / k) : -Math.min(A, B), F = G > 0 ? Math.sqrt(G * G + O * O) : O > 0.01 ? O : G;
+      if (F < far) { far = F; best = g; gap = G; off = O; t = T; u = U; w = W; la = A; lb = B; rad = r; }
+    };
+    tryIt(last);
+    for (const g of spans) if (g !== last) tryIt(g);
+    last = best;
+    return { gap, off, R: best.R, i: best.i, t, near: t < 0.5 ? best.r0 : best.r1, u, w, la, lb, rad };
+  };
+  const outward = (h) => add(scale(h.near.a, h.u / h.near.la / (h.rad || 1)), h.near.b, h.w / h.near.lb / (h.rad || 1));
+  const moved = new Map(); // a strip's base and its shade share their ends
+  const key = (p) => `${p.a.x},${p.a.y},${p.a.z},${p.b.x},${p.b.y},${p.b.z}`;
+  out.forEach((p, i) => {
+    if (p.kind !== "line" || p.top === true || !(MUSCLE.test(p.cls) || ACTIVE.test(p.cls))) return;
+    const id = key(p);
+    let fit = moved.get(id);
+    if (!fit) {
+      const r = p.w / 2;
+      fit = {};
+      if (p.fan) {
+        const n = square(outward(locate(mid(p))), unit(sub(p.b, p.a)));
+        if (n) fit.flat = { wide: unit(cross(unit(sub(p.b, p.a)), n)), out: scale(n, SHEET) };
+      }
+      const thick = fit.flat ? SHEET : 1;
+      if (!p.model) {
+        const under = (q) => { const h = locate(q), k = Math.min(0.06, h.gap + r + SKIN); return k > 0 && h.off < 0.03 ? add(q, outward(h), -k) : q; };
+        fit.a = under(p.a); fit.b = under(p.b);
+      }
+      {
+        const a = fit.a ?? p.a, b = fit.b ?? p.b, n = Math.max(1, Math.ceil(dist(a, b) / 0.03));
+        for (let j = 0; j <= n; j++) {
+          const h = locate(add(a, sub(b, a), j / n)), rj = p.radii ? p.radii[Math.round((j / n) * (p.radii.length - 1))] : r;
+          const need = Math.min(GROW, h.gap + rj * thick + SKIN);
+          if (need <= 0 || h.off > 0.03) continue;
+          const ka = Math.hypot(h.u / h.la, h.w / h.lb) || 1, ca = h.u / h.la / ka, sa = h.w / h.lb / ka;
+          for (const [ring, share] of [[h.R[h.i - 1], 1 - h.t], [h.R[h.i], h.t]]) {
+            const g = (ring.grow ??= new Array(TURN.length).fill(0)), s = need * Math.min(1, share * 2);
+            for (let q = 0; q < g.length; q++) { const c = TURN[q][0] * ca + TURN[q][1] * sa; if (c > 0) g[q] = Math.max(g[q], s * Math.min(1, 1.06 * c)); }
+          }
+        }
+      }
+      moved.set(id, fit);
+    }
+    if (fit.flat || fit.a) out[i] = { ...p, ...fit };
+  });
+  let k = 0;
+  for (const p of out) if (p.rings && !p.hidden && p.kind === "line") {
+    const R = tubes[k++];
+    if (!R.some((r) => r.grow)) continue;
+    // Smooth along the piece, so one bulging ring doesn't leave a step.
+    p.rings = p.rings.map((r, i) => {
+      const near = [R[i - 1]?.grow, R[i]?.grow, R[i + 1]?.grow];
+      return near.some(Boolean) ? { ...r, grow: TURN.map((_, q) => Math.max(near[1]?.[q] ?? 0, 0.3 * ((near[0]?.[q] ?? 0) + (near[2]?.[q] ?? 0)))) } : r;
+    });
+  }
 }
 const mid = (p) => ({ x: (p.a.x + p.b.x) / 2, y: (p.a.y + p.b.y) / 2, z: (p.a.z + p.b.z) / 2 });
 
@@ -186,7 +272,7 @@ const FAN = { PECM1: [0.024, 1], PECM2: [0.026, 1], PECM3: [0.026, 1], LAT1: [0.
 /**
  * A model muscle as a belly with tendons: per piece of its path the radii at even steps. The greatest
  * thickness comes from its volume (strength ÷ 60 N/cm² × fibre length) spread over the belly, drawn at 60%
- * so neighbours stay apart. pts: the path; returns [{ a, b, w, radii }].
+ * so neighbours stay apart. pts: the path; returns [{ a, b, w, radii, fan }] (`fan`: a strand of a broad, flat muscle).
  */
 export function muscleBelly(name, pts, fmax, lopt = 0.08, k = 1) {
   const L = pts.slice(1).map((p, i) => dist(p, pts[i])), total = L.reduce((a, b) => a + b, 0) || 1;
@@ -202,7 +288,7 @@ export function muscleBelly(name, pts, fmax, lopt = 0.08, k = 1) {
     const n = Math.max(1, Math.min(8, Math.round(l / 0.035))), s = (j) => (done + (l * j) / n) / total;
     const radii = Array.from({ length: n + 1 }, (_, j) => (fan ? fanAt : at)(s(j)));
     done += l;
-    return { a: pts[i], b: pts[i + 1], w: 2 * Math.max(...radii), radii };
+    return { a: pts[i], b: pts[i + 1], w: 2 * Math.max(...radii), radii, ...(fan ? { fan: true } : {}) };
   });
 }
 /** A muscle drawn as a straight strip of width w: the same strip, tapered at both ends. */
@@ -219,7 +305,13 @@ const pathOf = (outlines) => { let d = ""; for (let i = 1; i < outlines.length; 
 
 /** SVG path of a dressed body piece as the camera sees it. px: point → { x, y } on the screen (affine). */
 export function ringsPath(list, px) {
-  return pathOf(list.map(({ c, a, b }) => { const C = px(c), A = px(add(c, a)), B = px(add(c, b)); return TURN.map(([k, l]) => [C.x + (A.x - C.x) * k + (B.x - C.x) * l, C.y + (A.y - C.y) * k + (B.y - C.y) * l]); }));
+  return pathOf(list.map(({ c, a, b, grow }) => {
+    const C = px(c), A = px(add(c, a)), B = px(add(c, b)), la = len(a) || 1, lb = len(b) || 1;
+    return TURN.map(([k, l], i) => { // `grow`: so many metres further out in this direction (fitSkin)
+      const g = grow?.[i] ? 1 + grow[i] / (Math.hypot(k * la, l * lb) || 1) : 1;
+      return [C.x + ((A.x - C.x) * k + (B.x - C.x) * l) * g, C.y + ((A.y - C.y) * k + (B.y - C.y) * l) * g];
+    });
+  }));
 }
 /** SVG path of a tapered line with radii at even steps (screen units per metre: S): both sides and round ends, in one go. */
 export function taperPath(a, b, radii, S) {

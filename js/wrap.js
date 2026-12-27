@@ -51,14 +51,17 @@ function cut(P, S, r) {
  * length. It wraps only where the line cuts the cylinder on the side its quadrant allows, as
  * OpenSim does (a line that misses it, or cuts it on the other side, stays straight; checked against
  * OpenSim's lengths in tests/legmodel.test.mjs). Returns the points to insert between a and b, or null.
+ * `keep` ([x, y] in the cylinder's frame): the path stays on that side even when the line has moved past
+ * the axis, so a muscle can't flip through the bone in a very deep bend (js/legmodel.js, KEEP).
  */
-export function wrapOverCylinder(a, b, { c, ax, r, quadrant }) {
+export function wrapOverCylinder(a, b, { c, ax, r, quadrant, keep }) {
   const toCyl = (p) => { const d = sub(p, c); return [dot(d, ax[0]), dot(d, ax[1]), dot(d, ax[2])]; };
   const fromCyl = (q) => along(along(along(c, ax[0], q[0]), ax[1], q[1]), ax[2], q[2]);
   const P = toCyl(a), S = toCyl(b);
-  const allowed = sideTest(quadrant);
+  const allowed = keep ? (p) => p[0] * keep[0] + p[1] * keep[1] > 0 : sideTest(quadrant);
   const C = cut(P.slice(0, 2), S.slice(0, 2), r);
-  if (!C || !allowed([...C, 0])) return null;
+  if (!C || (!keep && !allowed([...C, 0]))) return null;
+  if (keep) for (const q of [P, S]) { const d = Math.hypot(q[0], q[1]); if (d > 0 && d <= r) { q[0] *= (r * 1.0001) / d; q[1] *= (r * 1.0001) / d; } } // an end inside: from the surface
   const best = arcWay(P, S, r, (ang) => allowed([Math.cos(ang), Math.sin(ang), 0]));
   if (!best) return null;
   const n = Math.max(1, Math.ceil(best.arc / 0.3));

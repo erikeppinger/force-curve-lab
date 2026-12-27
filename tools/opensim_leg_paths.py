@@ -52,7 +52,8 @@ r = lambda p, c: [round(p[k] - c[k], 5) for k in range(3)]
 # Kneecap points: at each knee angle, in the tibia's axes, then carried back to the neutral pose.
 knee = cs.get("knee_angle_r")
 tibia = bodies.get("tibia_r")
-R0 = tibia.getTransformInGround(state).R()
+_R = tibia.getTransformInGround(state).R()
+R0 = [[_R.get(i, j) for j in range(3)] for i in range(3)]  # a copy: the transform itself follows the state as the knee bends
 t0 = vec(tibia.getPositionInGround(state))
 ANGLES = list(range(0, 141, 10))
 
@@ -64,7 +65,7 @@ def patella_track(loc):
         model.realizePosition(state)
         p_tib = vec(bodies.get("patella_r").findStationLocationInAnotherFrame(state, osim.Vec3(*loc), tibia))
         # neutral-pose ground position of that tibia-fixed point, relative to the knee centre
-        g = [sum(R0.get(i, j) * p_tib[j] for j in range(3)) + t0[i] for i in range(3)]
+        g = [sum(R0[i][j] * p_tib[j] for j in range(3)) + t0[i] for i in range(3)]
         rows.append([a] + r(g, KNEE))
     knee.setValue(state, 0.0, True)
     model.realizePosition(state)

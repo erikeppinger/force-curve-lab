@@ -1,3 +1,4 @@
+import { stripRadii } from "./body3d.js";
 import { analyze, sampleCurve, rangeOf, gravityOf, camOf, camChoice, belowFloor, withSex, bodyWithSex } from "./physics.js";
 import { muscleActivation } from "./muscles.js";
 import { renderChart } from "./chart.js";
@@ -1406,9 +1407,10 @@ function holdingPrims(list, samples) {
     const max = Math.max(1e-9, ...samples.map((s) => size(s.holding?.find((x) => x.id === h.id) ?? { torque: 0 })));
     const rel = Math.min(1, size(h) / max);
     const title = `${h.name}: ${Math.round(rel * 100)}% of its maximum in this lift`;
+    const radii = stripRadii(0.024);
     return h.draw.flatMap(([a, b]) => [
-      { kind: "line", a, b, w: 0.02, cls: "muscle-base", title, top: 50 },
-      { kind: "line", a, b, w: 0.02, cls: "muscle-hold", opacity: rel, title, top: 50 },
+      { kind: "line", a, b, w: 0.024, radii, cls: "muscle-base", title, top: 50 },
+      { kind: "line", a, b, w: 0.024, radii, cls: "muscle-hold", opacity: rel, title, top: 50 },
     ]);
   });
 }
