@@ -14,6 +14,7 @@
 // Values are per limb and positive when that muscle group (or structure) must resist.
 // Pure functions only — imported by the browser UI and by node tests.
 
+import { elbowPoint } from "./body3d.js";
 import { G, interp } from "./physics.js";
 
 export const v3 = (x, y, z) => ({ x, y, z });
@@ -203,8 +204,8 @@ export function holding({ pelvis, back, upperBack = back, S, loads = [], hands =
     // Forearm flexors: from below the elbow to the hand, on each side (shoulders at ±shoulderHalfWidth).
     const forearm = hands.map((h) => {
       const Sh = add3(S, Z, Math.sign(h.at.z || 1) * L.shoulderHalfWidth);
-      const d = unit3(sub3(h.at, Sh));
-      return [add3(Sh, d, L.upperArm + 0.05), add3(Sh, d, L.upperArm + L.forearm - 0.04)];
+      const e = elbowPoint(Sh, h.at, v3(-0.4, -1, 0), [L.upperArm, L.forearm]), d = unit3(sub3(h.at, e)); // bent when the hands are close (goblet squat)
+      return [add3(e, d, 0.05), add3(e, d, L.forearm - 0.04)];
     });
     out.push({ id: "grip", name: "Grip", kgPerHand: len3(hands[0].f) / G, note: "The load each hand holds: the finger flexors hold it isometrically.", draw: forearm });
     if (hang) {
@@ -332,6 +333,11 @@ export function legPress3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }
       ...[-0.25, 0.25].map((z) => L3(add3(seat[0], Z, z), add3(seat[1], Z, z), 0.05, "equipment")),
       L3(mid, S, 0.3, "body"), dot(add3(S, back, 0.22), 0.11, "body"), hipBar(mirror(H), H),
       ...legPrims(H, K, A, add3(plate, f, -L.heel), add3(plate, f, L.footFront)),
+      // Hands on the handles beside the seat.
+      ...[1, -1].flatMap((s) => {
+        const h = add3(add3(add3(mid, back, 0.08), seatOut, 0.02), Z, s * 0.29);
+        return [L3(add3(S, Z, s * L.shoulderHalfWidth), h, 0.07, s > 0 ? "body arm" : "body arm back"), L3(add3(h, back, -0.07), add3(h, back, 0.07), 0.03, "handle-bar")];
+      }),
     ],
     forces: both(cop).map((at) => ({ at, dir: neg3(u) })),
     info: s2 >= 0 ? [] : [{ warn: true, text: "The feet can't reach the plate at this knee angle with this placement." }],
@@ -471,7 +477,10 @@ export function squat3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
     : shinTilt > 40 ? [{ text: `The shin leans ${Math.round(shinTilt)}° forward: near the limit with the heels down (lunge test: about 50° in young adults, 41–42° in athletes).` }] : [];
 
   const shoulder = add3(U.S, Z, L.shoulderHalfWidth); // scales with the body (proportions)
-  const hand = add3(U.bar, Z, 0.3);
+  // Hands on the bar outside the shoulders, elbows down and back; in the front rack at the shoulders, elbows forward; a goblet between both hands.
+  const front = v.loadShape !== "dumbbell" && dot3(sub3(U.bar, U.S), v3(1, 0, 0)) > 0.05;
+  const hand = add3(U.bar, Z, v.loadShape === "dumbbell" ? 0.06 : front ? 0.26 : 0.4);
+  const armPole = front ? v3(1, 0.1, 0) : undefined;
   const loadPrims = v.loadShape === "dumbbell"
     ? [dot(U.bar, 0.07, "weight")]
     : [L3(add3(U.bar, Z, -0.7), add3(U.bar, Z, 0.7), 0.03, "equipment"), ...both(add3(U.bar, Z, 0.62)).map((p) => dot(p, 0.13, "weight"))];
@@ -483,7 +492,7 @@ export function squat3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
       { kind: "poly", pts: [[-0.5, -0.6], [0.7, -0.6], [0.7, 0.6], [-0.5, 0.6]].map(([px, pz]) => v3(px, 0, pz)), cls: "floor3d" },
       L3(pelvis, U.S, 0.3, "body"), dot(add3(U.S, U.back, 0.22), 0.11, "body"), hipBar(mirror(H), H),
       L3(mirror(shoulder), shoulder, 0.1, "body"),
-      ...[false, true].map((left) => (left ? L3(mirror(shoulder), mirror(hand), 0.07, "body arm back") : L3(shoulder, hand, 0.07, "body arm"))),
+      ...[false, true].map((left) => ({ ...(left ? L3(mirror(shoulder), mirror(hand), 0.07, "body arm back") : L3(shoulder, hand, 0.07, "body arm")), pole: armPole })),
       ...legPrims(H, K, A, add3(v3(A.x, 0.01, A.z), f, -L.heel), add3(v3(A.x, 0.01, A.z), f, L.footFront)),
       ...loadPrims,
     ],
@@ -853,6 +862,7 @@ export function pushUp3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) 
     // For tests: the whole body's balance and the hip from the trunk's side.
     check: { weight: W, toeR, handsR, hipFromTrunk: -sag(H, [...trunkW, ...armsW, push, { at: mirror(hand), f: mirror(push.f) }]) / 2 },
     scene: [
+      { kind: "poly", pts: [[Math.min(hand.x, toe.x) - 0.35, -0.6], [Math.max(hand.x, toe.x) + 0.35, -0.6], [Math.max(hand.x, toe.x) + 0.35, 0.6], [Math.min(hand.x, toe.x) - 0.35, 0.6]].map(([a, b]) => v3(a, 0, b)), cls: "floor3d" },
       ...box(v3(hand.x, 0, 0), P.gripHalf + 0.12, 0.2, handY), ...box(v3(toe.x, 0, 0), 0.3, 0.2, feetY),
       L3(H, mid, 0.3, "body"), dot(head, 0.11, "body"), L3(mirror(S), S, 0.12, "body"), hipBar(mirror(add3(H, Z, L.hipHalfWidth)), add3(H, Z, L.hipHalfWidth)),
       ...[false, true].flatMap((left) => {
@@ -1406,13 +1416,13 @@ export function split3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
         : { loads: [weight(Q.bar, loadKg)] }) }),
     scene: [
       { kind: "poly", pts: [[-0.9, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.9, 0.5]].map(([px, pz]) => v3(px, 0, pz)), cls: "floor3d" },
-      ...(Rr.y > 0.2 ? [{ kind: "poly", pts: [[-0.25, -0.18], [0.08, -0.18], [0.08, 0.18], [-0.25, 0.18]].map(([px, pz]) => v3(Rr.x + px, Rr.y - 0.04, Rr.z + pz)), cls: "plate3d bench3d" },
+      ...(Rr.y > 0.2 ? [{ kind: "poly", pts: [[-0.25, -0.18], [0.03, -0.18], [0.03, 0.18], [-0.25, 0.18]].map(([px, pz]) => v3(Rr.x + px, Rr.y - 0.04, Rr.z + pz)), cls: "plate3d bench3d" },
         L3(v3(Rr.x - 0.1, Rr.y - 0.04, Rr.z), v3(Rr.x - 0.1, 0, Rr.z), 0.04, "equipment")] : []),
       L3(Q.Hr, Q.Kr, 0.13, "body back"), L3(Q.Kr, Rr, 0.1, "body back"),
       L3(Q.pelvis, Q.S, 0.3, "body"), dot(add3(Q.S, back, 0.22), 0.11, "body"), hipBar(Q.Hr, Q.H),
       L3(add3(sh, Z, -2 * L.shoulderHalfWidth), sh, 0.1, "body"),
-      L3(add3(sh, Z, -2 * L.shoulderHalfWidth), add3(Q.bar, Z, P.load === "hang" ? -handZ : -0.3), 0.07, "body arm back"),
-      L3(sh, add3(Q.bar, Z, P.load === "hang" ? handZ : 0.3), 0.07, "body arm"),
+      L3(add3(sh, Z, -2 * L.shoulderHalfWidth), add3(Q.bar, Z, P.load === "hang" ? -handZ : -0.4), 0.07, "body arm back"),
+      L3(sh, add3(Q.bar, Z, P.load === "hang" ? handZ : 0.4), 0.07, "body arm"),
       L3(Q.H, Q.K, 0.14, "body"), L3(Q.K, A, 0.1, "body"), L3(...footPrims(A, f, L), 0.06, "body"),
       ...loadPrims,
       { kind: "line", a: cop1, b: cop2, w: 0.006, cls: "line-of-action" },
@@ -1463,6 +1473,7 @@ export function hipThrust3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement 
   const ok = shoulderR >= 0 && feetR >= 0 && sol.ok && reach && aboveFloor;
   const leg = legFromFloor(ex, P, { H, K, A, f, cop: midfoot, Fy: feetR / 2, back: unit3(neg3(e)), kneeAngle: angleBetween3(sub3(K, H), sub3(A, K)), kg, body, variant: v });
   const shoulder = add3(Sm, Z, L.shoulderHalfWidth);
+  const headOn = (h) => (Sm.y > 0.2 ? h : v3(h.x, Math.max(0.1, h.y), h.z)); // lying on the floor: the head rests on it
   const hand = add3(bar, Z, 0.3);
   return {
     joints: leg.joints, frames: { ...leg.frames, trunk: trunkFrame(pelvis, Sm) },
@@ -1476,7 +1487,7 @@ export function hipThrust3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement 
       { kind: "poly", pts: [[-0.7, -0.5], [0.7, -0.5], [0.7, 0.5], [-0.7, 0.5]].map(([px, pz]) => v3(px, 0, pz)), cls: "floor3d" },
       ...(Sm.y > 0.2 ? [{ kind: "poly", pts: [[-0.45, -0.25], [0.02, -0.25], [0.02, 0.25], [-0.45, 0.25]].map(([px, pz]) => v3(Sm.x + px, Sm.y - 0.1, pz)), cls: "plate3d bench3d" },
         L3(v3(Sm.x - 0.2, Sm.y - 0.1, 0), v3(Sm.x - 0.2, 0, 0), 0.04, "equipment")] : []),
-      L3(Sm, pelvis, 0.3, "body"), dot(add3(Sm, e, -0.22), 0.11, "body"), hipBar(mirror(H), H),
+      L3(Sm, pelvis, 0.3, "body"), dot(headOn(add3(Sm, e, -0.22)), 0.11, "body"), hipBar(mirror(H), H),
       L3(mirror(shoulder), shoulder, 0.1, "body"), L3(mirror(shoulder), mirror(hand), 0.07, "body arm back"), L3(shoulder, hand, 0.07, "body arm"),
       ...legPrims(H, K, A, ...footPrims(A, f, L)),
       L3(add3(bar, Z, -0.7), add3(bar, Z, 0.7), 0.03, "equipment"), ...both(add3(bar, Z, 0.62)).map((p) => dot(p, 0.2, "weight")),

@@ -10,7 +10,7 @@
   "concentric": "decrease",
   "angleRange": [10, 110],
   "angleNote": "Knee flexion: 10° = legs nearly straight, 110° = sled lowered deep. Lifting makes the angle smaller. Torques are per leg; drag the figure to turn it.",
-  "momentArmNote": "Moment arm = the joint's 3D distance from the plate's push line; it feeds every component of that joint's torque.",
+  "momentArmNote": "The arrow at each foot is the sled pressing against it. Moment arm = the joint's 3D distance from that arrow's line; it feeds every component of that joint's torque.",
   "defaults": {"loadKg": 100, "variant": "middle", "bodyMassKg": 75},
   "ui": {"load": [0, 300, 5]},
   "joints": [

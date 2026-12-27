@@ -54,7 +54,7 @@
       "weight": [[-25, 1], [45, 0.95], [90, 0.85]],
       "note": "Main hip extensor, working hardest near full hip extension.",
       "source": "Contreras B, Vigotsky AD, Schoenfeld BJ, Beardsley C, Cronin J (2015). A comparison of gluteus maximus, biceps femoris, and vastus lateralis electromyographic activity in the back squat and barbell hip thrust exercises. J Appl Biomech 31(6):452–458. doi:10.1123/jab.2014-0301 (13 trained women, 10RM, mean % of maximal isometric activation)",
-      "draw": {"seg": "proximal", "origin": [-0.09, 0.1], "insert": 0.1, "offset": -0.05, "w": 0.1, "layer": 0},
+      "draw": {"seg": "proximal", "origin": [-0.045, 0.1], "insert": 0.1, "offset": -0.05, "w": 0.1, "layer": 0},
       "kneeFactor": {
         "hip": [-20, 0, 20, 40, 60, 90],
         "knee": [0, 30, 60, 90, 120],

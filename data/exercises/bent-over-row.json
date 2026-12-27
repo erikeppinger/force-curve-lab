@@ -401,7 +401,7 @@
     "name": "Bent Over Rowing",
     "note": "Checked against wger's public exercise list (id = the number in the page address). Closest entry: no exact \"Bent Over Barbell Row\" on wger; alternative 1698 \"Barbell Row (Overhand)\"."
   },
-  "momentArmNote": "Moment arm = the joint's 3D distance from the load's line of action through that hand (the cable, or straight down); it feeds every component of that joint's torque.",
+  "momentArmNote": "The arrow at each hand is the weight pulling it straight down. Moment arm = the joint's 3D distance from that arrow's line; it feeds every component of that joint's torque.",
   "placement": [
     {
       "key": "gripHalf",

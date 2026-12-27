@@ -11,9 +11,10 @@
 // (lumbar groups: rectus-abdominis, external-oblique, internal-oblique, psoas, iliocostalis,
 // longissimus, multifidus, quadratus-lumborum). Model frame = view3d's world: x forward, y up, z right.
 
+import { liftedWeight } from "./bodyfig.js";
+import { muscleBelly, stripRadii } from "./body3d.js";
 import { legMusclePaths, LEG_MAP, LEG_MUSCLE_NAMES } from "./legmodel.js";
 
-const v3 = ([x, y, z]) => ({ x, y, z });
 const NAMES = { "rectus-abdominis": "Rectus abdominis", "external-oblique": "External oblique", "internal-oblique": "Internal oblique", psoas: "Psoas",
   iliocostalis: "Iliocostalis", longissimus: "Longissimus", multifidus: "Multifidus", "quadratus-lumborum": "Quadratus lumborum" };
 const WIDTH = { "rectus-abdominis": 0.02, "external-oblique": 0.005, "internal-oblique": 0.005, psoas: 0.005 };
@@ -159,6 +160,13 @@ function bodyAround(r, exercise, activation, F, place) {
   const line = (a, b, w, cls, extra) => out.push({ kind: "line", a, b, w, cls, ...extra });
   const HIP = 0.09, SH = 0.19, PAD = 0.14;
   const pts = [];
+  // Seen from the front (side plank) the legs lie on each other: at the hips a hip's width apart,
+  // at the feet the lower one on the floor and the upper one on it.
+  const legSide = (p, s) => {
+    if (place.plane !== "frontal") return s;
+    const h = Math.max(0, p.y - 0.05), low = -Math.min(HIP, h);
+    return s < 0 ? low : low + 0.1 + 0.08 * Math.min(1, h / 0.2);
+  };
   for (const d of r.draw) {
     if (d.leg && r.legs3d) continue; // drawn by legsAround
     if (d.circle) { out.push({ kind: "dot", c: P(d.circle), r: d.r, cls: d.cls, part: "head" }); pts.push(d.circle); continue; }
@@ -166,7 +174,7 @@ function bodyAround(r, exercise, activation, F, place) {
     // The trunk itself: a see-through outline, so the model's muscles show inside it.
     if (d.trunk) { line(P(d.a), P(d.b), d.w * 1.15, "body ghost", { part: "torso" }); continue; }
     if (d.one) { line(P(d.a), P(d.b), d.w, d.cls, { part: "pelvis" }); continue; } // a part the 2D figure already shows whole
-    for (const [s, side] of [[HIP, "R"], [-HIP, "L"]]) line(P(d.a, s), P(d.b, s), d.w, s > 0 ? d.cls : `${d.cls} back`, { part: `leg${side}` });
+    for (const [s, side] of [[HIP, "R"], [-HIP, "L"]]) line(P(d.a, legSide(d.a, s)), P(d.b, legSide(d.b, s)), d.w, s > 0 ? d.cls : `${d.cls} back`, { part: `leg${side}` });
   }
   if (place.arms === "folded") {
     // Arms folded across the chest: elbows out to the sides, each hand on the other shoulder's side.
@@ -178,7 +186,7 @@ function bodyAround(r, exercise, activation, F, place) {
   } else {
     // As the 2D result draws them: one arm entry = both arms alike; two = the lower (support) arm, then the upper one.
     const arms = r.arms ?? [];
-    const sides = arms.length === 1 ? [[arms[0], SH], [arms[0], -SH]] : arms.map((a, i) => [a, i === 0 ? -SH : SH]);
+    const sides = arms.length === 1 ? [[arms[0], SH], [arms[0], -SH]] : arms.map((a, i) => [a, i === 0 ? -SH : SH - (place.plane === "frontal" ? Math.hypot(a.from.x - arms[0].from.x, a.from.y - arms[0].from.y) : 0)]); // seen from the front, the upper arm's line may already lie on the upper side
     for (const [{ from, to, elbow }, s] of sides) {
       // Front view (side plank): the support arm's forearm points at the viewer, flat on the support.
       if (place.plane === "frontal" && s < 0 && arms.length === 2) {
@@ -219,8 +227,8 @@ function bodyAround(r, exercise, activation, F, place) {
     const v = act[m.id] ?? 0, title = `${m.name}: ${Math.round(v * 100)}%`;
     for (const s of legSides) {
       const side = s + Math.sign(s) * Math.abs(off);
-      line(P(at(m.draw.along[0]), side), P(at(m.draw.along[1]), side), m.draw.w, "muscle-base", { title, top: 0.05 });
-      line(P(at(m.draw.along[0]), side), P(at(m.draw.along[1]), side), m.draw.w, "muscle-on", { opacity: v, title, top: 0.05 });
+      line(P(at(m.draw.along[0]), side), P(at(m.draw.along[1]), side), m.draw.w, "muscle-base", { top: 0.05, radii: stripRadii(m.draw.w) });
+      line(P(at(m.draw.along[0]), side), P(at(m.draw.along[1]), side), m.draw.w, "muscle-on", { radii: stripRadii(m.draw.w), opacity: v, title, top: 0.05 });
     }
   }
   return out;
@@ -267,23 +275,26 @@ function legsAround(r, exercise, activation, F, place) {
     const map = (l.left ? exercise.legModel.mapLeft : null) ?? exercise.legModel.map ?? LEG_MAP;
     const owner = {};
     for (const m of exercise.muscles) for (const nm of map[m.id] ?? []) owner[nm] = m;
-    for (const { name, fmax, pts } of paths) {
+    for (const { name, fmax, lopt, pts } of paths) {
       const short = name.replace(/_r$/, ""), m = owner[short], w = 0.006 + 0.00022 * Math.sqrt(fmax);
       const own = LEG_MUSCLE_NAMES[short] ?? short, Own = own[0].toUpperCase() + own.slice(1);
       const side = l.left ? "left" : "right";
       const title = m ? `${Own} (${side}) · part of ${m.name}: ${Math.round((act[m.id] ?? 0) * 100)}%` : `${Own} (${side}, not estimated here)`;
       const q = pts.map(M);
-      for (let i = 1; i < q.length; i++) {
-        if (m) {
-          line(q[i - 1], q[i], w, "muscle-base", { title, model: true });
-          line(q[i - 1], q[i], w, "muscle-on", { opacity: act[m.id] ?? 0, title, model: true });
-        } else line(q[i - 1], q[i], w * 0.7, "muscle-idle", { title, model: true });
+      if (m) for (const s of muscleBelly(short, q, fmax, lopt)) {
+        line(s.a, s.b, s.w, "muscle-base", { model: true, radii: s.radii });
+        line(s.a, s.b, s.w, "muscle-on", { opacity: act[m.id] ?? 0, title, model: true, radii: s.radii });
+      } else {
+        for (let i = 1; i < q.length; i++) {
+          line(q[i - 1], q[i], w * 0.5, "muscle-idle", { title, model: true });
+        }
       }
     }
   }
   return out;
 }
 
+const BALL_LEG = { knee: { x: -0.24, y: -0.477 }, ankle: { x: -0.67, y: -0.477 } };
 const rotZ = (th) => (p) => ({ x: p.x * Math.cos(th) - p.y * Math.sin(th), y: p.x * Math.sin(th) + p.y * Math.cos(th), z: p.z });
 const mapPrims = (prims, T) => prims.map((p) => (p.kind === "line" ? { ...p, a: T(p.a), b: T(p.b) } : p.kind === "dot" ? { ...p, c: T(p.c) } : { ...p, pts: p.pts.map(T) }));
 
@@ -307,7 +318,10 @@ export function trunkChainScene3d(data, exercise, variant, result, activation, g
   // (arms above the hips, legs below), equipment as two rails.
   for (const sh of exercise.postures?.[variant.posture] ?? []) {
     if (sh.shape === "circle") { out.push({ kind: "dot", c: W(P2(sh.at)), r: sh.r, cls: sh.class ?? "body", ...(sh.class ? {} : { part: "head" }) }); continue; }
-    const a = P2(sh.from), b = P2(sh.to);
+    let a = P2(sh.from), b = P2(sh.to);
+    // On the ball: hips on it, shins upright, feet flat on the floor (as the 2D figure, bodyfig.js).
+    if (variant.posture === "ball" && sh.w === 0.12) b = BALL_LEG.knee;
+    if (variant.posture === "ball" && sh.w === 0.1) { a = BALL_LEG.knee; b = BALL_LEG.ankle; }
     if (sh.class === "equipment") {
       // Lying on the floor: the floor plane replaces the 2D floor line. Hanging: the bar runs across. Benches: two rails.
       if (variant.posture === "floor" || variant.posture === "lying") continue;
@@ -326,11 +340,26 @@ export function trunkChainScene3d(data, exercise, variant, result, activation, g
     if (sh.w >= 0.18) { line(W(a), W(b), sh.w * 1.15, "body ghost", { part: "torso" }); continue; }
     const s = Math.min(a.y, b.y) > 0.3 ? SH : HIP;
     for (const z of [s, -s]) line(W(a, z), W(b, z), sh.w, z > 0 ? "body" : "body back", { part: `limb${z > 0 ? "R" : "L"}${s}` });
+    // The feet at the end of the shins: flat on the floor, or square to the shin (hooked on the decline bench).
+    if (s === HIP && sh.w < 0.115) {
+      const l = Math.hypot(b.x - a.x, b.y - a.y) || 1, u = { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
+      const t = variant.posture === "decline" ? { x: -u.y, y: u.x } : { x: 0, y: -1 }, d = variant.posture === "decline" ? u : { x: -1, y: 0 };
+      const at = (k) => ({ x: b.x + t.x * k + d.x * 0.05, y: b.y + t.y * k + d.y * 0.05 });
+      for (const z of [s, -s]) line(W(at(-0.05), z), W(at(0.17), z), 0.06, z > 0 ? "body" : "body back", { part: `limb${z > 0 ? "R" : "L"}${s}`, seg: "foot" });
+    }
   }
   // The moving chain: the curling upper trunk (outline + head) or the legs.
   const SD = exercise.segments.draw;
   if (curl) {
-    line(W(base), W(mid), (SD?.w?.[0] ?? 0.24) * 1.15, "body ghost", { part: "torso" });
+    line(W(base), W(mid), 0.23, "body ghost", { part: "torso" }); // as thick as the dressed trunk, so it lies on the floor
+    // Arms crossed on the chest, or the hands behind the head.
+    const l = Math.hypot(mid.x - base.x, mid.y - base.y) || 1, up = { x: (mid.x - base.x) / l, y: (mid.y - base.y) / l }, fw = { x: up.y, y: -up.x };
+    const at = (u, f) => ({ x: mid.x + up.x * u + fw.x * f, y: mid.y + up.y * u + fw.y * f });
+    for (const s of [1, -1]) {
+      const o = { part: s > 0 ? "armR" : "armL" }, cls = s > 0 ? "body" : "body back";
+      const [E, H] = variant.id === "floor-head" ? [W(at(0.12, 0.05), s * 0.42), W(at(0.2, -0.07), s * 0.07)] : [W(at(-0.2, 0.13), s * 0.25), W(at(-0.07, 0.17 + s * 0.012), -s * 0.09)];
+      line(W(mid, s * SH), E, 0.07, cls, { ...o, seg: "upperArm" }); line(E, H, 0.06, cls, { ...o, seg: "forearm" });
+    }
     const h = SD?.head ? { x: mid.x + (tip.x - mid.x) * SD.head.at, y: mid.y + (tip.y - mid.y) * SD.head.at } : tip;
     out.push({ kind: "dot", c: W(h), r: SD?.head?.r ?? 0.11, cls: "body", part: "head" });
   } else {
@@ -348,8 +377,8 @@ export function trunkChainScene3d(data, exercise, variant, result, activation, g
       const at = (t) => ({ x: from.x + u.x * t + n.x * (m.draw.offset ?? 0), y: from.y + u.y * t + n.y * (m.draw.offset ?? 0) });
       const v = act[m.id] ?? 0, title = `${m.name}: ${Math.round(v * 100)}%`;
       for (const z of [HIP, -HIP]) {
-        line(W(at(m.draw.along[0]), z), W(at(m.draw.along[1]), z), m.draw.w, "muscle-base", { title, top: 0.05, chain: true });
-        line(W(at(m.draw.along[0]), z), W(at(m.draw.along[1]), z), m.draw.w, "muscle-on", { opacity: v, title, top: 0.05, chain: true });
+        line(W(at(m.draw.along[0]), z), W(at(m.draw.along[1]), z), m.draw.w, "muscle-base", { top: 0.05, chain: true, radii: stripRadii(m.draw.w) });
+        line(W(at(m.draw.along[0]), z), W(at(m.draw.along[1]), z), m.draw.w, "muscle-on", { radii: stripRadii(m.draw.w), opacity: v, title, top: 0.05, chain: true });
       }
     }
   }
@@ -363,6 +392,15 @@ export function trunkChainScene3d(data, exercise, variant, result, activation, g
   // No gravity in the plane: leave the scene (and the bench legs below) unturned.
   const R = Math.hypot(g.x, g.y) > 1e-9 ? rotZ(Math.atan2(-1, 0) - Math.atan2(g.y, g.x)) : (p) => p;
   const turned = mapPrims(all, R);
+  // What the trunk (or the legs) weighs, at its centre of mass, and its lever about the joint, as in the 2D figure.
+  if (Math.hypot(g.x, g.y) > 1e-9 && result.limbs?.length) {
+    const lifted = liftedWeight(result), c = R(W(lifted.at)), j = R(W(base)), foot = { x: c.x, y: j.y, z: 0 }, what = exercise.segments.massLabel ?? "limb";
+    const top = (a, b, w, cls, extra) => turned.push({ kind: "line", a, b, w, cls, top: true, chain: true, ...extra });
+    top({ ...c, y: Math.max(c.y, j.y) + 0.05 }, { ...c, y: Math.min(c.y, j.y) - 0.25 }, 0.006, "line-of-action");
+    turned.push({ kind: "dot", c, r: 0.014, cls: "mq-com", top: true, chain: true });
+    top(c, { ...c, y: c.y - 0.22 }, 0.014, "force", { arrow: true, label: `${what}${result.force.mag > 0 ? " + load" : ""} ${Math.round(lifted.N)} N`, labelCls: "force-label", labelAt: "b" });
+    if (Math.abs(c.x - j.x) > 0.005) top(j, foot, 0.012, "moment-arm ma-joint", { label: `lever ${Math.round(Math.abs(c.x - j.x) * 100)} cm` });
+  }
   if (variant.posture === "hanging") return turned;
   // The floor under the still body, not the moving legs: it stays put through the lift (as in the 2D figure).
   const ys = turned.filter((p) => !p.chain).flatMap((p) => (p.kind === "line" ? [p.a.y - p.w / 2, p.b.y - p.w / 2] : p.kind === "dot" ? [p.c.y - p.r] : p.pts.map((q) => q.y)));

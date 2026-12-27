@@ -728,6 +728,9 @@ function nordic(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
   const pelvis = weight(add(H, q, 0.04), tp.lowerTrunk * kg);
   const front = { x: q.y, y: -q.x }; // the chest's side
   const elbow = add(add(S, q, -L.upperArm), front, 0.03), hand = add(add(elbow, q, 0.12), front, 0.28);
+  // Drawn near the bottom: the hands on the floor, not through it (the forearms' mass stays where it was).
+  const eD = { x: elbow.x, y: Math.max(0.1, elbow.y) }, lF = Math.hypot(hand.x - elbow.x, hand.y - elbow.y), yH = Math.max(0.03, hand.y);
+  const caught = { from: S, elbow: eD, to: hand.y < 0.03 ? { x: eD.x + Math.sqrt(Math.max(0, lF ** 2 - (eD.y - yH) ** 2)), y: yH } : hand };
   const above = [weight(add(L5, q, 0.7 * (L.trunk / 2 - tp.l5s1)), tp.middleTrunk * kg), weight(add(M, q, L.trunk / 4), tp.upperTrunk * kg),
     weight(add(S, q, 0.13), tp.head * kg), weight(lerp(S, elbow, c.upperArm), 2 * m.upperArm * kg), weight(lerp(elbow, hand, c.forearmHand), 2 * m.forearmHand * kg)];
   const vestAt = add(add(M, q, 0.15), front, 0.1);
@@ -749,7 +752,7 @@ function nordic(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
       { a: K, b: H, w: 0.14, cls: "body", leg: true }, { a: H, b: L5, w: 0.26, cls: "body", trunk: true }, { a: L5, b: M, w: 0.26, cls: "body", trunk: true }, { a: M, b: S, w: 0.26, cls: "body", trunk: true }, { circle: head, r: 0.11, cls: "body" }],
     // The 3D trunk view (js/trunk3d.js): both legs alike, side by side (side: × the hip half-width).
     legs3d: [1, -1].map((side) => ({ hip: H, knee: K, ankle: A, toe, side, left: side < 0 })),
-    arms: [{ from: S, to: hand, elbow }],
+    arms: [caught],
     loads: loadKg > 0 ? [{ at: vestAt, kind: "plate" }] : [],
     // Knee pad, the board under the lower legs (sloped), the ankle hook above the heels.
     props: [{ a: add(K, { x: 0.08, y: -0.05 }), b: add(K, { x: -0.12, y: -0.05 }), w: 0.06, cls: "pad" },

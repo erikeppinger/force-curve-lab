@@ -30,7 +30,7 @@
     100
   ],
   "angleNote": "Pull: 0% = hanging from one straight arm, 100% = the hand at the chest. The whole body hangs from one hand, so it settles with its centre of mass under it. Torques for the working arm; drag the figure to turn it.",
-  "momentArmNote": "Moment arm = the joint's 3D distance from the bar's push line through the hand (straight up).",
+  "momentArmNote": "You hang from the bar: the arrow at the hand is the bar holding you up. Moment arm = the joint's 3D distance from that arrow's line.",
   "defaults": {
     "loadKg": 0,
     "variant": "one-arm-chin-up",

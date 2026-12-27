@@ -120,7 +120,7 @@ for i in range(ms.getSize()):
             pts.append({"seg": REL[body], "p": r(in_ground(body, loc), SEG[body])})
     wl = m.getGeometryPath().getWrapSet()
     names = [wl.get(k).getWrapObjectName() for k in range(wl.getSize())]
-    muscles[name] = {"fmax": round(m.getMaxIsometricForce(), 1), "points": pts, **({"wraps": names} if names else {})}
+    muscles[name] = {"fmax": round(m.getMaxIsometricForce(), 1), "lopt": round(m.getOptimalFiberLength(), 4), "points": pts, **({"wraps": names} if names else {})}
 
 # Check values for the drawing (tests/legmodel.test.mjs): each muscle's path length in OpenSim,
 # standing straight and with the hip, knee or ankle bent.

@@ -8,6 +8,7 @@ import { add3, sub3, unit3, v3 } from "./multijoint3d.js";
 import { legMusclePaths, LEG_MAP, LEG_MUSCLE_NAMES } from "./legmodel.js";
 import { armMusclePaths, ARM_MAP, ARM_MUSCLE_NAMES } from "./armmodel.js";
 import { trunkScene3d } from "./trunk3d.js";
+import { dressBody, muscleBelly, stripRadii, ringsPath, taperPath } from "./body3d.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const S = 150; // px per metre
@@ -58,17 +59,15 @@ export function scene3d(exercise, result, activation) {
   const drawModel = (paths, map, names, strip, left = null) => {
     const owner = {};
     for (const m of exercise.muscles) for (const n of map[m.id] ?? []) { owner[n] = m; claimed.add(m.id); }
-    paths.forEach(({ name, fmax, pts }, idx) => {
+    paths.forEach(({ name, fmax, lopt, pts }, idx) => {
       const short = name.replace(strip, ""), m = owner[short], w = 0.006 + 0.00022 * Math.sqrt(fmax);
       const own = names[short] ?? short, Own = own[0].toUpperCase() + own.slice(1);
       const title = m ? `${Own} · part of ${m.name}: ${Math.round((act[m.id] ?? 0) * 100)}%` : `${Own} (not estimated here)`;
       for (const side of result.asymmetric ? [pts] : [pts, left ? left[idx].pts : pts.map(mirrorZ)]) {
-        for (let i = 1; i < side.length; i++) {
-          if (m) {
-            line(side[i - 1], side[i], w, "muscle-base", { title, model: true });
-            line(side[i - 1], side[i], w, "muscle-on", { opacity: act[m.id] ?? 0, title, model: true });
-          } else line(side[i - 1], side[i], w * 0.7, "muscle-idle", { title, model: true });
-        }
+        if (m) for (const q of muscleBelly(short, side, fmax, lopt)) {
+          line(q.a, q.b, q.w, "muscle-base", { model: true, radii: q.radii });
+          line(q.a, q.b, q.w, "muscle-on", { opacity: act[m.id] ?? 0, title, model: true, radii: q.radii });
+        } else for (let i = 1; i < side.length; i++) line(side[i - 1], side[i], w * 0.5, "muscle-idle", { title, model: true });
       }
     });
   };
@@ -94,8 +93,9 @@ export function scene3d(exercise, result, activation) {
     const ori = d.origin && result.frames[d.origin]?.points;
     if (ori) {
       for (const o of ori) for (const [p, q, h] of result.asymmetric ? [[o, b, host]] : [[o, b, host], [mirrorZ(o), mirrorZ(b), hostL]]) {
-        line(p, q, d.w, "muscle-base", { title: m.name, host: h });
-        line(p, q, d.w, "muscle-on", { opacity: act[m.id], title: `${m.name}: ${Math.round(act[m.id] * 100)}%`, host: h });
+        const radii = stripRadii(d.w);
+        line(p, q, d.w, "muscle-base", { host: h, radii });
+        line(p, q, d.w, "muscle-on", { radii, opacity: act[m.id], title: `${m.name}: ${Math.round(act[m.id] * 100)}%`, host: h });
       }
       continue;
     }
@@ -109,19 +109,20 @@ export function scene3d(exercise, result, activation) {
         : [[add3(a, fr.lateral, sp), add3(b, fr.lateral, sp), host], [add3(a, fr.lateral, -sp), add3(b, fr.lateral, -sp), host]]).slice(0, result.asymmetric ? 1 : 2)
       : result.asymmetric ? [[a, b, host]] : [[a, b, host], [mirrorZ(a), mirrorZ(b), hostL]];
     for (const [p, q, h] of sides) {
-      line(p, q, d.w, "muscle-base", { title: m.name, host: h });
-      line(p, q, d.w, "muscle-on", { opacity: act[m.id], title: `${m.name}: ${Math.round(act[m.id] * 100)}%`, host: h });
+      const radii = stripRadii(d.w);
+      line(p, q, d.w, "muscle-base", { host: h, radii });
+      line(p, q, d.w, "muscle-on", { radii, opacity: act[m.id], title: `${m.name}: ${Math.round(act[m.id] * 100)}%`, host: h });
     }
   }
   // External forces (the plate, the floor, the bar) and each joint's moment arm to the main one.
-  for (const { at, dir } of result.forces) {
-    line(add3(at, dir, -0.35), add3(at, dir, 0.9), 0.006, "line-of-action", { top: true });
-    line(at, add3(at, dir, 0.28), 0.014, "force", { top: true, arrow: true });
+  for (const { at, dir, label } of result.forces) {
+    line(add3(at, dir, label ? -0.1 : -0.35), add3(at, dir, label ? 0.45 : 0.9), 0.006, "line-of-action", { top: true });
+    line(at, add3(at, dir, 0.28), 0.014, "force", { top: true, arrow: true, ...(label ? { label, labelCls: "force-label", labelAt: "b" } : {}) });
   }
   for (const j of result.joints) {
     if (j.noDraw) continue; // rows with nothing to draw (the axe chop's lower back, hips, shoulders)
     if (j.foot && !prims.some((p) => p.kind === "dot" && p.c === j.at)) prims.push({ kind: "dot", c: j.at, r: 0.022, cls: "joint", top: true });
-    if (j.momentArm > 0.005) line(j.at, j.foot, 0.012, `moment-arm ma-${j.id}`, { top: true, label: `${Math.round(j.momentArm * 100)} cm` });
+    if (j.momentArm > 0.005) line(j.at, j.foot, 0.012, `moment-arm ma-${j.id}`, { top: true, label: `${j.id === "joint" ? "lever " : ""}${Math.round(j.momentArm * 100)} cm` });
   }
   return prims;
 }
@@ -193,7 +194,7 @@ export function renderView3d(svg, prims, cam, V) {
   // round itself but none inside (no stray caps at the hips or knees). A part drawn see-through
   // ("back") gets its opacity as a group, so where its pieces overlap it isn't darker.
   const items = [], parts = new Map();
-  for (const p of autoParts(prims)) {
+  for (const p of dressBody(autoParts(prims))) {
     const d = depthOf(p) + (p.top === true ? 100 : p.top || 0);
     if (!p.part) { items.push({ p, d }); continue; }
     let g = parts.get(p.part);
@@ -236,14 +237,27 @@ export function renderView3d(svg, prims, cam, V) {
     items.splice(i, 1);
   }
   items.sort((a, b) => a.d - b.d);
-  const isBody = (p) => p.kind === "line" && /(^| )body( |$)/.test(p.cls);
+  const isBody = (p) => (p.kind === "line" || p.rings) && /(^| )body( |$)/.test(p.cls);
+  const tapers = new Map(); // a muscle's shade shares its base's outline (same `radii`)
+  const taper = (p) => { let d = tapers.get(p.radii); if (!d) tapers.set(p.radii, (d = taperPath(px(p.a), px(p.b), p.radii, S))); return d; };
+  const outline = (p) => (p.path ??= ringsPath(p.rings, px)); // the piece's contour, once for its edge and its fill
   const edge = (p, parent, cls = p.cls) => {
+    if (p.hidden) return;
+    if (p.rings) { el("path", { d: outline(p), class: cls.replace("body", "body-edge"), "stroke-width": 3, "stroke-linejoin": "round" }, parent); return; }
     const A = px(p.a), B = px(p.b);
     el("line", { x1: A.x, y1: A.y, x2: B.x, y2: B.y, class: cls.replace("body", "body-edge"), "stroke-width": p.w * S + Math.min(4, 0.3 * p.w * S) }, parent);
   };
+  const labels = []; // written last, and moved to a free place by tidyFigure (main.js)
   const drawn = []; // everything in drawing order, for the x-ray pass below
   const draw = (p, parent, { withEdge = true, cls = p.cls } = {}) => {
+    if (p.hidden) return; // a bar inside the trunk: only there for the depth order
     drawn.push({ p, cls });
+    if (p.rings || p.radii) {
+      if (p.rings && withEdge) edge(p, parent, cls);
+      const n = el("path", { d: p.rings ? outline(p) : (p.path ??= taper(p)), class: cls, ...(p.opacity != null ? { "fill-opacity": p.opacity.toFixed(3) } : {}), "stroke-width": 0 }, parent);
+      if (p.title) el("title", {}, n).textContent = p.title;
+      return;
+    }
     if (p.kind === "poly") {
       el("polygon", { points: p.pts.map((q) => { const r = px(q); return `${r.x.toFixed(1)},${r.y.toFixed(1)}`; }).join(" "), class: cls }, parent);
     } else if (p.kind === "dot") {
@@ -259,7 +273,7 @@ export function renderView3d(svg, prims, cam, V) {
       const n = el("line", attrs, parent);
       if (p.title) el("title", {}, n).textContent = p.title;
       if (p.label) {
-        el("text", { x: (A.x + B.x) / 2 + 4, y: (A.y + B.y) / 2 - 6, class: `fig-label ma-label ${p.cls.split(" ").find((c) => c.startsWith("ma-"))}` }, parent).textContent = p.label;
+        labels.push({ p, a: A, b: B });
       }
     }
   };
@@ -299,6 +313,29 @@ export function renderView3d(svg, prims, cam, V) {
     if (drawn.slice(i + 1).some((q) => opaque(q) && pts.some((P) => covers(q.p, P)))) xray.push(d.p);
   });
   for (const p of xray) draw({ ...p, cls: `${p.cls} xray` }, svg);
+  // What the labels keep off: working muscles, forces and levers, and (less strictly) the body.
+  const guide = [];
+  const along = (p, r, kind) => {
+    const A = px(p.a), B = px(p.b), n = Math.max(1, Math.ceil(Math.hypot(B.x - A.x, B.y - A.y) / Math.max(6, r)));
+    for (let i = 0; i <= n; i++) guide.push({ x: A.x + ((B.x - A.x) * i) / n, y: A.y + ((B.y - A.y) * i) / n, r, kind });
+  };
+  if (labels.length) for (const { p, cls } of drawn) {
+    if (p.kind === "dot") { if (isBody(p) || /weight/.test(cls)) { const c = px(p.c); guide.push({ x: c.x, y: c.y, r: p.r * S, kind: "body" }); } continue; }
+    if (p.kind !== "line") continue;
+    if (/(^| )(muscle|tendon)-on( |$)/.test(cls)) { if (p.opacity == null || p.opacity > 0.05) along(p, (p.w * S) / 2, "muscle"); }
+    else if (/(^| )(force|moment-arm)( |$)/.test(cls)) along(p, 2, "line");
+    else if (isBody(p)) along(p, (p.w * S) / 2, "body");
+  }
+  // One point per small square and kind: strands and shades of one muscle lie on each other.
+  const seen = new Map();
+  for (const q of guide) { const id = `${q.kind}${Math.round(q.x / 4)},${Math.round(q.y / 4)}`, o = seen.get(id); if (!o || q.r > o.r) seen.set(id, q); }
+  svg.labelGuide = { points: [...seen.values()], labels: labels.map(({ p, a, b }) => {
+    const cls = p.labelCls ?? p.cls.split(" ").find((c) => c.startsWith("ma-"));
+    const leader = el("line", { x1: 0, y1: 0, x2: 0, y2: 0, class: "label-leader", visibility: "hidden" }, svg);
+    const text = el("text", { x: (a.x + b.x) / 2 + 4, y: (a.y + b.y) / 2 - 6, class: `fig-label ma-label ${cls}` }, svg);
+    text.textContent = p.label;
+    return { text, leader, a, b, id: cls };
+  }) };
   const defs = el("defs", {}, svg);
   const mk = el("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 5, refY: 5, markerWidth: 4, markerHeight: 4, orient: "auto-start-reverse" }, defs);
   el("path", { d: "M0,0 L10,5 L0,10 z", class: "arrowhead" }, mk);

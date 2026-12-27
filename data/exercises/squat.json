@@ -10,7 +10,7 @@
   "concentric": "decrease",
   "angleRange": [0, 150],
   "angleNote": "Knee flexion: 0° = standing, about 100–110° = thighs parallel, 120° = deep, 145–150° = all the way down (the back of the thigh on the calf). Lifting makes the angle smaller. Torques are per leg; drag the figure to turn it.",
-  "momentArmNote": "Moment arm = the joint's 3D distance from the floor's push line under that foot; it feeds every component of that joint's torque.",
+  "momentArmNote": "The arrow under each foot is the floor holding up your weight and the load. Moment arm = the joint's 3D distance from that arrow's line; it feeds every component of that joint's torque.",
   "defaults": {"loadKg": 40, "variant": "high-bar", "bodyMassKg": 75},
   "ui": {"load": [0, 200, 2.5]},
   "joints": [

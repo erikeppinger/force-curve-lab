@@ -82,7 +82,7 @@ export function legMusclePaths(data, frames) {
         if (extra) { pts = [...pts.slice(0, i), ...extra, ...pts.slice(i)]; break; }
       }
     }
-    return { name, fmax: m.fmax, pts };
+    return { name, fmax: m.fmax, lopt: m.lopt, pts };
   });
 }
 

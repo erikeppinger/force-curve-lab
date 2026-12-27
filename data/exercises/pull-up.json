@@ -11,7 +11,7 @@
   "name": "Pull-up and chin-up",
   "joint": "Shoulder and elbow",
   "angleNote": "Pull: 0% = hanging with straight arms, 100% = chest at the bar. Load = extra weight on a belt; the body weight is always lifted. Torques per arm; drag the figure to turn it.",
-  "momentArmNote": "Moment arm = the joint's 3D distance from the bar's push line through that hand (straight up); it feeds every component of that joint's torque.",
+  "momentArmNote": "You hang from the bar: the arrow at each hand is the bar holding you up. Moment arm = the joint's 3D distance from that arrow's line; it feeds every component of that joint's torque.",
   "defaults": {"loadKg": 0, "variant": "pull-up", "bodyMassKg": 75},
   "ui": {"load": [0, 60, 2.5]},
   "joints": [
@@ -245,7 +245,7 @@
           "source": "Guenzkofer F, Bubb H, Bengler K (2012). Maximum elbow joint torques for digital human models. Int J Human Factors Modelling and Simulation 3(2):109–132. doi:10.1504/IJHFMS.2012.051092 (Table A1: 20 young men, isometric)"
         }
       },
-      "notes": "Hands wide, palms down. The bar pushes each hand straight up with half the body's weight, and the body leans back until its centre of mass hangs under the bar. Wide hands make it mostly shoulder adduction: about as much as men's measured maximum at 75 kg, which is why pull-ups are hard. The hands move in a straight line in the trunk's frame; the shoulder joints stay put (no shoulder-blade movement)."
+      "notes": "Hands wide, palms down. The bar holds each hand up with half the body's weight, and the body leans back until its centre of mass hangs under the bar. Wide hands make it mostly shoulder adduction: about as much as men's measured maximum at 75 kg, which is why pull-ups are hard. The hands move in a straight line in the trunk's frame; the shoulder joints stay put (no shoulder-blade movement)."
     },
     {
       "id": "chin-up",

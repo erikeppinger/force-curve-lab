@@ -4,6 +4,8 @@
   "joint": "Ankle plantarflexion",
   "movingJoint": "distal",
   "view": "side",
+  "figure2d": "calf",
+  "closeUp": "ankle",
   "legModel": {"data": "data/opensim/leg-paths.json", "map": {"gastroc-medial": ["gasmed"], "gastroc-lateral": ["gaslat"], "soleus": ["soleus"]}, "note": "In 3D these muscles are drawn along their paths in the Rajagopal et al. 2016 model (MIT licence), shaded by the exercise muscle they belong to. Display only."},
   "figure3d": {
     "kind": "chain",
@@ -25,7 +27,7 @@
     "names": ["Lower leg", "Foot"],
     "note": "Knee→ankle, and ankle→ball of the foot (0.161 m: 14 cm in front of and 8 cm below the ankle joint) in metres. Closed chain: the floor carries the foot's own weight, so no limb weight is added."
   },
-  "defaults": {"loadKg": 10, "peakTorqueNm": 119, "variant": "single-leg", "bodyMassKg": 75},
+  "defaults": {"loadKg": 10, "peakTorqueNm": 119, "variant": "single-leg", "bodyMassKg": 75, "zoom": true},
   "ui": {"load": [0, 120, 1], "strength": [50, 300]},
   "strengthCurve": {
     "label": "Plantarflexor strength",
@@ -121,7 +123,7 @@
       "posture": "standing",
       "load": {"type": "reaction", "bodyWeight": 1},
       "defaultLoadKg": 0,
-      "notes": "Closed chain: the floor pushes up on the ball of the foot with your whole body weight plus the dumbbell. Torque = (body + m)·g × the horizontal distance from the ankle to the ball of the foot.",
+      "notes": "Your whole body weight plus the dumbbell comes down the leg, and the step holds it under the ball of the foot. Torque = (body + m)·g × the horizontal distance from the ankle to the ball of the foot.",
       "strengthScale": {
         "points": [[-28, 1.2], [0, 1.2], [10, 1.34], [20, 1.52], [30, 1.98], [34, 2.5], [35, 2.39], [40, 1.9]],
         "note": "knee straight, so the gastrocnemius is at a useful length. At and below foot-flat, about 120% of the base curve's (measured with the knee bent 50°): Cresswell et al. measured 134.9 Nm with the knee straight vs about 112 Nm at 50° (interpolated between their 30° and 60°); Baptista et al. and Kovács et al. found 28–31% less torque at 90° of knee bend than straight. Towards the top of the raise the gap grows, because the knee-bent curve falls to 21% of its foot-flat value at 34° of plantarflexion. Above foot flat the factor follows the OpenSim leg model's knee-straight curve (its plantarflexors' force × moment arm with force–length), anchored to Cresswell's 1.2 at foot flat: the knee-straight curve keeps 74% of its foot-flat value at 20° and 45% at 34° (the base curve's last measured angle), in line with the datasets Chen & Franklin collected with the knee extended (about 70% at 20°, about half at 30°, individual datasets 30–70%). Below foot flat the model gives less (0.88 at 20° of dorsiflexion); the measured 1.2 is kept there.",
