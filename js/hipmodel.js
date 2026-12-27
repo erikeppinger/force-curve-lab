@@ -248,8 +248,8 @@ export function hipScene3d(exercise, variant, result, { geometry, acts, muscles,
       const a = acts[part.id] ?? 0;
       const title = `${m.name} (${part.id}): ${Math.round(a * 100)}%`;
       for (let i = 1; i < pts.length; i++) {
-        prims.push(L3(pts[i - 1], pts[i], 0.02, "muscle-base", { title, top: 50 }));
-        prims.push(L3(pts[i - 1], pts[i], 0.02, "muscle-on", { opacity: a, title, top: 50 }));
+        prims.push(L3(pts[i - 1], pts[i], 0.02, "muscle-base", { title, top: 50, model: true }));
+        prims.push(L3(pts[i - 1], pts[i], 0.02, "muscle-on", { opacity: a, title, top: 50, model: true }));
       }
     }
   }

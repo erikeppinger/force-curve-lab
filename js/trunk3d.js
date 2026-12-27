@@ -139,7 +139,7 @@ export function trunkScene3d(data, exercise, activation, place) {
       const title = `${NAMES[g] ?? g} (${f.side === "r" ? "right" : "left"}): ${v == null ? "not modelled here" : `${Math.round(v * 100)}%`}`;
       const w = WIDTH[g] ?? 0.003;
       for (let i = 1; i < f.path.length; i++) {
-        L(f.path[i - 1], f.path[i], w, v == null ? "tendon-idle" : "muscle-base", { title });
+        L(f.path[i - 1], f.path[i], w, v == null ? "tendon-idle" : "muscle-base", { title, model: true });
         if (v != null) L(f.path[i - 1], f.path[i], w, "muscle-on", { opacity: v, title });
       }
     }
@@ -282,8 +282,8 @@ function legsAround(r, exercise, activation, F, place) {
       const title = m ? `${Own} (${side}) · part of ${m.name}: ${Math.round((act[m.id] ?? 0) * 100)}%` : `${Own} (${side}, not estimated here)`;
       const q = pts.map(M);
       if (m) for (const s of muscleBelly(short, q, fmax, lopt)) {
-        line(s.a, s.b, s.w, "muscle-base", { model: true, radii: s.radii });
-        line(s.a, s.b, s.w, "muscle-on", { opacity: act[m.id] ?? 0, title, model: true, radii: s.radii });
+        line(s.a, s.b, s.w, "muscle-base", { model: true, radii: s.radii, fan: s.fan });
+        line(s.a, s.b, s.w, "muscle-on", { opacity: act[m.id] ?? 0, title, model: true, radii: s.radii, fan: s.fan });
       } else {
         for (let i = 1; i < q.length; i++) {
           line(q[i - 1], q[i], w * 0.5, "muscle-idle", { title, model: true });

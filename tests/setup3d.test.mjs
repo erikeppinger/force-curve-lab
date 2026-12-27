@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { scene3d, autoParts } from "../js/view3d.js";
-import { dressBody, elbowPoint } from "../js/body3d.js";
+import { scene3d, autoParts, project, CAMERAS } from "../js/view3d.js";
+import { dressBody, elbowPoint, ringsPath } from "../js/body3d.js";
 import { chainScene3d } from "../js/chain3d.js";
 import { hipScene3d } from "../js/hipmodel.js";
 import { trunkScene3d, trunkChainScene3d, pallofScene3d } from "../js/trunk3d.js";
@@ -67,4 +67,39 @@ test("a bent arm keeps both lengths and bends towards its pole", () => {
   const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
   assert.ok(Math.abs(d(S, E) - 0.3) < 1e-9 && Math.abs(d(E, H) - 0.33) < 1e-9);
   assert.ok(E.y < H.y - 0.1);
+});
+
+// Muscles under the skin, as drawn in the 3D view: how far a muscle's axis (its thickness on top) lies outside the body's outline.
+const K = 1e4; // large screen units, so the paths' rounding doesn't matter
+const polygons = (d) => d.split("Z").filter(Boolean).map((q) => q.slice(1).split("L").map((t) => t.split(",").map(Number)));
+function outside(P, x, y) {
+  let left = true, right = true, d = Infinity;
+  P.forEach((a, i) => {
+    const b = P[(i + 1) % P.length], ex = b[0] - a[0], ey = b[1] - a[1], c = ex * (y - a[1]) - ey * (x - a[0]);
+    if (c < 0) left = false; if (c > 0) right = false;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1)));
+    d = Math.min(d, Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t));
+  });
+  return left || right ? 0 : d;
+}
+test("no muscle's axis sticks out of the body's outline", () => {
+  const cam = CAMERAS["3d"], px = (p) => { const q = project(p, cam); return { x: q.x * K, y: -q.y * K }; }, bad = [];
+  for (const file of readdirSync(new URL("../data/exercises/", import.meta.url))) {
+    const ex = read(`data/exercises/${file}`);
+    if (!ex.variants || ["finger", "pinch"].includes(ex.model)) continue;
+    for (const m of [ex.hipModel, ex.legModel, ex.armModel]) if (m?.data) m.geometry = read(m.data);
+    if (ex.trunk3d) ex.trunk3d.data = lumbar;
+    if (ex.lumbarModel) ex.lumbarModel.data = lumbar;
+    for (const v of ex.variants) for (const q of [0, 0.5, 1]) {
+      const [a, b] = v.angleRange ?? ex.angleRange, scene = build(ex, v, a + (b - a) * q);
+      if (!scene) continue;
+      const prims = dressBody(autoParts(scene)), skin = prims.filter((p) => p.rings && !p.hidden).flatMap((p) => polygons(ringsPath(p.rings, px)));
+      for (const p of prims) if (p.kind === "line" && /(^| )muscle-on( |$)/.test(p.cls)) {
+        const A = px(p.a), B = px(p.b), gap = Math.max(...[0, 0.5, 1].map((t) => { let d = Infinity; for (const P of skin) { d = Math.min(d, outside(P, A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t)); if (!d) break; } return d; })) / K;
+        // The upper trapezius strip rises to the neck beside the raised arm, where no body piece is drawn.
+        if (gap > (/^Upper trapezius/.test(p.title) ? 0.03 : 0.006)) bad.push(`${ex.id}/${v.id}/${q} ${p.title}: ${(gap * 100).toFixed(1)} cm`);
+      }
+    }
+  }
+  assert.deepEqual(bad.slice(0, 10), []);
 });

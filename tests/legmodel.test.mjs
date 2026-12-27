@@ -83,10 +83,44 @@ test("leg paths against OpenSim: every muscle's drawn length within 1 cm of the 
   for (const [pose, [h, k, a]] of Object.entries({ neutral: [0, 0, 0], hip90: [90, 0, 0], knee90: [0, 90, 0], ankle20: [0, 0, 20] })) {
     for (const m of legMusclePaths(data, frames(h, k, a))) {
       const want = data.checkLengths.lengths[pose][m.name];
-      // Known gaps: the toe muscles run to the app's shorter foot (FOOT_FWD); with the knee bent the
-      // model's tibia also slides, which the drawing's plain hinge leaves out (quadriceps ≤ 2.5 cm).
-      const tol = /^(fhl|fdl|ehl|edl)_r$/.test(m.name) ? 0.03 : pose === "knee90" && /^(vas|recfem)/.test(m.name) ? 0.03 : 0.01;
+      // Known gap: the toe muscles run to the app's shorter foot (FOOT_FWD).
+      const tol = /^(fhl|fdl|ehl|edl)_r$/.test(m.name) ? 0.03 : 0.01;
       assert.ok(Math.abs(len(m.pts) - want) <= tol, `${pose} ${m.name}: ${len(m.pts).toFixed(3)} vs ${want}`);
     }
+  }
+});
+
+test("leg paths: the kneecap stays in front of the bent knee, and no muscle jumps as the knee bends (0-150°, squat-like)", () => {
+  const v = (x, y, z) => ({ x, y, z }), rad = (d) => (d * Math.PI) / 180, { femur: Lf, tibia: Lt } = data.lengths;
+  // Kneecap about the joint's own table in the model (patellofemoral_r): 90° bent it lies in front of and below the knee.
+  const pose = (deg) => {
+    const K = v(0, 0, 0.08), th = rad(0.7 * deg), sh = rad(0.7 * deg - deg), H = v(-Math.sin(th) * Lf, Math.cos(th) * Lf, 0.08), A = v(Math.sin(sh) * Lt, -Math.cos(sh) * Lt, 0.08);
+    return { trunk: { from: H, to: v(H.x + 0.2, H.y + 0.45, 0.08) }, thigh: { from: H, to: K, lateral: v(0, 0, 1) }, shank: { from: K, to: A }, foot: { from: A, to: v(A.x + 0.1, A.y, 0.08) } };
+  };
+  const even = (pts, n = 20) => { // n + 1 points at even shares of the path
+    const L = [0];
+    for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y, pts[i].z - pts[i - 1].z));
+    return Array.from({ length: n + 1 }, (_, k) => {
+      const s = (L.at(-1) * k) / n; let i = 1;
+      while (i < pts.length - 1 && L[i] < s) i++;
+      const t = (s - L[i - 1]) / (L[i] - L[i - 1] || 1), a = pts[i - 1], b = pts[i];
+      return v(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
+    });
+  };
+  let before = null;
+  for (let deg = 0; deg <= 150; deg++) {
+    const now = legMusclePaths(data, pose(deg));
+    if (deg === 90) {
+      const kneecap = now.find((m) => m.name === "recfem_r").pts.at(-2), th = rad(63);
+      // Along the thigh's front (square to it): ahead of the joint's level at the back of the thigh by the kneecap's own place.
+      const front = kneecap.x * Math.cos(th) + kneecap.y * Math.sin(th), down = kneecap.x * Math.sin(th) - kneecap.y * Math.cos(th);
+      assert.ok(down > 0.03 && front > -0.02, `kneecap ${front.toFixed(3)} in front, ${down.toFixed(3)} beyond the knee`);
+    }
+    now.forEach((m, i) => {
+      if (!before) return;
+      const a = even(before[i].pts), b = even(m.pts), jump = Math.max(...a.map((p, k) => Math.hypot(p.x - b[k].x, p.y - b[k].y, p.z - b[k].z)));
+      assert.ok(jump < 0.025, `${m.name} jumps ${(jump * 100).toFixed(1)} cm at ${deg}°`);
+    });
+    before = now;
   }
 });

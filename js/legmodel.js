@@ -29,6 +29,14 @@ function track(rows, deg) {
   return [1, 2, 3].map((k) => r0[k] + (r1[k] - r0[k]) * t);
 }
 
+// In very deep bends (the model's knee ends at 120°) the straight line of these muscles passes their
+// cylinder's axis and the shortest way would flip to the other side of the bone. From the given knee
+// (or hip) angle on they stay on their own side: the quadriceps in front of the femur's end.
+const KEEP = {
+  KnExt_at_fem_r: { side: [1, -1], from: 60 }, BF_at_gastroc_r: { side: [0, 1], from: 100 },
+  GasLat_at_shank_r: { side: [0, -1], from: 100 }, Gmax1_at_pelvis_r: { side: [-1, 0], from: 100, hip: true },
+};
+
 /**
  * The right leg's model muscles as polylines in the solver's frame: [{ name, fmax, pts }]. Needs
  * frames.trunk (pelvis → shoulders), thigh (hip → knee), shank (knee → ankle) and foot (ankle →
@@ -65,12 +73,13 @@ export function legMusclePaths(data, frames) {
       default: return place(A, footAx, [q.p[0] * (q.p[0] > 0 ? FOOT_FWD : 1), q.p[1], q.p[2]]);
     }
   };
+  const hipDeg = 180 - (Math.acos(Math.max(-1, Math.min(1, dot(pelvis.y, dT)))) * 180) / Math.PI;
   // Wrapping cylinders carried onto their segment like the points: centre, axes, scaled radius.
   const seg = { pelvis: [H, pelvis, 1], femur: [H, femur, sT], tibia: [K, tibia, sS] };
   const turn = (ax, v) => place(v3(0, 0, 0), ax, v);
   const cyl = Object.fromEntries(Object.entries(data.wraps ?? {}).map(([n, w]) => {
     const [o, ax, sc] = seg[w.seg];
-    return [n, { c: place(o, ax, w.c, sc), ax: w.axes.map((v) => turn(ax, v)), r: w.radius * sc, quadrant: w.quadrant }];
+    return [n, { c: place(o, ax, w.c, sc), ax: w.axes.map((v) => turn(ax, v)), r: w.radius * sc, quadrant: w.quadrant, keep: KEEP[n] && (KEEP[n].hip ? hipDeg : kneeDeg) > KEEP[n].from ? KEEP[n].side : null }];
   }));
   return Object.entries(data.muscles).map(([name, m]) => {
     let pts = m.points.map(at);

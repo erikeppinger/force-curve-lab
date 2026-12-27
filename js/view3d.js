@@ -65,8 +65,8 @@ export function scene3d(exercise, result, activation) {
       const title = m ? `${Own} · part of ${m.name}: ${Math.round((act[m.id] ?? 0) * 100)}%` : `${Own} (not estimated here)`;
       for (const side of result.asymmetric ? [pts] : [pts, left ? left[idx].pts : pts.map(mirrorZ)]) {
         if (m) for (const q of muscleBelly(short, side, fmax, lopt)) {
-          line(q.a, q.b, q.w, "muscle-base", { model: true, radii: q.radii });
-          line(q.a, q.b, q.w, "muscle-on", { opacity: act[m.id] ?? 0, title, model: true, radii: q.radii });
+          line(q.a, q.b, q.w, "muscle-base", { model: true, radii: q.radii, fan: q.fan });
+          line(q.a, q.b, q.w, "muscle-on", { opacity: act[m.id] ?? 0, title, model: true, radii: q.radii, fan: q.fan });
         } else for (let i = 1; i < side.length; i++) line(side[i - 1], side[i], w * 0.5, "muscle-idle", { title, model: true });
       }
     });
@@ -239,7 +239,14 @@ export function renderView3d(svg, prims, cam, V) {
   items.sort((a, b) => a.d - b.d);
   const isBody = (p) => (p.kind === "line" || p.rings) && /(^| )body( |$)/.test(p.cls);
   const tapers = new Map(); // a muscle's shade shares its base's outline (same `radii`)
-  const taper = (p) => { let d = tapers.get(p.radii); if (!d) tapers.set(p.radii, (d = taperPath(px(p.a), px(p.b), p.radii, S))); return d; };
+  // A broad muscle's strand is a flat sheet: as wide on the screen as it looks from here.
+  const flatRadii = (p, A, B) => {
+    const l = Math.hypot(B.x - A.x, B.y - A.y) || 1, nx = -(B.y - A.y) / l, ny = (B.x - A.x) / l;
+    const across = (v) => { const q = px(add3(p.a, v, 1)); return ((q.x - A.x) * nx + (q.y - A.y) * ny) / S; };
+    const k = Math.hypot(across(p.flat.wide), across(p.flat.out));
+    return p.radii.map((r) => r * k);
+  };
+  const taper = (p) => { let d = tapers.get(p.radii); if (!d) { const A = px(p.a), B = px(p.b); tapers.set(p.radii, (d = taperPath(A, B, p.flat ? flatRadii(p, A, B) : p.radii, S))); } return d; };
   const outline = (p) => (p.path ??= ringsPath(p.rings, px)); // the piece's contour, once for its edge and its fill
   const edge = (p, parent, cls = p.cls) => {
     if (p.hidden) return;
@@ -254,7 +261,7 @@ export function renderView3d(svg, prims, cam, V) {
     drawn.push({ p, cls });
     if (p.rings || p.radii) {
       if (p.rings && withEdge) edge(p, parent, cls);
-      const n = el("path", { d: p.rings ? outline(p) : (p.path ??= taper(p)), class: cls, ...(p.opacity != null ? { "fill-opacity": p.opacity.toFixed(3) } : {}), "stroke-width": 0 }, parent);
+      const n = el("path", { d: p.rings ? outline(p) : (p.path ??= taper(p)), class: cls, ...(p.opacity != null ? { "fill-opacity": p.opacity.toFixed(3) } : {}), "stroke-width": p.rings ? 0.7 : 0 }, parent); // a hair of its own colour closes the seams between the rings
       if (p.title) el("title", {}, n).textContent = p.title;
       return;
     }

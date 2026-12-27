@@ -253,6 +253,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 #figure path.body-edge { fill: var(--body-edge); }
 #figure path.muscle-base { fill: var(--muscle-base); }
 #figure path.muscle-on { fill: var(--muscle-on); }
+#figure path.muscle-hold { fill: var(--muscle-hold); }
 #figure .body-edge.back { opacity: 0.55; }
 #figure .bone { stroke: var(--bone); stroke-linecap: round; }
 #figure .joint { fill: var(--card); stroke: var(--text); stroke-opacity: 0.7; stroke-width: calc(2px * var(--k, 1)); }
