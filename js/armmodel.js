@@ -127,7 +127,7 @@ export function armMusclePaths(data, frames, opts = {}) {
         }
       }
     }
-    return { name, fmax: m.fmax, pts };
+    return { name, fmax: m.fmax, lopt: m.lopt, pts };
   });
 }
 

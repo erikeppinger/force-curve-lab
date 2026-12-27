@@ -5,6 +5,7 @@
   "joint": "Trunk flexion (lower back)",
   "movingJoint": "proximal",
   "view": "side",
+  "figure2d": "crunch",
   "angleLabel": "Trunk flexion",
   "angleOffset": 180,
   "angleSense": -1,

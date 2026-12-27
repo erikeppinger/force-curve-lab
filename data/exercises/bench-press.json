@@ -11,7 +11,7 @@
   "concentric": "increase",
   "angleRange": [0, 100],
   "angleNote": "Bar height: 0% = on the chest, 100% = arms locked out. Torques are per arm; drag the figure to turn it.",
-  "momentArmNote": "Moment arm = the joint's 3D distance from the bar's push line through that hand; it feeds every component of that joint's torque.",
+  "momentArmNote": "The arrow at each hand is the bar's weight pressing down on it. Moment arm = the joint's 3D distance from that arrow's line; it feeds every component of that joint's torque.",
   "defaults": {"loadKg": 50, "variant": "flat", "bodyMassKg": 75},
   "ui": {"load": [0, 200, 2.5]},
   "joints": [

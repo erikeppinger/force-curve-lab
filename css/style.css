@@ -250,6 +250,9 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 #figure .floor { stroke: var(--border); }
 #figure .body { stroke: var(--body); fill: var(--body); stroke-linecap: round; }
 #figure .body-edge { stroke: var(--body-edge); stroke-linecap: round; }
+#figure path.body-edge { fill: var(--body-edge); }
+#figure path.muscle-base { fill: var(--muscle-base); }
+#figure path.muscle-on { fill: var(--muscle-on); }
 #figure .body-edge.back { opacity: 0.55; }
 #figure .bone { stroke: var(--bone); stroke-linecap: round; }
 #figure .joint { fill: var(--card); stroke: var(--text); stroke-opacity: 0.7; stroke-width: calc(2px * var(--k, 1)); }
@@ -264,6 +267,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 #figure .xray { opacity: 0.4; pointer-events: none; }
 #figure .scapula3d.xray { opacity: 0.75; }
 #figure .tendon-idle, #figure .muscle-idle { stroke: var(--muted); stroke-linecap: round; opacity: 0.45; }
+#figure .muscle-idle { opacity: 0.25; } /* not part of the exercise: a hint only */
 /* Tendons (the 3D hands): thinner than the bellies and in their own colour, shaded by the force they carry. */
 #figure .tendon-base { stroke: var(--tendon-base); stroke-linecap: round; }
 #figure .tendon-on { stroke: var(--tendon-on); stroke-linecap: round; }
@@ -271,7 +275,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 #figure .plate { fill-opacity: 0.3; }
 #figure .handle { fill: var(--cable); }
 #figure .cam { fill: var(--card); stroke: var(--equipment); stroke-width: 3; opacity: 0.7; }
-#figure .pad { stroke: var(--compare); stroke-linecap: round; opacity: 0.6; }
+#figure .pad { stroke: var(--equipment); stroke-linecap: round; opacity: 0.85; } /* not orange: beside a limb that reads as a muscle */
+#figure .limb-edge { stroke: var(--body-edge); stroke-linecap: round; }
 #figure .equipment, #figure .cable-column { stroke: var(--equipment); opacity: 0.5; }
 #figure .cable { stroke: var(--cable); }
 #figure .band { stroke: var(--compare); stroke-linecap: round; }
@@ -279,15 +284,35 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 #figure .anchor { fill: var(--card); stroke: var(--compare); stroke-width: 3; }
 #figure .pulley { fill: var(--card); stroke: var(--cable); stroke-width: 3; }
 #figure .line-of-action { stroke: var(--accent); stroke-dasharray: calc(4px * var(--k, 1)) calc(5px * var(--k, 1)); opacity: 0.6; stroke-width: calc(1.5px * var(--k, 1)); }
-#figure .moment-arm { stroke: var(--compare); stroke-dasharray: calc(6px * var(--k, 1)) calc(4px * var(--k, 1)); stroke-width: calc(2.5px * var(--k, 1)); }
+#figure .moment-arm { stroke: var(--text); stroke-width: calc(2.5px * var(--k, 1)); }
 #figure .force { stroke: var(--force); stroke-width: calc(3px * var(--k, 1)); }
 #figure .arrowhead { fill: var(--force); }
+/* Mannequin figures (js/bodyfig.js): one outline round each body layer, then its fill. */
+#figure .mq-edge { fill: none; stroke: var(--body-edge); stroke-width: calc(3px * var(--k, 1)); stroke-linejoin: round; }
+#figure .mq-fill { fill: var(--body); }
+#figure .mq-body.far { opacity: 0.5; }
+#figure .mq-body.head { opacity: 0.88; }
+#figure .mq-fibre { stroke: var(--card); stroke-width: calc(1.2px * var(--k, 1)); opacity: 0.55; }
+#figure .mq-spine { stroke: var(--bone); stroke-dasharray: 26 9; opacity: 0.7; }
+#figure .mq-bonehead { fill: var(--bone); opacity: 0.75; }
+#figure .mq-pad { fill: var(--equipment); }
+#figure .mq-pad-line { stroke: var(--equipment); stroke-linecap: round; }
+#figure .mq-frame { fill: var(--equipment); opacity: 0.55; }
+#figure .mq-frame-line { stroke: var(--equipment); opacity: 0.7; }
+#figure .mq-weight-line { stroke: var(--equipment); }
+#figure .mq-plate { fill: var(--equipment); stroke: var(--card); stroke-width: calc(1.5px * var(--k, 1)); }
+#figure .mq-hub { fill: var(--card); }
+#figure .mq-ball { fill: var(--equipment); fill-opacity: 0.18; stroke: var(--equipment); stroke-width: calc(2px * var(--k, 1)); }
+#figure .mq-com { fill: var(--force); }
 /* Wrist close-up (js/wristfig.js) */
 #figure .ww-thigh { stroke: var(--body); stroke-linecap: round; opacity: 0.45; }
 #figure .ww-far-plate { fill: var(--equipment); opacity: 0.35; }
 #figure .ww-guide { stroke: var(--muted); stroke-width: calc(1.5px * var(--k, 1)); stroke-dasharray: calc(3px * var(--k, 1)) calc(4px * var(--k, 1)); }
 #figure .ww-skin { stroke: var(--body); stroke-linecap: round; stroke-linejoin: round; }
 #figure .ww-skin-fill { fill: var(--body); }
+#figure .ww-round { stroke: var(--body); stroke-width: 8; stroke-linejoin: round; }
+#figure .ww-pad { fill: var(--equipment); opacity: 0.55; }
+#figure .ww-step { fill: var(--equipment); fill-opacity: 0.18; stroke: var(--equipment); stroke-width: 2; }
 #figure .ww-bone { stroke: var(--bone); stroke-linejoin: round; opacity: 0.6; }
 #figure .ww-muscle-base { fill: var(--muscle-base); stroke: var(--card); stroke-width: 1; }
 #figure .ww-muscle-on { fill: var(--muscle-on); }
@@ -307,6 +332,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 #figure .hand-fingers { stroke: var(--body); stroke-linecap: round; stroke-linejoin: round; }
 #figure .hand-label { font-size: 14px; font-weight: 600; }
 #figure .fig-label { fill: var(--text); font-size: calc(15px * var(--k, 1)); font-weight: 600; paint-order: stroke; stroke: var(--card); stroke-width: calc(4px * var(--k, 1)); }
+#figure .handle-bar { stroke: var(--equipment); stroke-linecap: round; }
+#figure .label-leader { stroke: var(--muted); stroke-width: calc(1px * var(--k, 1)); }
 #figure .force-label { fill: var(--force); }
 #figure .body.back { opacity: 0.55; }
 #figure g.part.back { opacity: 0.55; }
@@ -665,7 +692,7 @@ body.dock-on { padding-bottom: 76px; }
 #figure .inset-box { fill: var(--card); stroke: var(--border); }
 #figure .inset-foot { fill: var(--body); stroke: var(--body-edge); stroke-width: 1.5; }
 #figure .inset-label { font-size: 11px; stroke-width: 3px; }
-#figure .ghost { opacity: 0.22; }
+#figure .ghost { opacity: 0.35; }
 #figure .inset-cam { fill: var(--equipment); fill-opacity: 0.35; stroke: var(--equipment); stroke-width: 1.5; }
 #figure .inset-lever { stroke: var(--compare); stroke-width: 2; stroke-dasharray: 3 2; }
 #figure .inset-belt { stroke: var(--equipment); stroke-width: 2; }

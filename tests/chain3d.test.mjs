@@ -121,3 +121,49 @@ test("toes turned in: the feet stand further apart, so the toes don't meet", () 
   const toes = (deg) => { const s = scene(ex, "two-leg", 20, { footAngle: deg }); return arm(s).tip.z; };
   assert.ok(toes(-30) > 0.05, `right toes at z = ${toes(-30)}`);
 });
+
+test("mannequin: outlines are closed round their joints, front to the left, muscles inside the leg", async () => {
+  const { PROFILE, tube, calfMuscles, footParts } = await import("../js/mannequin.js");
+  const inside = (p, poly) => poly.reduce((c, a, i) => { const b = poly[(i + 1) % poly.length]; return (a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !c : c; }, false);
+  const knee = { x: 0, y: 0.43 }, ankle = { x: 0, y: 0 };
+  const leg = tube([knee, ankle], PROFILE.shank);
+  assert.ok(inside(knee, leg) && inside(ankle, leg) && inside({ x: 0, y: 0.2 }, leg));
+  // A standing leg faces +x: at 30% down the calf bulges 7.3 cm backwards, the shin 4.4 cm forwards (PROFILE.shank).
+  const y = 0.43 * 0.7;
+  assert.ok(inside({ x: -0.07, y }, leg) && !inside({ x: 0.07, y }, leg));
+  const thigh = tube([{ x: 0, y: 0.86 }, knee], PROFILE.thigh);
+  const M = calfMuscles(knee, ankle, { x: -0.046, y: -0.034 }, { x: 0, y: 1 });
+  for (const p of [...M.soleus, ...M.gastroc]) assert.ok(inside(p, leg) || inside(p, thigh), `muscle point ${p.x.toFixed(3)}, ${p.y.toFixed(3)} outside the leg`);
+  // Flat foot: the sole lies 8 cm under the ankle (segments.note), the toes in front.
+  const [foot] = footParts(ankle, { x: 1, y: 0 }, { x: 0, y: -1 });
+  assert.ok(Math.abs(Math.min(...foot.map((p) => p.y)) + 0.08) < 1e-9 && Math.max(...foot.map((p) => p.x)) > 0.14);
+});
+
+test("crunch figure: the weight and lever drawn give the statics' torque", async () => {
+  const { liftedWeight } = await import("../js/bodyfig.js");
+  const crunch = JSON.parse(readFileSync(new URL("../data/exercises/crunch.json", import.meta.url), "utf8"));
+  for (const v of crunch.variants) for (const loadKg of [0, 10]) for (const angle of [-20, 10, 40]) {
+    const r = analyze(crunch, v, angle, { loadKg, peakTorqueNm: 180, bodyMassKg: 75 }), w = liftedWeight(r);
+    // 75 kg: upper trunk 0.4217 + head 0.0694 of body mass = 36.83 kg, 361 N, plus the plate.
+    assert.ok(Math.abs(w.N - (36.83 + loadKg) * 9.81) < 1);
+    const g = v.gravity, n = Math.hypot(g.x, g.y), d = { x: w.at.x - r.pose.base.x, y: w.at.y - r.pose.base.y };
+    assert.ok(Math.abs(Math.abs((d.x * g.y - d.y * g.x) / n) * w.N - Math.abs(r.jointTorque)) < 0.5, `${v.id} ${loadKg} kg ${angle}°`);
+  }
+});
+
+test("calf raise close-up: the lever drawn is the statics' lever, the foot turns with the ankle, the heel drops below the step and rises", async () => {
+  const { ankleLayout } = await import("../js/anklefig.js");
+  const { analyze } = await import("../js/physics.js");
+  const ex = load("calf-raise");
+  assert.equal(ex.closeUp, "ankle");
+  const heel = {};
+  for (const v of ex.variants) for (const angle of [-20, 0, 20, 40]) {
+    const r = analyze(ex, v, angle, { loadKg: 20, bodyMassKg: 75, peakTorqueNm: 119 });
+    const L = ankleLayout({ knee: r.pose.base, ankle: r.pose.mid, ball: r.pose.tip });
+    assert.ok(Math.abs(Math.abs(L.ankle.x) * r.force.mag - r.loadTorque) < 1e-6, `${v.id} ${angle}`);
+    const a = L.foot([-0.14, 0.08]);
+    assert.ok(Math.hypot(a.x - L.ankle.x, a.y - L.ankle.y) < 1e-9);
+    heel[angle] = L.foot([-0.178, 0.001]).y;
+  }
+  assert.ok(heel[-20] < -0.03 && Math.abs(heel[0]) < 0.005 && heel[40] > 0.09);
+});

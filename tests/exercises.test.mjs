@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { analyze, sampleCurve, gravityOf, camOf } from "../js/physics.js";
-import { screenRotation } from "../js/figure.js";
+import { screenRotation, insideLimb } from "../js/figure.js";
 
 const main = readFileSync(new URL("../js/main.js", import.meta.url), "utf8");
 const ids = [...main.match(/const EXERCISES = \[([^\]]*)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
@@ -179,4 +179,23 @@ test("references: every paper says who it measured (sex and sample), unchecked o
     if (r.sex === "unknown") assert.ok(/TODO|not given/.test(r.sample), `${r.key}: unknown sex needs TODO or "not given"`);
     if (r.uses) assert.equal(r.sex, "both", `${r.key}: \`uses\` is for mixed studies`);
   }
+});
+
+test("single-joint exercises name the limb whose own weight is counted (the readout says so)", () => {
+  for (const id of ids) {
+    const ex = load(id);
+    if (ex.model || ex.hand || ex.closeUp === "ankle") continue; // the hand; the calf's floor carries the foot
+    assert.ok(ex.segments.massLabel, id);
+  }
+});
+
+test("2D figure: a muscle drawn on a limb stays inside the limb's outline; one that fits keeps its place", () => {
+  for (const id of ids) for (const m of load(id).muscles) {
+    if (load(id).model || !m.draw?.seg) continue;
+    for (const half of [0.034, 0.056, 0.08]) {
+      const { offset, w } = insideLimb(m.draw, half);
+      assert.ok(Math.abs(offset) + w / 2 <= half - 0.004 + 1e-9, `${id} ${m.id}`);
+    }
+  }
+  assert.deepEqual(insideLimb({ offset: 0.02, w: 0.03 }, 0.056), { offset: 0.02, w: 0.03 });
 });

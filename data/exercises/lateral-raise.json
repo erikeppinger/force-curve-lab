@@ -15,6 +15,7 @@
     "proximal": 0.3,
     "distal": 0.33,
     "names": ["Upper arm", "Forearm"],
+    "massLabel": "arm",
     "massFractions": [0.0271, 0.0223],
     "comFractions": [0.577, 0.534],
     "massNote": "Segment mass as a fraction of body mass, and centre of mass as a fraction of the segment length from its proximal end, from de Leva's adjusted Zatsiorsky-Seluyanov table (young adult males). The forearm segment includes the hand (combined centre of mass along elbow → grip).",

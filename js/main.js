@@ -4,6 +4,7 @@ import { renderChart } from "./chart.js";
 import { renderFigure, figureBounds, zoomBounds, viewTitle, renderMultiFigure, multiBounds, figureInsets } from "./figure.js";
 import { analyzeMulti, sampleMulti, proportionedBody } from "./multijoint.js";
 import { CAMERAS, scene3d, bounds3d, renderView3d } from "./view3d.js";
+import { placeLabels, nearest } from "./labelplace.js";
 import { fetchExercise, descriptionParagraphs, bodyBackground, muscleOverlay, isBackMuscle } from "./wger.js";
 import { EXTRA, MAP_BY_ID, extraOverlay } from "./bodymap-extra.js";
 import { loadRegion, regionsOf, viewsFor, renderRegionView, regionValues } from "./regions.js";
@@ -17,6 +18,8 @@ import { handScene3d, pinchValueOf, pinchBlock } from "./handfig3d.js";
 import { analyzePinch, samplePinch } from "./pinchlift.js";
 import { renderPinchView } from "./pinchfig.js";
 import { renderWristView } from "./wristfig.js";
+import { renderAnkleView } from "./anklefig.js";
+import { hasBodyFigure, renderBodyFigure } from "./bodyfig.js";
 
 const EXERCISES = [
   "biceps-curl", "triceps-extension", "wrist-curl", "reverse-wrist-curl", "edge-lift", "pinch-lift", "lateral-raise", "front-raise", "chest-fly", "straight-arm-pulldown",
@@ -238,7 +241,25 @@ function setVariant(id, pulley, load, placement) {
   $("variant-notes").textContent = v.strengthScale ? `${v.notes} Strength in this posture: ${v.strengthScale.note}` : v.notes;
   $("variant-equipment").textContent = v.equipment;
   $("figure-title").textContent = isTrunk3d(state.exercise) ? TRUNK_TITLE : viewTitle(state.exercise, v, is3d(state.exercise));
-  $("load-label").textContent = state.exercise.model === "finger" || state.exercise.model === "pinch" ? "Block (one hand)" : v.load?.type === "reaction" ? "Added load" : "Load";
+  $("load-label").textContent = loadLabel(state.exercise, v);
+}
+
+/** The load slider's name: whose load it is. Single-joint exercises work out one limb, so a barbell's or machine's load is per side. */
+function loadLabel(ex, v) {
+  if (ex.model === "finger" || ex.model === "pinch") return "Block (one hand)";
+  if (ex.model) return ex.defaults.loadKg === 0 ? "Added load" : "Load"; // body-weight exercises start without a load
+  const added = v.load?.type === "reaction" && v.load.bodyWeight > 0;
+  const side = ex.hand ? "hand" : { "Upper arm": "arm", Thigh: "leg", "Lower leg": "leg" }[ex.segments.names?.[0]];
+  if (!side) return "Added load"; // crunch, leg raise: the whole trunk, both legs
+  return v.oneSided && added ? "Added load" : `${added ? "Added load" : "Load"} per ${side}`;
+}
+
+/** What the limb's own weight does at this angle, and whose lever the moment arm is. */
+function limbText(ex, r) {
+  const name = ex.segments.massLabel ?? "hand", own = `The ${name}${name.endsWith("s") ? "'" : "'s"} own weight`;
+  const nm = Math.abs(r.limbTorque).toFixed(1);
+  const does = nm === "0.0" ? `${own} adds nothing at this angle` : r.limbTorque > 0 ? `${own} adds ${nm} Nm (included)` : `${own} helps with ${nm} Nm (subtracted)`;
+  return `${does}; ${r.force.mag > 0 ? "the moment arm is the load's alone." : "no load is added, so there is no moment arm to show."}${ex.figure2d === "crunch" && !state.chain3d ? ` The lever in the drawing is ${r.force.mag > 0 ? "that of upper body and load together" : "the upper body's"}.` : ""}`;
 }
 
 /** The first n sentences (a full stop followed by a space and a capital ends one; "e.g. the" doesn't). */
@@ -1207,6 +1228,26 @@ function render() {
   syncDock();
 }
 
+/** The 3D figures' force and lever labels: to a free place beside the muscles, with a thin leader when that is away from their line. Returns Map text → box. */
+function placeLabels3d(svg, vb, k) {
+  const out = new Map(), g = svg.labelGuide;
+  if (!g?.labels[0]?.text.isConnected) return out; // drawn by a 2D figure since
+  const inside = (q) => q.x > vb.x && q.x < vb.x + vb.width && q.y > vb.y && q.y < vb.y + vb.height;
+  const list = g.labels.map((l, i) => { const b = l.text.getBBox(); return { ...l, id: `${l.id}${i}`, width: b.width, height: b.height, up: +l.text.getAttribute("y") - b.y }; });
+  const key = `${state.exercise.id} ${variant().id}`; // same lift: labels keep their side while it moves
+  if (placeLabels3d.key !== key) { placeLabels3d.key = key; placeLabels3d.last = new Map(); }
+  const spots = placeLabels(list, g.points.filter(inside), { frame: vb, k, blocked: [...svg.querySelectorAll(".inset-box")].map((n) => n.getBBox()), last: placeLabels3d.last });
+  spots.forEach((s, i) => {
+    const { text, leader, up } = list[i], n = nearest(s, s.anchor);
+    text.setAttribute("x", s.x); text.setAttribute("y", s.y + up);
+    if (Math.hypot(n.x - s.anchor.x, n.y - s.anchor.y) > 24 * k) {
+      for (const [a, v] of Object.entries({ x1: n.x, y1: n.y, x2: s.anchor.x, y2: s.anchor.y, visibility: "visible" })) leader.setAttribute(a, v);
+    }
+    out.set(text, s);
+  });
+  return out;
+}
+
 /**
  * After any figure is drawn: labels and thin marks keep one on-screen size (--k = viewBox units per
  * screen pixel, used by the CSS; the edge and pinch figures set their own and are redrawn if it was
@@ -1233,8 +1274,9 @@ function tidyFigure() {
   }
   svg.style.setProperty("--k", k.toFixed(4));
   // Inset labels belong to their small picture; the rest are the figure's own.
-  const labels = [...svg.querySelectorAll("text.fig-label, text.ef-label")].filter((t) => !t.closest("g")?.querySelector(".inset-box") && t.textContent.trim());
-  const boxes = [];
+  const own = placeLabels3d(svg, vb, k);
+  const labels = [...svg.querySelectorAll("text.fig-label, text.ef-label")].filter((t) => !own.has(t) && !t.closest("g")?.querySelector(".inset-box") && t.textContent.trim());
+  const boxes = [...own.values()];
   for (const t of labels) {
     let b = t.getBBox();
     if (!b.width) continue;
@@ -1253,6 +1295,10 @@ function tidyFigure() {
   }
 }
 function renderView() {
+  // Under the 3D bodies and the single-joint 2D drawings: what is drawn and what is computed.
+  const in3d = is3d(state.exercise);
+  $("figure-note").hidden = isFinger() || isPinch() || (isMulti() && !in3d);
+  $("figure-note").textContent = in3d ? "The body's shape and the muscles' thickness are drawn for an average build, not measured. Arms and equipment that only hold or steady the body are placed by eye. Joints, forces and levers are computed." : `${hasBodyFigure(state.exercise) ? "The main muscles start and end where the anatomical models behind the 3D view have them. The body outline and the muscles' thickness" : "The body outline and the muscles' shapes"} are drawn for an average build, not measured, and look the same for the male and female body. Joints, forces and levers are computed; the moving limb's length follows the chosen body.`;
   if (isFinger()) return renderFinger();
   if (isPinch()) return renderPinch();
   if (isMulti()) return renderMulti();
@@ -1290,7 +1336,9 @@ function renderView() {
     figureInsets($("figure"), ex, v, r); // the machine's cam, the feet turned in or out, as in 2D
   } else {
     const frame = state.zoom ? zoomBounds(ex, v, main.map((s) => s.pose)) : bounds;
-    if (state.zoom && ex.hand) renderWristView($("figure"), { exercise: ex, variant: v, result: r, activation: act }); // the wrist exercises' own close-up
+    const closeUp = { wrist: renderWristView, ankle: renderAnkleView }[ex.closeUp]; // the joint's own close-up
+    if (state.zoom && closeUp) closeUp($("figure"), { exercise: ex, variant: v, result: r, activation: act });
+    else if (hasBodyFigure(ex)) renderBodyFigure($("figure"), { zoom: state.zoom, exercise: ex, variant: v, result: r, activation: act, pulley: r.pulley ?? state.pulley ?? v.load.pulley });
     else renderFigure($("figure"), { exercise: ex, variant: v, result: r, activation: act, pulley: state.pulley, bounds: frame });
   }
 
@@ -1328,7 +1376,7 @@ function renderView() {
   $("ro-torque").textContent = `${Math.max(0, r.jointTorque).toFixed(1)} Nm`;
   $("ro-arm").textContent = r.force.mag > 0 ? `${Math.abs(r.momentArm * 100).toFixed(1)} cm` : "—";
   $("ro-limb").hidden = !r.limbs.length;
-  $("ro-limb").textContent = `Includes ${r.limbTorque.toFixed(1)} Nm from the ${ex.segments.massLabel ?? (ex.hand ? "hand" : "limb")}'s own weight; the moment arm is the load's.`
+  $("ro-limb").textContent = limbText(ex, r)
     + (r.grip ? ` Grip: the strap turns the handle, so the hand needs ${Math.round(r.grip.needN)} N of grip (weight ÷ (${r.grip.turn} × μ ${r.grip.mu.toFixed(2)})), ${Math.round(r.grip.effort * 100)}% of its grip strength at this wrist angle and handle size${r.grip.sizeHeld ? " (grip strength by handle size is measured only from 4.3 to 6.3 cm; beyond that it is held at the edge value, so a thicker handle is probably harder than shown)" : ""}. The most this hand pulls here: ${r.grip.maxKg.toFixed(1)} kg, limited by the ${r.grip.limit} (wrist ${r.grip.wristMaxKg == null ? "no load at this angle" : r.grip.wristMaxKg.toFixed(1) + " kg"}, grip ${r.grip.gripMaxKg.toFixed(1)} kg).` : "");
   $("ro-effort").textContent = `${(r.effort * 100).toFixed(0)}%`;
   $("ro-effort").classList.toggle("over", r.effort > 1);

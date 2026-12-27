@@ -361,7 +361,7 @@
     "name": "Seated Cable Row",
     "note": "Checked against wger's public exercise list (id = the number in the page address). Closest entry: no exact \"Seated Cable Rows\"; alternative 1725 \"Seated Row (Machine)\"."
   },
-  "momentArmNote": "Moment arm = the joint's 3D distance from the load's line of action through that hand (the cable, or straight down); it feeds every component of that joint's torque.",
+  "momentArmNote": "The arrow at each hand is the cable (or the dumbbell's weight) pulling it. Moment arm = the joint's 3D distance from that arrow's line; it feeds every component of that joint's torque.",
   "placement": [
     {
       "key": "gripHalf",

@@ -101,7 +101,7 @@ def parse_msl(path):
     for name, body in blocks(lines, "muscle"):
         if name == "defaultmuscle":
             continue
-        m = {"points": [], "wraps": [], "fmax": None}
+        m = {"points": [], "wraps": [], "fmax": None, "lopt": None}
         inpts = False
         for ln in body:
             t = ln.split()
@@ -116,6 +116,7 @@ def parse_msl(path):
                     p["when"] = [t[k + 2], float(rng[0]), float(rng[1])]
                 m["points"].append(p)
             elif t[0] == "max_force": m["fmax"] = float(t[1])
+            elif t[0] == "optimal_fiber_length": m["lopt"] = round(float(t[1]), 4)
             elif t[0] == "wrapobject":
                 w = {"name": t[1]}
                 if len(t) > 2 and t[2] == "range": w["range"] = [int(t[3]), int(t[4])]
@@ -269,7 +270,7 @@ def main(src, out):
         if name.startswith(SKIP) or name in SKIP_EXACT: continue
         ws = [w for w in m["wraps"] if w["name"] in wraps and wraps[w["name"]]["active"] and wraps[w["name"]]["type"] != "torus"]
         used.update(w["name"] for w in ws)
-        out_m[name] = {"fmax": m["fmax"], "points": [point_entry(p) for p in m["points"]], **({"wraps": ws} if ws else {})}
+        out_m[name] = {"fmax": m["fmax"], "lopt": m["lopt"], "points": [point_entry(p) for p in m["points"]], **({"wraps": ws} if ws else {})}
 
     out_w = {}
     for name in sorted(used):

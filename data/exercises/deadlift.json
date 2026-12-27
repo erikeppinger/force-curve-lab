@@ -338,7 +338,7 @@
     "name": "Deadlifts",
     "note": "Checked against wger's public exercise list (id = the number in the page address)."
   },
-  "momentArmNote": "Moment arm = the joint's 3D distance from the floor's push line under that foot; it feeds every component of that joint's torque.",
+  "momentArmNote": "The arrow under each foot is the floor holding up your weight and the load. Moment arm = the joint's 3D distance from that arrow's line; it feeds every component of that joint's torque.",
   "placement": [
     {
       "key": "kneePerHip",

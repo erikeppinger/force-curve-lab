@@ -11,6 +11,18 @@ const BASE_S = 150; // px per metre
 const S = BASE_S;
 const MARGIN = 0.25; // m around the drawing
 
+/** What the force arrow is, per load type. */
+export const FORCE_WORD = { gravity: "weight", cable: "cable pulls", band: "band pulls", machine: "pad pushes", reaction: "step holds" };
+
+/** Half the drawn thickness of a limb (m, drawing only), by segment name: the outline its muscles stay inside. */
+const LIMB = { "Upper arm": 0.056, Forearm: 0.044, Hand: 0.04, Thigh: 0.08, "Lower leg": 0.056, Foot: 0.034 };
+
+/** A muscle's offset and width on a segment, shrunk together so that it stays inside the limb's outline. */
+export function insideLimb(d, half) {
+  const edge = Math.abs(d.offset ?? 0) + d.w / 2, k = half ? Math.min(1, (half - 0.004) / edge) : 1;
+  return { offset: (d.offset ?? 0) * k, w: d.w * k };
+}
+
 const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 const add = (a, b, k = 1) => ({ x: a.x + b.x * k, y: a.y + b.y * k });
 const unit = (v) => { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; };
@@ -169,12 +181,19 @@ export function renderFigure(svg, { exercise, variant: variant0, result, activat
     }
   }
 
-  // Equipment behind the limb
+  // The moving limb's outline (the core exercises draw body parts instead, below).
+  const half = exercise.segments.draw ? [] : [0, 1].map((i) => LIMB[exercise.segments.names?.[i]] ?? 0);
+  const limb = [[base, mid, half[0]], [mid, tip, half[1]]].filter(([, , h]) => h);
+  for (const [a, b, h] of limb) seg(svg, a, b, "limb-edge", 2 * h + 0.014);
+  for (const [a, b, h] of limb) seg(svg, a, b, "body", 2 * h);
+
+  // Equipment against the limb
   const proxDir = unit({ x: mid.x - base.x, y: mid.y - base.y });
   const proxSide = { x: -proxDir.y, y: proxDir.x };
   if (variant.proximalSupported) {
-    const p0 = add(lerp(base, mid, 0.25), proxSide, -0.05);
-    const p1 = add(add(mid, proxDir, 0.04), proxSide, -0.05);
+    const under = -((half[0] ?? 0) + 0.035);
+    const p0 = add(lerp(base, mid, 0.25), proxSide, under);
+    const p1 = add(add(mid, proxDir, 0.04), proxSide, under);
     seg(svg, p0, p1, "pad", 0.06);
     if (gravityInPlane) {
       const m = R(lerp(p0, p1, 0.5));
@@ -200,8 +219,9 @@ export function renderFigure(svg, { exercise, variant: variant0, result, activat
     const n = unit({ x: -result.force.x, y: -result.force.y });
     const at = result.force.at;
     const u = unit({ x: tip.x - joint.x, y: tip.y - joint.y });
-    seg(svg, add(joint, n, 0.06), add(at, n, 0.06), "equipment", 0.025);
-    seg(svg, add(add(at, n, 0.045), u, -0.05), add(add(at, n, 0.045), u, 0.05), "pad", 0.04);
+    const out = Math.max(...half, 0.025) + 0.022; // on the limb's surface
+    seg(svg, add(joint, n, out + 0.015), add(at, n, out + 0.015), "equipment", 0.025);
+    seg(svg, add(add(at, n, out), u, -0.05), add(add(at, n, out), u, 0.05), "pad", 0.04);
   }
 
   // Limb with muscles (lower layers first)
@@ -213,13 +233,14 @@ export function renderFigure(svg, { exercise, variant: variant0, result, activat
     seg(svg, mid, tip, SD.cls ?? "body", SD.w[1]);
     if (SD.head) circle(svg, lerp(mid, tip, SD.head.at), SD.head.r, "body");
   } else {
-    seg(svg, base, mid, "bone", 0.06);
-    seg(svg, mid, tip, "bone", 0.05);
+    seg(svg, base, mid, "bone", half[0] ? 0.02 : 0.06); // a thin bone inside the limb's outline
+    seg(svg, mid, tip, "bone", half[1] ? 0.018 : 0.05);
   }
   const segs = { proximal: [base, mid], distal: [mid, tip] };
   const drawn = exercise.muscles.filter((m) => m.draw).sort((a, b) => (a.draw.layer ?? 0) - (b.draw.layer ?? 0));
   for (const m of drawn) {
     const d = m.draw;
+    const { offset, w } = d.seg ? insideLimb(d, half[d.seg === "proximal" ? 0 : 1]) : { offset: 0, w: d.w };
     let a, b;
     if (d.points) [a, b] = d.points.map(P);
     else if (d.origin) {
@@ -228,18 +249,18 @@ export function renderFigure(svg, { exercise, variant: variant0, result, activat
       const [from, to] = segs[d.seg];
       const u = unit({ x: to.x - from.x, y: to.y - from.y });
       a = P(d.origin);
-      b = add(add(from, u, d.insert), { x: -u.y, y: u.x }, d.offset ?? 0);
+      b = add(add(from, u, d.insert), { x: -u.y, y: u.x }, offset);
     } else {
       const [from, to] = segs[d.seg];
       const u = unit({ x: to.x - from.x, y: to.y - from.y });
       const n = { x: -u.y, y: u.x };
-      a = add(add(from, u, d.along[0]), n, d.offset ?? 0);
-      b = add(add(from, u, d.along[1]), n, d.offset ?? 0);
+      a = add(add(from, u, d.along[0]), n, offset);
+      b = add(add(from, u, d.along[1]), n, offset);
     }
     const value = act[m.id] ?? 0;
     const g = el("g", {}, svg);
-    seg(g, a, b, "muscle-base", d.w);
-    seg(g, a, b, "muscle-on", d.w, { "stroke-opacity": value.toFixed(3) });
+    seg(g, a, b, "muscle-base", w);
+    seg(g, a, b, "muscle-on", w, { "stroke-opacity": value.toFixed(3) });
     el("title", {}, g).textContent = `${m.name}: ${Math.round(value * 100)}%`;
   }
   for (const j of [base, mid]) circle(svg, j, 0.022 / k, "joint");
@@ -289,10 +310,10 @@ export function renderFigure(svg, { exercise, variant: variant0, result, activat
     const m = toPx(lerp(joint, result.momentArmFoot, 0.5));
     // Near the right edge (small figures such as the wrist), put the label to the left so it isn't cut off.
     const flip = m.x > (V.x1 - V.x0) * S - 90;
-    el("text", { x: flip ? m.x - 6 : m.x + 6, y: m.y - 6, class: "fig-label", "text-anchor": flip ? "end" : "start" }, svg).textContent = `d = ${Math.abs(result.momentArm * 100).toFixed(0)} cm`;
+    el("text", { x: flip ? m.x - 6 : m.x + 6, y: m.y - 6, class: "fig-label", "text-anchor": flip ? "end" : "start" }, svg).textContent = `lever ${Math.abs(result.momentArm * 100).toFixed(0)} cm`;
     seg(svg, f.at, add(f.at, u, 0.28 * arrow), "force", 0.014 / k, { "marker-end": "url(#arrow)" });
     const t = toPx(add(f.at, u, 0.33 * arrow));
-    el("text", { x: t.x, y: t.y + 4, class: "fig-label force-label", "text-anchor": "middle" }, svg).textContent = "F";
+    el("text", { x: t.x, y: t.y + 4, class: "fig-label force-label", "text-anchor": "middle" }, svg).textContent = `${FORCE_WORD[variant.load.type] ?? "load"} ${Math.round(f.mag)} N`;
   }
 
   const defs = el("defs", {}, svg);
@@ -305,22 +326,26 @@ export function renderFigure(svg, { exercise, variant: variant0, result, activat
 /**
  * Insets in the figure's top right corner, for the 2D and the 3D figure alike (to the right of
  * the drawing's current viewBox): the feet turned in or out (calf raise), a machine's cam.
+ * `place` {x, y, scale}: inside the drawing instead (the close-ups, which have room).
  */
-export function figureInsets(svg, exercise, variant, result) {
+export function figureInsets(svg, exercise, variant, result, place = null) {
   const width = Number(svg.getAttribute("viewBox").split(" ")[2]);
   // Toes in / out (calf raise): both feet from above in the top corner, turned by the slider.
   const footSpec = exercise.placement?.find((s) => s.key === "footAngle" && (!s.variants || s.variants.includes(variant.id)));
-  if (footSpec) footInset(svg, width, Number(result.placement?.footAngle ?? variant.params?.footAngle ?? 0));
+  if (footSpec) footInset(svg, place ?? width, Number(result.placement?.footAngle ?? variant.params?.footAngle ?? 0));
   // A machine's cam (leg extension, leg curl ...): its shape and where the belt leaves it now.
   const prof = variant.load.type === "machine" ? camOf(variant.load, result.placement)?.points : null;
-  if (prof && result.angle != null) camInset(svg, width, prof, result.angle, exercise.angleRange ?? [prof[0][0], prof.at(-1)[0]], exercise.angleSense ?? 1);
+  if (prof && result.angle != null) camInset(svg, place ?? width, prof, result.angle, exercise.angleRange ?? [prof[0][0], prof.at(-1)[0]], exercise.angleSense ?? 1);
 }
 
-/** Room for a 96 px inset in the figure's top right corner, outside the drawing. */
-function insetBox(svg, width) {
-  const [x, y, w, h] = svg.getAttribute("viewBox").split(" ").map(Number);
-  svg.setAttribute("viewBox", `${x} ${y} ${w + 112} ${Math.max(h, 112)}`);
-  const g = el("g", { transform: `translate(${width + 8}, 8)` }, svg);
+/** Room for a 96 px inset in the figure's top right corner, outside the drawing, or at a place {x, y, scale} in it. */
+function insetBox(svg, where) {
+  const inside = typeof where === "object";
+  if (!inside) {
+    const [x, y, w, h] = svg.getAttribute("viewBox").split(" ").map(Number);
+    svg.setAttribute("viewBox", `${x} ${y} ${w + 112} ${Math.max(h, 112)}`);
+  }
+  const g = el("g", { transform: inside ? `translate(${where.x}, ${where.y}) scale(${where.scale})` : `translate(${where + 8}, 8)` }, svg);
   el("rect", { x: 0, y: 0, width: 96, height: 96, rx: 8, class: "inset-box" }, g);
   return g;
 }
@@ -345,7 +370,7 @@ function camInset(svg, width, prof, angle, [lo, hi], sense) {
   el("rect", { x: c.x - 9, y: 70, width: 18, height: 10, rx: 2, class: "inset-stack" }, g);
   el("circle", { cx: C.x, cy: C.y, r: 2.5, class: "inset-axle" }, g);
   const label = el("text", { x: 48, y: 91, class: "fig-label inset-label", "text-anchor": "middle" }, g);
-  label.textContent = `cam lever ${Math.round(interp(prof, angle) * 100)} cm`;
+  label.textContent = `cam acts as ${Math.round(interp(prof, angle) * 100)} cm`;
 }
 
 /** Two feet seen from above, heels together-ish, each turned out by `deg` (negative = in). */

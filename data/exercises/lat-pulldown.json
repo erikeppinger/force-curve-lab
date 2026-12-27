@@ -11,7 +11,7 @@
   "name": "Lat pulldown",
   "joint": "Shoulder, elbow and hip",
   "angleNote": "Pull: 0% = arms straight overhead, 100% = bar at the upper chest. Torques per arm (hip per side); drag the figure to turn it.",
-  "momentArmNote": "Moment arm = the joint's 3D distance from the cable's line of action through that hand; it feeds every component of that joint's torque.",
+  "momentArmNote": "The arrow at each hand is the cable pulling it up. Moment arm = the joint's 3D distance from that arrow's line; it feeds every component of that joint's torque.",
   "defaults": {"loadKg": 40, "variant": "wide", "bodyMassKg": 75},
   "ui": {"load": [0, 150, 2.5]},
   "joints": [

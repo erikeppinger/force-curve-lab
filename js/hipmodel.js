@@ -205,7 +205,10 @@ export function hipScene3d(exercise, variant, result, { geometry, acts, muscles,
   const L3 = (a, b, w, cls, extra) => ({ kind: "line", a: v3(a), b: v3(b), w, cls, ...extra });
   const right = leg(hip);
   // The other leg: seated it mirrors the working one (both press the pads); otherwise it stays down.
-  const left = (seated ? right : leg({ flexion: hip.flexion })).map(mirror);
+  // Lying on the side to lift the lower leg: the upper leg crosses over it, bent, the foot on the floor in front.
+  const crossed = variant.posture === "side-lying-bottom";
+  const top = plus([0, 0, 2 * half], [0.36, -0.2, 0.12]), sole = plus(top, [-0.06, -0.41, 0.07]);
+  const left = crossed ? [[0, 0, 2 * half], top, sole, plus(sole, [-0.05, -0.04, 0]), plus(sole, [0.15, -0.06, 0])] : (seated ? right : leg({ flexion: hip.flexion })).map(mirror);
   const [H, K, A, heel, toe] = right.map(W);
   const [lH, lK, lA, lHeel, lToe] = left.map(W);
   const mid = W([0, 0, half]);
@@ -218,6 +221,26 @@ export function hipScene3d(exercise, variant, result, { geometry, acts, muscles,
     L3(lH, lK, 0.14, "body back"), L3(lK, lA, 0.1, "body back"), L3(lHeel, lToe, 0.06, "body back"), { kind: "dot", c: v3(lToe), r: 0.022, cls: "toe back" },
     L3(H, K, 0.14, "body"), L3(K, A, 0.1, "body"), L3(heel, toe, 0.06, "body"), { kind: "dot", c: v3(toe), r: 0.022, cls: "toe" },
   ];
+  // Arms: on a rail in front (standing), on the seat's handles, or lying on the side: the lower arm
+  // stretched out past the head, the upper hand on the floor in front of the chest.
+  const SH = 0.19, sideways = /side-lying/.test(variant.posture ?? ""), lowSide = crossed ? 1 : -1; // the side on the floor: + = the working leg's
+  const at = (x, y, z) => W([x, y, half + z]); // z: towards the working leg's side
+  const hold = (hand, z) => prims.push(L3(at(0, 0.52, z), hand, 0.07, z > 0 ? "body arm" : "body arm back"));
+  if (sideways) {
+    hold(at(0.12, 1.12, lowSide * 0.16), lowSide * SH);
+    hold(at(0.36, 0.42, lowSide * 0.15), -lowSide * SH);
+  } else if (seated) {
+    for (const s of [1, -1]) {
+      hold(at(0.08, 0.0, s * 0.27), s * SH);
+      prims.push(L3(at(0.0, -0.03, s * 0.27), at(0.16, -0.03, s * 0.27), 0.03, "handle-bar"));
+    }
+  } else {
+    for (const s of [1, -1]) {
+      hold(at(0.42, 0.22, s * 0.2), s * SH);
+      prims.push(L3(at(0.42, 0.22, s * 0.32), at(0.42, -L1 - L2 - 0.08, s * 0.32), 0.03, "equipment"));
+    }
+    prims.push(L3(at(0.42, 0.22, 0.32), at(0.42, 0.22, -0.32), 0.03, "equipment"));
+  }
   // Muscles of the right leg along the model's path points (pelvis → femur), drawn over the body.
   for (const m of muscles) {
     for (const part of geometry.muscles.filter((x) => m.osim?.includes(x.id))) {
@@ -252,8 +275,11 @@ export function hipScene3d(exercise, variant, result, { geometry, acts, muscles,
     const back = pad([-0.14, 0, half]);
     // Seat under both thighs (the midline is at z = half, the left hip at 2·half).
     const [z0, z1] = [2 * half - 0.22, 0.22];
-    prims.push({ kind: "poly", pts: [[-0.2, z0], [0.45, z0], [0.45, z1], [-0.2, z1]].map(([x, z]) => ({ x, y: -0.09, z })), cls: "plate3d bench3d" });
+    prims.push({ kind: "poly", pts: [[-0.2, z0], [L1 - 0.09, z0], [L1 - 0.09, z1], [-0.2, z1]].map(([x, z]) => ({ x, y: -0.09, z })), cls: "plate3d bench3d" });
     prims.push(L3(back, plus(back, pad([0, 1, 0]), 0.6), 0.05, "equipment"));
+    const y0 = Math.min(heel[1], lHeel[1]) - 0.03;
+    prims.push(L3([0.05, -0.09, half], [0.05, y0, half], 0.05, "equipment")); // the seat's post
+    prims.push({ kind: "poly", pts: [[-0.6, -0.8], [0.9, -0.8], [0.9, 0.8], [-0.6, 0.8]].map(([x, z]) => ({ x, y: y0, z: z + half })), cls: "floor3d" });
   } else {
     const ys = prims.flatMap((p) => (p.kind === "line" ? [p.a.y, p.b.y] : p.kind === "dot" ? [p.c.y - p.r] : []));
     const y0 = Math.min(...ys) - 0.06;

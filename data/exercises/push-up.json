@@ -34,7 +34,7 @@
     100
   ],
   "angleNote": "Body height: 0% = the chest just off the floor, 100% = arms locked out. The body stays straight and turns about the toes (or knees). Torques are per arm, the lower back for the whole trunk; drag the figure to turn it.",
-  "momentArmNote": "Moment arm = the joint's 3D distance from the floor's push line through that hand (at the middle of the palm); it feeds every component of that joint's torque.",
+  "momentArmNote": "The arrow under each hand (at the middle of the palm) is the floor holding up that hand's share of your weight. Moment arm = the joint's 3D distance from that arrow's line; it feeds every component of that joint's torque.",
   "defaults": {
     "loadKg": 0,
     "variant": "regular",
