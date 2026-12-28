@@ -121,6 +121,6 @@ The physics (layer 1) is exact for the idealised model. Strength curves and musc
 - The intro video's narration: a computer voice, made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) through [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT).
 - Code (HTML, CSS, JavaScript, tests, tools): **MIT**, see [`LICENSE`](LICENSE).
 - Content (exercise data, curated numbers, notes, docs): **CC BY 4.0**, see [`LICENSE-CONTENT.md`](LICENSE-CONTENT.md), except the model data below.
-- Data derived from the ARMS hand and wrist model (McFarland et al. 2021): the edge lift's 3D hand and the pinch lift (`data/opensim/arms-hand.json`, `arms-pincer.json`, `arms-pinch-hand.json`, `pinch-whole.json`). **Non-commercial use only**, under the model's licence; not covered by CC BY 4.0.
+- Data derived from the ARMS hand and wrist model (McFarland et al. 2021): the edge lift's 3D hand and the pinch lift (`data/opensim/arms-hand.json`, `arms-pincer*.json`, `arms-pinch-hand*.json`, `pinch-whole*.json`). **Non-commercial use only**, under the model's licence; not covered by CC BY 4.0.
 - Data derived from MIT-licensed OpenSim models: the hip muscles (Rajagopal et al. 2016; Uhlrich et al. 2022) and the lumbar spine (Christophy et al. 2012) (`data/opensim/hip-muscles.json`, `lumbar-muscles.json`). **MIT**, with the copyright notices in the files.
 - Cited papers are listed in the app's References section and in `data/references.json`; the papers themselves are not included.

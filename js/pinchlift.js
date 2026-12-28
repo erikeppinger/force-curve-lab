@@ -102,6 +102,7 @@ export function maxStraightSqueeze(ex, data, mm, strength, iters = 22) {
  */
 export function thumbScale(ex, data) {
   if (ex.pincer.whole?.thumbScale) return ex.pincer.whole.thumbScale;
+  if (ex.pincer.thumbFactors) return ex.pincer.thumbFactors; // set by the variant: the four-finger grip's (same hand)
   if (!calibCache.has(ex.id)) {
     const [w1, w2] = ex.pinch.calibrationMm, cap = ex.pinch.capacity;
     const long = ex.pincer.thumbLong;

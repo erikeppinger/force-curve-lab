@@ -3,14 +3,12 @@
 // forces on the block (squeeze, friction, weight).
 //
 // The ARMS hand (non-commercial) in the posture for each width, the same as in the 3D view turned square on,
-// blended between the exported widths. Two fingers: the exported hand's thumb lies beside the block, not on
-// its face, so here it is bent from its base to the face by eye. Outlines are drawn, not measured.
+// blended between the exported widths. Outlines are drawn, not measured.
 // Screen frame: metres, x right (0 = the block's middle), y up (0 = the finger pads). Drawing only.
 
 import { add, sub, unit, pct, surface } from "./closeup.js";
 import { mix, tube, belly } from "./mannequin.js";
 import { blockAxes, hangFrame } from "./handfig3d.js";
-import { follow } from "./edgehand3d.js";
 
 const SKIN = 0.008; // m from a finger's bone to its pad's skin (as in handfig3d.js)
 const FAR = ["little", "ring", "middle"]; // behind the index finger, the farthest first
@@ -26,7 +24,7 @@ function between(postures, mm) {
 
 /**
  * Where the hand and the block lie at one width (pure; tested). r: analyzePinch's result; postures: the
- * ARMS hand postures (with a `face`: the four-finger ones, the thumb already on its face). Returns { w, top, bottom, press, joints: { index:
+ * ARMS hand postures. Returns { w, top, bottom, press, joints: { index:
  * [base, MCP, PIP, DIP, tip], …, thumb: [base, MP, IP, tip], wrist }, arm (direction of the forearm),
  * muscle(name): its path, or null }.
  */
@@ -49,25 +47,15 @@ export function pinchLayout(r, postures) {
     if (off(q) > 0.0055) { top = Math.min(top, off(p) >= 0.0055 ? p.y : p.y + ((q.y - p.y) * (0.0055 - off(p))) / (off(q) - off(p))); break; }
   }
   // Muscles: their paths blended like the joints (the ones drawn have equally many points at every width; else the nearer posture's).
-  const onFace = Boolean(A.P.face), press = onFace ? A.press + (B.press - A.press) * t : 0;
+  const press = A.press + (B.press - A.press) * t;
   const muscle = (name) => {
     const [p, q] = [A, B].map(({ P, H }) => P.muscles[name]?.path.map(H));
     if (!p || !q) return null;
     const pts = p.length === q.length ? p.map((u, i) => blend(u, q[i])) : (t < 0.5 ? p : q).map(place);
-    return (moved && THUMB_MUSCLE.test(name) ? pts.map((u) => { const [x, y] = moved([u.x, u.y, u.z]); return { x, y }; }) : pts).map(flat);
+    return pts.map(flat);
   };
-  // Two fingers: the thumb from its base to the face, the end bone flat on it, the rest seen foreshortened.
-  let moved = null;
-  if (!onFace) {
-    const old = joints.thumb, long = Math.hypot(old[3].x - old[2].x, old[3].y - old[2].y, old[3].z - old[2].z), x = w / 2 + SKIN, z = old[0].z;
-    const ip = { x, y: press + 0.6 * long, z }, tip = { x, y: press - 0.4 * long, z }, across = unit({ x: old[0].y - ip.y, y: ip.x - old[0].x });
-    joints.thumb = [old[0], { ...add(mix(old[0], ip, 0.6), across, 0.008), z }, ip, tip];
-    const list = (q) => [q.x, q.y, q.z];
-    moved = follow([joints.wrist, ...old].map(list), [joints.wrist, ...joints.thumb].map(list));
-  }
   return { w, press, top, bottom: Math.min(0, press) - 0.055, joints, arm: unit({ x: A.arm.x + (B.arm.x - A.arm.x) * t, y: A.arm.y + (B.arm.y - A.arm.y) * t }), muscle };
 }
-const THUMB_MUSCLE = /^(FPL|EPL|EPB|APL|APB|FPB|OPP|ADP)/;
 const add3 = (a, b) => a.map((x, i) => x + b[i]);
 
 const FINGER = [[-0.02, 0.0085, 0.0085], [0.1, 0.0092, 0.0092], [0.3, 0.0082, 0.0082], [0.42, 0.0088, 0.0088], [0.6, 0.0076, 0.0078], [0.72, 0.008, 0.0082], [0.9, 0.0076, 0.008], [1, 0.0062, 0.0066], [1.045, 0.002, 0.002]];
@@ -129,7 +117,8 @@ export function renderPinchView(svg, { r, activation, postures }) {
   text(-w / 2 - 0.021, press + 0.012, r.fingers > 1 ? `${r.fingers} fingers` : "finger", "ww-muted", "end");
   text(w / 2 + 0.021, press + 0.012, "thumb", "ww-muted");
   // Muscle names on the finger side above the hand, with a thin line to each.
-  named.sort((a, b) => b[2].y - a[2].y).forEach(([label, v, at], i) => {
+  const ROWS = ["Interosseus", "Adductor", "Thenar", "Finger flexor", "Thumb flexor"]; // one fixed order, so no name changes its row while the width moves
+  named.sort((a, b) => ROWS.indexOf(a[0]) - ROWS.indexOf(b[0])).forEach(([label, v, at], i) => {
     const y = FRAME.y1 - 0.016 - i * 0.019;
     text(FRAME.x0 + 0.004, y, `${label} ${pct(v)}`);
     const b = svg.lastChild.getBBox();
