@@ -1264,3 +1264,31 @@ test("planks: every slider corner gives numbers on the shortest and the longest 
     }
   }
 });
+
+test("weight arrows: together the whole load, each plate its share; none without a load", () => {
+  for (const id of ["squat", "deadlift", "romanian-deadlift", "split-squat", "hip-thrust"]) {
+    const ex = load(id);
+    for (const v of ex.variants) {
+      const [lo, hi] = liftRange(ex, v, opts), at = (loadKg) => analyzeMulti(ex, v, (lo + hi) / 2, { ...opts, loadKg }).weights;
+      close(at(60).reduce((s, w) => s + w.N, 0), 60 * G);
+      const dots = analyzeMulti(ex, v, (lo + hi) / 2, opts).scene.filter((p) => p.kind === "dot" && p.cls === "weight");
+      for (const w of at(60)) assert.ok(dots.some((d) => Math.hypot(d.c.x - w.at.x, d.c.y - w.at.y, d.c.z - w.at.z) < 0.01), `${v.id}: an arrow beside its plate`);
+      assert.ok(at(60)[0].label === (at(60).length > 1 ? "weight 294 N a side" : "weight 589 N"), at(60)[0].label);
+      assert.equal(at(0).length, 0);
+    }
+  }
+});
+
+test("plank arrows: the supports carry the drawn weight, and nothing turns about the feet", () => {
+  for (const id of ["plank", "side-plank", "copenhagen-plank"]) {
+    const ex = load(id);
+    for (const v of ex.variants) for (const loadKg of [0, 10]) {
+      const [w, a, b] = analyzeMulti(ex, v, 0, { ...opts, loadKg }).arrows;
+      close(w.N, a.N + b.N);
+      close(w.N * (w.at.x - a.at.x), b.N * (b.at.x - a.at.x));
+      if (v.params.support === "knees") assert.ok(w.N < (75 + loadKg) * G && w.N > 0.85 * (75 + loadKg) * G, `${v.id} ${w.N}`); // the lower legs rest on the floor
+      else close(w.N, (75 + loadKg) * G); // nothing left out: the side plank once lacked its top arm
+      assert.equal(/\+ load/.test(w.label), loadKg > 0);
+    }
+  }
+});

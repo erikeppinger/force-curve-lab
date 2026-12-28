@@ -250,6 +250,8 @@ function bodyAround(r, exercise, activation, F, place) {
     pts.push(p.a, p.b);
   }
   for (const l of r.loads ?? []) if (l.kind === "plate") { out.push({ kind: "dot", c: P(l.at), r: 0.13, cls: "weight" }); pts.push(l.at); }
+  // The planks: the body's weight and what the supports push up.
+  for (const { at, up, label } of r.arrows ?? []) out.push({ kind: "line", a: P(at), b: P({ x: at.x, y: up ? at.y + 0.28 : Math.max(0, at.y - 0.28) }), w: 0.014, cls: "force", top: true, arrow: true, label, labelCls: "force-label", labelAt: "b" });
   out.push(...leverLines((r.joints ?? []).filter((j) => !j.noDraw && j.foot).map((j) => ({ id: j.id, momentArm: j.momentArm, at: P(j.at), foot: P(j.foot), dir: F.W(j.resultant) }))));
   // The floor, where the 2D figure has one.
   if (!r.noFloor) {

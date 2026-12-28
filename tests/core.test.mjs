@@ -118,10 +118,11 @@ test("planks: the reactions carry the body weight, the hip torque is the same fr
       const hip = r0.joints.find((j) => j.id === "hip");
       close(hip.torque, r0.check.hipFromTrunk, 1e-9);
       // Same beam, tilted further: every horizontal distance (so every torque) scales with cos (no
-      // plate: it sits on the back, off the beam's line; the feet's small offset allows 1%).
+      // plate: it sits on the back, off the beam's line; the feet's small offset allows 1%;
+      // the side plank's top arm lies 10 cm above the line: 2%).
       const b0 = analyzeMulti(ex, v, 0, { loadKg: 0, bodyMassKg: 75, body }), b1 = analyzeMulti(ex, v, 40, { loadKg: 0, bodyMassKg: 75, body });
       const cos = (r) => { const H = r.joints.find((j) => j.id === "hip").at, L5 = r.joints.find((j) => j.id === "lumbar").at; return (L5.x - H.x) / Math.hypot(L5.x - H.x, L5.y - H.y); };
-      for (const id2 of ["hip", "lumbar"]) close(b1.joints.find((j) => j.id === id2).torque / b0.joints.find((j) => j.id === id2).torque, cos(b1) / cos(b0), 1e-2);
+      for (const id2 of ["hip", "lumbar"]) close(b1.joints.find((j) => j.id === id2).torque / b0.joints.find((j) => j.id === id2).torque, cos(b1) / cos(b0), id === "side-plank" ? 2e-2 : 1e-2);
     }
   }
   // Forearm plank on the floor, no plate: about 46% of a young man's trunk-flexion strength (Ekstrom et al.'s rectus abdominis: 43%).
