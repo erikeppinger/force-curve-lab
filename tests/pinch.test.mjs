@@ -104,7 +104,7 @@ test("whole hand: the precomputed table matches the live model (rerun tools/pinc
   const live = { ...ex, pincer: { ...ex.pincer, whole: null } };
   for (const [mm, mu, fingers] of [[60, 0.6, 4], [45, 0.6, 4], [85, 1.05, 2]]) {
     const r = analyzePinch(ex, ex.pincer.arms, v(fingers === 4 ? "four-fingers" : "two-fingers"), mm, { loadKg: 10, placement: { mu } });
-    // Four fingers: the flat-pad variant's own posture and data; two: the shared ones.
+    // Each grip has its own posture and data.
     const vv = v(fingers === 4 ? "four-fingers" : "two-fingers");
     const exV = vv.pincer ? pinchVariant(live, { ...vv, pincer: { ...vv.pincer, whole: null } }) : live;
     const { Wmax } = wholeMax(exV, vv.pincer?.arms ?? ex.pincer.arms, mm / 1000, fingers, { thumb: mu, finger: mu }, 18);
@@ -120,8 +120,8 @@ test("whole hand: the precomputed table matches the live model (rerun tools/pinc
 test("charts: an infinite effort (no block holds at 110 mm) gives a finite axis with a few gridlines, not an endless loop", async () => {
   const { yScale } = await import("../js/chart.js");
   const { samplePinch } = await import("../js/pinchlift.js");
-  // Two fingers on the shared (tip-pinch) posture span nothing at 110 mm; the flat-pad four still holds a little there.
-  const s = samplePinch(ex, ex.pincer.arms, v("two-fingers"), { loadKg: 10, placement: v("two-fingers").params });
+  // Two fingers on the shared (tip-pinch) posture, which no grip uses any more, span nothing at 110 mm.
+  const s = samplePinch(ex, ex.pincer.arms, { ...v("two-fingers"), pincer: null, angleRange: null }, { loadKg: 10, placement: v("two-fingers").params });
   const pts = s.map((x) => [x.widthMm, x.effort * 100]);
   assert.ok(pts.some((p) => p[1] === Infinity), "110 mm holds nothing");
   for (const yMax of [undefined, Infinity, Math.max(100, ...pts.map((p) => p[1]))]) {
@@ -251,12 +251,32 @@ test("hanging block: the hand is only turned and shifted (a right hand stays one
       const [a, b, c] = [x, y, z].map(d);
       close(a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]), 1, 1e-4);
     }
-    const r = analyzePinch(ex, ex.pincer.arms, v(f.length > 2 ? "four-fingers" : "two-fingers"), 60, { loadKg: 15, placement: four.params });
+    const vv = v(f.length > 2 ? "four-fingers" : "two-fingers"), r = analyzePinch(ex, ex.pincer.arms, vv, 60, { loadKg: 15, placement: vv.params });
     const prims = pinchScene3d(hand.postures.w60, 60, f, r, () => 0), block = prims.filter((p) => p.block).flatMap((p) => p.pts);
     close(Math.max(...block.map((p) => p.x)), 0.03, 1e-6); close(Math.min(...block.map((p) => p.x)), -0.03, 1e-6);
     const up = prims.filter((p) => p.arrow === "friction").reduce((t, p) => t + p.b.y - p.a.y, 0), down = prims.find((p) => /^weight/.test(p.label ?? ""));
     close(up, down.a.y - down.b.y, 1e-6);
   }
+});
+
+test("two fingers: the thumb lies opposite the two pads at every width, with the four-finger grip's thumb; the largest block hardly changes with the width", () => {
+  const two = v("two-fingers"), data = two.pincer.arms;
+  assert.deepEqual(two.pincer.thumbFactors, v("four-fingers").pincer.whole.thumbScale);
+  assert.deepEqual(two.pincer.whole.thumbScale, two.pincer.thumbFactors);
+  assert.deepEqual(Object.values(data.widths), [20, 30, 40, 50, 60, 70, 80, 90]);
+  const hand = JSON.parse(readFileSync(new URL(`../${two.pincer.handData}`, import.meta.url)));
+  for (const [k, mm] of Object.entries(data.widths)) {
+    const b = data.thumbBase[k], p = data.postures[k].pose;
+    assert.ok(Math.abs(b.gapMm - mm) < 0.6 && Math.abs(b.alongFaceMm) <= 6.5 && b.sideMm >= -0.5 && b.sideMm <= b.middleMm, `${k} ${JSON.stringify(b)}`);
+    for (const [table, c] of [[two.pincer.index.mcp, "2mcp_flexion"], [two.pincer.index.pip, "2pm_flexion"], [two.pincer.index.dip, "2md_flexion"], [two.pincer.thumb.mcp, "mp_flexion"], [two.pincer.thumb.ip, "ip_flexion"]]) close(table.find((q) => q[0] === mm)[1], p[c], 0.06);
+    // The same from the drawn hand: pad to pad, the line runs across the block, not along the row of fingers.
+    const pad = (id) => { const [a, c] = hand.postures[k].joints[id].slice(-2); return a.map((x, i) => x + 0.6 * (c[i] - x)); };
+    const [t, i, m] = ["thumb", "index", "middle"].map(pad), sub = (a, c) => a.map((x, n) => x - c[n]), dot = (a, c) => a.reduce((s, x, n) => s + x * c[n], 0);
+    const row = sub(m, i), along = dot(sub(t, i), row) / dot(row, row);
+    assert.ok(along > -0.4 && along < 1.1, `${k}: the thumb sits ${along} of the way from the index to the middle finger`);
+  }
+  const T = two.pincer.whole, i = T.mu.indexOf(0.6), block = T[2].max.map((rows) => rows[i][0][0]);
+  assert.ok(Math.max(...block) / Math.min(...block) < 1.06, block.join(" "));
 });
 
 test("flat view: both digits' pads on the faces at every width, the hand moves without jumps, the block never cuts into the index finger", async () => {
