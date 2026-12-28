@@ -15,7 +15,7 @@
 
 import { G, interp, rangeOf } from "./physics.js";
 import { proSupOf } from "./armmodel.js";
-import { legPress3d, squat3d, bench3d, pushUp3d, press3d, hinge3d, split3d, hipThrust3d, row3d, pull3d, pullOne3d, chop3d, jointScaleAt } from "./multijoint3d.js";
+import { legPress3d, squat3d, bench3d, pushUp3d, press3d, hinge3d, split3d, hipThrust3d, row3d, pull3d, pullOne3d, chop3d, jointScaleAt, thrustFloor } from "./multijoint3d.js";
 export { jointScaleAt };
 
 const rad = (d) => (d * Math.PI) / 180;
@@ -873,10 +873,17 @@ export function analyzeMulti(exercise, variant, x, opts) {
   return r;
 }
 
-/** Sample analyzeMulti() across the driver's range. */
-export function sampleMulti(exercise, variant, opts, step = 2.5) {
+/** The driver's range for a set-up and body: the variant's own, in the hip thrust only as far down as the hips meet the floor (whole degrees). */
+export function liftRange(exercise, variant, opts) {
   const [lo, hi] = rangeOf(exercise, variant);
+  return exercise.solver === "hipThrust3d" && opts?.body ? [lo, Math.max(lo + 1, Math.min(hi, Math.floor(thrustFloor(variant, opts))))] : [lo, hi];
+}
+
+/** Sample analyzeMulti() across the driver's range, its end included. */
+export function sampleMulti(exercise, variant, opts, step = 2.5) {
+  const [lo, hi] = liftRange(exercise, variant, opts);
   const out = [];
   for (let a = lo; a <= hi + 1e-9; a += step) out.push({ angle: a, ...analyzeMulti(exercise, variant, a, opts) });
+  if (hi - out.at(-1).angle > 0.01) out.push({ angle: hi, ...analyzeMulti(exercise, variant, hi, opts) });
   return out;
 }

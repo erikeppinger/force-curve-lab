@@ -12,16 +12,16 @@ const both = (make) => SIDES.map((side) => ({ side: side > 0 ? 0 : 1, strands: m
 
 /**
  * The back as drawn: `S` shoulders, `mid` and `hips` points on the trunk's axis; `up` / `post` of the upper half
- * (towards the head / behind the back), `postLow` of the lower half; `right`: the body's right.
+ * (towards the head / behind the back), `postLow` of the lower half, `neckUp` / `neckPost` of a head out of line with it; `right`: the body's right.
  */
-export function backShapes({ S, mid, hips, up, post, postLow = post, right }) {
+export function backShapes({ S, mid, hips, up, post, postLow = post, right, neckUp = up, neckPost = post }) {
   // A point on the back's skin: s = share of the way from the shoulders to the hips, z = m from the midline.
   const at = (s, z) => {
     const c = s < 0.5 ? lerp(S, mid, 2 * s) : lerp(mid, hips, 2 * s - 1), k = Math.max(0, Math.min(1, (s - 0.4) / 0.2));
     return add(add(c, lerp(post, postLow, k), trunkBack(s, z) - 0.004), right, z);
   };
   // Above the shoulders: h m up along the neck.
-  const neck = (h, z) => add(add(add(S, up, h), post, 0.07 - 0.02 * Math.min(1, h / 0.1)), right, z);
+  const neck = (h, z) => add(add(add(S, neckUp, h), neckPost, 0.07 - 0.02 * Math.min(1, h / 0.1)), right, z);
   return {
     /** The columns beside the spine, sacrum to mid-back. */
     lower: () => both((q) => [strand("es", 0, [at(1, q * 0.02), at(0.75, q * 0.022), at(0.48, q * 0.022)], belly(0.011), undefined, N), strand("es", 1, [at(1, q * 0.04), at(0.75, q * 0.055), at(0.48, q * 0.055)], belly(0.011), undefined, N)]),

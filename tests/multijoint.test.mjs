@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { analyzeMulti, sampleMulti, jointTorque, ik2, jointScaleAt, proportionedBody } from "../js/multijoint.js";
+import { analyzeMulti, sampleMulti, jointTorque, ik2, jointScaleAt, proportionedBody, liftRange } from "../js/multijoint.js";
 import { G, interp } from "../js/physics.js";
 import { muscleActivation } from "../js/muscles.js";
 import { pushUpProtraction, protractedShoulder, len3 as len } from "../js/multijoint3d.js";
@@ -231,6 +231,20 @@ test("hip thrust: reactions balance the weight, and the hip torque is the same f
 test("glute bridge flags hip angles that would put the hips through the floor", () => {
   assert.ok(!run("hip-thrust", "bridge", 10).info.some((i) => i.warn));
   assert.ok(run("hip-thrust", "bridge", 70).info.some((i) => i.warn));
+});
+
+test("glute bridge: the range ends where the hips meet the floor, for every set-up and body", () => {
+  const ex = load("hip-thrust"), v = ex.variants.find((q) => q.id === "bridge");
+  // By hand: feet flat under the hips' line, trunk 0.52 m → the hip joint is 10 cm up when the trunk drops 2 cm.
+  const beta = Math.asin(0.02 / body.lengths.trunk), flex = liftRange(ex, v, { body })[1];
+  const at = analyzeMulti(ex, v, flex, { ...opts, body }), H = at.joints.find((j) => j.id === "hip").at;
+  assert.ok(Math.abs(H.y - 0.1) < 0.006 && Math.abs(Math.asin((0.12 - H.y) / body.lengths.trunk) - beta) < 0.012, `hip at ${H.y}`);
+  const people = [body, proportionedBody(body, { height: 150, thighShin: 0.9, trunk: 1.1, arms: 1 }), proportionedBody(body, { height: 198, thighShin: 1.1, trunk: 0.9, arms: 1 })];
+  for (const w of ex.variants) for (const b of w === v ? people : [body]) for (const placement of [{}, { halfWidth: 0.38 }, { toeOut: 45 }, { toeOut: -20, kneeTrack: -15 }]) {
+    const o = { ...opts, body: b, placement }, [lo, hi] = liftRange(ex, w, o);
+    for (const x of [lo, (lo + hi) / 2, hi]) assert.ok(!analyzeMulti(ex, w, x, o).info.some((i) => i.warn), `${w.id} ${JSON.stringify(placement)} at ${x}°`);
+    assert.equal(sampleMulti(ex, w, o).at(-1).angle, hi);
+  }
 });
 
 // ---------- leg press in 3D: stance width, toe angle, knee tracking ----------

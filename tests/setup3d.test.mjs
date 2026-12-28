@@ -28,8 +28,6 @@ function build(ex, v, x) {
 }
 const isBody = (p) => /(^| )body( |$)/.test(p.cls ?? "");
 const ok = (...v) => v.every((p) => Number.isFinite(p.x + p.y + p.z));
-// Postures the model itself flags as out of reach (hips on the floor in the bridge's lowest position).
-const FLAGGED = new Set(["hip-thrust/bridge/1"]);
 
 for (const file of readdirSync(new URL("../data/exercises/", import.meta.url))) {
   const ex = read(`data/exercises/${file}`);
@@ -46,7 +44,7 @@ for (const file of readdirSync(new URL("../data/exercises/", import.meta.url))) 
         if (p.kind === "line") assert.ok(ok(p.a, p.b) && Number.isFinite(p.w), `${id}: ${p.cls}`);
         for (const r of p.rings ?? []) {
           assert.ok(ok(r.c, r.a, r.b), `${id}: contour of ${p.part}`);
-          if (!FLAGGED.has(id)) assert.ok(r.c.y - Math.hypot(r.a.y, r.b.y) > floor - 0.075, `${id}: ${p.part} through the floor`);
+          assert.ok(r.c.y - Math.hypot(r.a.y, r.b.y) > floor - 0.075, `${id}: ${p.part} through the floor`);
         }
         if (p.kind === "line" && isBody(p) && !p.bone && p.w > 0.055) assert.ok(p.rings || p.hidden, `${id}: ${p.part} (w ${p.w}) without a contour`);
         // Shins hang in front of a level seat, not through it.
@@ -61,6 +59,50 @@ for (const file of readdirSync(new URL("../data/exercises/", import.meta.url))) 
     }
   });
 }
+
+// A muscle must not jump during a lift: where two close positions differ a lot, halve the step until it shows whether that is a jump.
+const alongPath = (P, n = 13) => {
+  const L = [0];
+  for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y, P[i].z - P[i - 1].z));
+  return Array.from({ length: n }, (_, k) => {
+    const s = (L.at(-1) * k) / (n - 1), i = Math.max(1, L.findIndex((l) => l >= s - 1e-12)), t = (s - L[i - 1]) / (L[i] - L[i - 1] || 1), a = P[i - 1], b = P[i];
+    return [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t];
+  });
+};
+test("muscles move without jumps: straight knees with the toes out, a turning pelvis, elbows near straight, deep hips", () => {
+  const cases = [["squat", "high-bar"], ["deadlift", "sumo"], ["axe-chop", "standing-horizontal"], ["overhead-press", "wide"], ["biceps-curl", "reverse"], ["leg-press", "high"]];
+  for (const [file, id] of cases) {
+    const ex = read(`data/exercises/${file}.json`), v = ex.variants.find((q) => q.id === id), [a, b] = v.angleRange ?? ex.angleRange;
+    for (const m of [ex.legModel, ex.armModel]) if (m?.data) m.geometry = read(m.data);
+    if (ex.lumbarModel) ex.lumbarModel.data = lumbar;
+    const every = new Set(ex.muscles.map((m) => m.id)), paths = (t) => {
+      const x = a + (b - a) * t, r = (ex.solver ? analyzeMulti : analyze)(ex, v, x, { loadKg: 10, bodyMassKg: 75, body }), act = muscleActivation(ex, v, r, x), out = new Map(), seen = new Set();
+      for (const p of scene3d(ex, ex.solver ? r : chainScene3d(ex, v, r, { activation: act, body }), act, every)) for (const s of p.strands ?? []) {
+        if (seen.has(s)) continue;
+        seen.add(s);
+        let k = `${p.group} ${s.sheet} ${p.side}`;
+        while (out.has(k)) k += "+";
+        out.set(k, alongPath(s.st.map((q) => q.p)));
+      }
+      return out;
+    };
+    const apart = (P, Q) => Math.max(...P.map((p, i) => Math.hypot(p[0] - Q[i][0], p[1] - Q[i][1], p[2] - Q[i][2])));
+    let before = paths(0);
+    for (let i = 1; i <= 80; i++) {
+      const now = paths(i / 80);
+      for (const [k, q] of now) {
+        if (!before.has(k) || apart(before.get(k), q) < 0.02) continue;
+        let lo = (i - 1) / 80, hi = i / 80, P = before.get(k), Q = q;
+        for (let n = 0; n < 9; n++) {
+          const t = (lo + hi) / 2, M = paths(t).get(k);
+          if (apart(P, M) > apart(M, Q)) { hi = t; Q = M; } else { lo = t; P = M; }
+        }
+        assert.ok(apart(P, Q) < 0.012, `${file}/${id}: ${k} jumps ${Math.round(1000 * apart(P, Q))} mm at ${Math.round(100 * lo)}%`);
+      }
+      before = now;
+    }
+  }
+});
 
 test("a bent arm keeps both lengths and bends towards its pole", () => {
   const S = { x: 0, y: 1.4, z: 0.19 }, H = { x: 0.05, y: 1.35, z: 0.4 }, E = elbowPoint(S, H, { x: 0, y: -1, z: 0 });

@@ -4,7 +4,7 @@
 // Camera: yaw turns about the vertical (0 = from the lifter's right side, 90 = from the
 // front), pitch tilts down (90 = from above).
 
-import { add3, sub3, unit3, v3 } from "./multijoint3d.js";
+import { add3, lerp3, sub3, unit3, v3 } from "./multijoint3d.js";
 import { legMusclePaths, LEG_MAP, LEG_MUSCLE_NAMES } from "./legmodel.js";
 import { armMusclePaths, ARM_MAP, ARM_MUSCLE_NAMES } from "./armmodel.js";
 import { leverName, trunkScene3d } from "./trunk3d.js";
@@ -266,8 +266,8 @@ export function renderView3d(svg, prims, cam, V) {
     const c = add3(p.a, ab, t);
     return { c, dist: Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z) };
   };
-  const onPart = (m) => {
-    const mid = { x: (m.a.x + m.b.x) / 2, y: (m.a.y + m.b.y) / 2, z: (m.a.z + m.b.z) / 2 };
+  const gradual = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
+  const onPart = (m, mid = lerp3(m.a, m.b, 0.5)) => {
     let best = null;
     const near = []; // every body line it could lie on: which side it is on is their mean, so it can't jump where the nearest one changes
     for (const [name, g] of parts) for (const { p } of g.list) {
@@ -276,34 +276,43 @@ export function renderView3d(svg, prims, cam, V) {
       // A muscle that names its segment (`host`) goes with the body line along that segment.
       const fit = m.host ? Math.max(closest(p, m.host.a).dist, closest(p, m.host.b).dist) : dist;
       if (m.host ? fit > 0.03 : dist >= p.w / 2 + 0.06) continue;
+      const sure = m.host ? 1 : gradual((p.w / 2 + 0.06 - dist) / 0.03); // lies on it: less and less towards the limit
       // On the camera's side unless its offset from the limb's axis points well away from the camera:
       // a muscle at the limb's visible edge (offset across the view) stays on top.
       // (A muscle on the axis itself, like the forearm's grip muscles, is on neither side: it stays on top.)
       const lead = (px(mid).depth - px(c).depth) / Math.max(dist, 0.3 * p.w), face = Math.max(0, Math.min(1, (lead + 0.6) / 0.6));
-      near.push({ fit, face });
+      near.push({ fit, face, sure });
       if (!best || fit < best.fit) best = { name, fit, front: lead >= -0.3 };
     }
     if (best) {
       let sum = 0, total = 0;
-      for (const q of near) { const w = Math.exp((best.fit - q.fit) / 0.012); sum += w * q.face; total += w; }
-      best.face = sum / total;
+      for (const q of near) { const w = q.sure * Math.exp((best.fit - q.fit) / 0.012); sum += w * q.face; total += w; }
+      best.face = total > 0 ? sum / total : 1;
+      best.sure = Math.max(...near.map((q) => q.sure));
     }
-    return best ?? (m.host ? onPart({ ...m, host: null }) : null); // no line along it: the nearest one
+    return best ?? (m.host ? onPart({ ...m, host: null }, mid) : null); // no line along it: the nearest one
   };
   const clusters = new Map();
   for (let i = items.length - 1; i >= 0; i--) {
     const p = items[i].p;
     if (!p || p.kind !== "line" || p.top === true || !/(^| )(muscle|tendon)-(base|on|idle|faint)( |$)/.test(p.cls)) continue;
-    const hit = onPart(p);
     if (p.group) { // the overview: a group's strands stay together, on the body part most of them lie on
-      const id = `${p.group} ${p.side}`, c = clusters.get(id) ?? { cluster: true, list: [], votes: new Map(), sum: 0, weight: 0, front: 0, on: 0 };
-      const size = p.w * Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y, p.b.z - p.a.z);
+      const id = `${p.group} ${p.side}`, c = clusters.get(id) ?? { cluster: true, list: [], votes: new Map(), sum: 0, weight: 0, area: 0, front: 0, on: 0 };
+      const l = Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y, p.b.z - p.a.z), size = p.w * l;
       clusters.set(id, c);
-      c.list.push(p); c.sum += items[i].d * size; c.weight += size;
-      if (hit) { c.votes.set(hit.name, (c.votes.get(hit.name) ?? 0) + size); c.front += size * hit.face; c.on += size; }
+      const R = p.radii?.length > 1 ? p.radii : [p.w / 2, p.w / 2], thick = (t) => { const x = t * (R.length - 1), j = Math.min(R.length - 2, Math.floor(x)); return 2 * (R[j] + (R[j + 1] - R[j]) * (x - j)); };
+      c.list.push(p); c.sum += items[i].d * size; c.weight += size; c.area += (l * (R[0] + 2 * R.slice(1, -1).reduce((x, y) => x + y, 0) + R.at(-1))) / (R.length - 1);
+      // Looked at every 4 cm: a path that gets an extra point (round a bone) keeps its place.
+      for (let n = Math.max(1, Math.ceil(l / 0.04)), k = 0; k < n; k++) {
+        const hit = onPart(p, lerp3(p.a, p.b, (k + 0.5) / n));
+        if (!hit) continue;
+        const s = (hit.sure * l * thick((k + 0.5) / n)) / n;
+        c.votes.set(hit.name, (c.votes.get(hit.name) ?? 0) + s); c.front += s * hit.face; c.on += s;
+      }
       items.splice(i, 1);
       continue;
     }
+    const hit = onPart(p);
     if (!hit) continue;
     const g = parts.get(hit.name);
     (hit.front ? (g.over ??= []) : (g.under ??= [])).push(items[i]);
@@ -318,7 +327,10 @@ export function renderView3d(svg, prims, cam, V) {
     if (!name) { items.push(c); continue; }
     const g = parts.get(name);
     c.part = name;
-    c.face = Math.max(0, Math.min(1, (c.front / (c.on || 1) - 0.1) / 0.7)); // 1 = on the camera's side, 0 = behind the body (of the strands that lie on a body part); in between it fades, so nothing jumps during a lift
+    // 1 = on the camera's side, 0 = behind the body (of the strands that lie on a body part); in between it fades, so
+    // nothing jumps during a lift. A muscle that hardly lies on any part has no far side: it comes into view.
+    const lies = gradual(c.on / (c.area || 1) / 0.3);
+    c.face = 1 - lies * (1 - Math.max(0, Math.min(1, (c.front / (c.on || 1) - 0.1) / 0.7)));
     c.hidden = c.face < 0.05;
     (c.hidden ? (g.under ??= []) : (g.over ??= [])).push(c);
   }

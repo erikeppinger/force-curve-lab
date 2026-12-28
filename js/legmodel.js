@@ -18,6 +18,8 @@ function axes(y, zHint) {
   const z = unit(add(zHint, y, -dot(zHint, y)));
   return { x: cross(y, z), y, z };
 }
+/** 0 up to `a`, 1 from `b` on, gradual in between. */
+const smooth = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const place = (o, ax, p, s = 1) => add(add(add(o, ax.x, p[0] * s), ax.y, p[1] * s), ax.z, p[2] * s);
 
 /** Linear interpolation in a kneecap track ([angle, x, y, z] rows) at a knee flexion angle. */
@@ -31,10 +33,11 @@ function track(rows, deg) {
 
 // In very deep bends (the model's knee ends at 120°) the straight line of these muscles passes their
 // cylinder's axis and the shortest way would flip to the other side of the bone. From the given knee
-// (or hip) angle on they stay on their own side: the quadriceps in front of the femur's end.
+// (or hip) angle on they stay on their own side: the quadriceps in front of the femur's end, the lower gluteus below the hip.
 const KEEP = {
   KnExt_at_fem_r: { side: [1, -1], from: 60 }, BF_at_gastroc_r: { side: [0, 1], from: 100 },
-  GasLat_at_shank_r: { side: [0, -1], from: 100 }, Gmax1_at_pelvis_r: { side: [-1, 0], from: 100, hip: true },
+  GasLat_at_shank_r: { side: [0, -1], from: 100 }, GasMed_at_shank_r: { side: [0, -1], from: 100 },
+  Gmax1_at_pelvis_r: { side: [-1, -1], from: 100, hip: true }, Gmax2_at_pelvis_r: { side: [0, -1], from: 100, hip: true }, Gmax3_at_pelvis_r: { side: [0, -1], from: 100, hip: true },
 };
 
 /**
@@ -48,17 +51,21 @@ export function legMusclePaths(data, frames) {
   const H = thigh.from, K = thigh.to, A = shank.to;
   const dT = unit(sub(K, H)), dS = unit(sub(A, K));
   // The knee's bending axis points to the left for a right leg bending normally (cross(thigh,
-  // shank) = −z); nearly straight, fall back to the body's side-to-side axis (`thigh.lateral`, the
-  // body's right, where that isn't the world's z: a body lying on its side).
-  const c = cross(dT, dS);
-  const zLeg = len(c) > 0.05 ? unit(v3(-c.x, -c.y, -c.z)) : thigh.lateral ?? Z;
+  // shank) = −z). A straight knee has none: there the foot gives the side (across its length and the
+  // shin), and where the foot lies in line with the shin, the body's side-to-side axis (`thigh.lateral`,
+  // the body's right, where that isn't the world's z: a body lying on its side). Each takes over gradually
+  // (knee 3° to 20°): a switch would swing the whole leg's muscles round in one step.
+  const c = cross(dS, dT), mix = (u, v, t) => add(u, sub(v, u), t);
+  const fwd = unit(sub(foot.to, foot.from)), across = cross(dS, fwd);
+  const side = thigh.lateral ?? Z, own = dot(across, side) < 0 ? -1 : 1;
+  const straight = mix(side, unit(v3(across.x * own, across.y * own, across.z * own)), smooth(len(across), 0.2, 0.6));
+  const zLeg = unit(mix(unit(straight), len(c) > 1e-6 ? unit(c) : unit(straight), smooth(len(c), 0.05, 0.34)));
   const kneeDeg = (Math.acos(Math.max(-1, Math.min(1, dot(dT, dS)))) * 180) / Math.PI;
   // The pelvis: frames.pelvis where it turns apart from the trunk (the axe chop), its `lateral` the
   // body's right; else the trunk's direction with the world's side-to-side axis.
   const pf = frames.pelvis ?? trunk;
   const pelvis = axes(unit(sub(pf.to, pf.from)), frames.pelvis?.lateral ?? Z);
   const femur = axes(v3(-dT.x, -dT.y, -dT.z), zLeg), tibia = axes(v3(-dS.x, -dS.y, -dS.z), zLeg);
-  const fwd = unit(sub(foot.to, foot.from));
   const shinUp = v3(-dS.x, -dS.y, -dS.z), up = unit(add(shinUp, fwd, -dot(shinUp, fwd)));
   const footAx = { x: fwd, y: up, z: cross(fwd, up) };
   const sT = len(sub(K, H)) / data.lengths.femur, sS = len(sub(A, K)) / data.lengths.tibia;
@@ -79,7 +86,7 @@ export function legMusclePaths(data, frames) {
   const turn = (ax, v) => place(v3(0, 0, 0), ax, v);
   const cyl = Object.fromEntries(Object.entries(data.wraps ?? {}).map(([n, w]) => {
     const [o, ax, sc] = seg[w.seg];
-    return [n, { c: place(o, ax, w.c, sc), ax: w.axes.map((v) => turn(ax, v)), r: w.radius * sc, quadrant: w.quadrant, keep: KEEP[n] && (KEEP[n].hip ? hipDeg : kneeDeg) > KEEP[n].from ? KEEP[n].side : null }];
+    return [n, { c: place(o, ax, w.c, sc), ax: w.axes.map((v) => turn(ax, v)), r: w.radius * sc, quadrant: w.quadrant, soft: !KEEP[n], keep: KEEP[n] && (KEEP[n].hip ? hipDeg : kneeDeg) > KEEP[n].from ? KEEP[n].side : null }];
   }));
   return Object.entries(data.muscles).map(([name, m]) => {
     let pts = m.points.map(at);
