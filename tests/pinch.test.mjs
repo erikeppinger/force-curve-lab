@@ -240,3 +240,49 @@ test("four fingers: the long thumb muscles keep their set factor, the small ones
   close(Math.sqrt(a * b), ex.pinch.capacity, 2);
   assert.ok(Math.abs(a / b - 1) < 0.2, `${a} / ${b}`); // Huang et al.: no significant difference
 });
+
+test("hanging block: the hand is only turned and shifted (a right hand stays one), the faces upright, the forces add up", async () => {
+  const { blockAxes, hangFrame, pinchScene3d } = await import("../js/handfig3d.js");
+  const four = v("four-fingers"), fingers = ["index", "middle", "ring", "little"];
+  for (const [file, f] of [[four.pincer.handData, fingers], [ex.handModel.data, ["index", "middle"]]]) {
+    const hand = JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url)));
+    for (const [key, P] of Object.entries(hand.postures)) {
+      const to = hangFrame(blockAxes(P, f), +key.slice(1)), [o, x, y, z] = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]].map(to), d = (p) => [p.x - o.x, p.y - o.y, p.z - o.z];
+      const [a, b, c] = [x, y, z].map(d);
+      close(a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]), 1, 1e-4);
+    }
+    const r = analyzePinch(ex, ex.pincer.arms, v(f.length > 2 ? "four-fingers" : "two-fingers"), 60, { loadKg: 15, placement: four.params });
+    const prims = pinchScene3d(hand.postures.w60, 60, f, r, () => 0), block = prims.filter((p) => p.block).flatMap((p) => p.pts);
+    close(Math.max(...block.map((p) => p.x)), 0.03, 1e-6); close(Math.min(...block.map((p) => p.x)), -0.03, 1e-6);
+    const up = prims.filter((p) => p.arrow === "friction").reduce((t, p) => t + p.b.y - p.a.y, 0), down = prims.find((p) => /^weight/.test(p.label ?? ""));
+    close(up, down.a.y - down.b.y, 1e-6);
+  }
+});
+
+test("flat view: both digits' pads on the faces at every width, the hand moves without jumps, the block never cuts into the index finger", async () => {
+  const { pinchLayout } = await import("../js/pinchfig.js");
+  const four = v("four-fingers"), read = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url))).postures;
+  for (const [variant, postures, eps] of [[four, read(four.pincer.handData), 0.003], [v("two-fingers"), read(ex.handModel.data), 0.003]]) {
+    const [lo, hi] = variant.angleRange ?? ex.angleRange;
+    let last = null;
+    for (let mm = lo; mm <= hi; mm++) {
+      const Q = pinchLayout(analyzePinch(ex, ex.pincer.arms, variant, mm, { loadKg: 15, placement: variant.params }), postures), J = Q.joints;
+      const pad = (d) => ({ x: d.at(-2).x + 0.6 * (d.at(-1).x - d.at(-2).x), y: d.at(-2).y + 0.6 * (d.at(-1).y - d.at(-2).y) });
+      close(pad(J.index).x, -mm / 2000 - 0.008, eps); close(pad(J.thumb).x, mm / 2000 + 0.008, eps);
+      close(pad(J.thumb).y, Q.press, 0.006);
+      assert.ok(Q.top > Math.max(pad(J.index).y, Q.press) && Q.bottom < Math.min(0, Q.press), `${variant.id} ${mm}`);
+      for (let i = 1; i < 5; i++) { // the finger's bone stays outside the face as far up as the block reaches
+        const [p, q] = [J.index[i], J.index[i - 1]];
+        for (let t = 0; t <= 1; t += 0.1) { const at = { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }; if (at.y < Q.top - 0.001) assert.ok(at.x < -mm / 2000 - 0.002, `${variant.id} ${mm} mm`); }
+      }
+      const side = (p, a, b) => Math.sign((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x));
+      for (let i = 1; i < 5; i++) for (let j = 1; j < 4; j++) { // thumb and finger never cross
+        const [a, b, c, d] = [J.index[i - 1], J.index[i], J.thumb[j - 1], J.thumb[j]];
+        assert.ok(side(a, c, d) === side(b, c, d) || side(c, a, b) === side(d, a, b), `${variant.id} ${mm} mm: the bones cross`);
+      }
+      const now = [...J.index, ...J.thumb, J.wrist, ...["FPL", "ADPo", "1stDI_MC1", "OPP"].flatMap((n) => Q.muscle(n) ?? [])];
+      if (last?.length === now.length) now.forEach((p, i) => assert.ok(Math.hypot(p.x - last[i].x, p.y - last[i].y) < 0.013, `${variant.id} ${mm} mm: point ${i} jumps ${Math.hypot(p.x - last[i].x, p.y - last[i].y)}`));
+      last = now;
+    }
+  }
+});

@@ -14,7 +14,7 @@ import { hipScene3d } from "./hipmodel.js";
 import { chainScene3d } from "./chain3d.js";
 import { trunkScene3d, trunkChainScene3d, pallofScene3d } from "./trunk3d.js";
 import { renderNumbers, renderExpertInline, muscleSourceLine, sexTag, sampleText } from "./numbers.js";
-import { handScene3d, pinchValueOf, pinchBlock } from "./handfig3d.js";
+import { pinchScene3d, pinchValueOf } from "./handfig3d.js";
 import { edgeScene3d } from "./edgehand3d.js";
 import { analyzePinch, samplePinch } from "./pinchlift.js";
 import { renderPinchView } from "./pinchfig.js";
@@ -1175,7 +1175,7 @@ function pinchScenes(postures, [lo, hi], fingers) {
   const cache = pinchSceneCache.get(postures), id = [lo, hi, ...fingers].join();
   if (!cache.has(id)) {
     const keys = Object.keys(postures).filter((k) => +k.slice(1) >= lo && +k.slice(1) <= hi);
-    cache.set(id, keys.map((k) => [...handScene3d(postures[k], () => 0), ...pinchBlock(postures[k], +k.slice(1), fingers)].filter((q) => q.bone || q.block)));
+    cache.set(id, keys.map((k) => pinchScene3d(postures[k], +k.slice(1), fingers, { squeezeN: 1, W: 2, friction: { thumb: 1, fingers: 1 } }, () => 0).filter((q) => q.bone || q.block || q.arrow)));
   }
   return cache.get(id);
 }
@@ -1207,14 +1207,14 @@ function renderPinch() {
     const geo = (variant().pincer?.hand ?? ex.handModel.geometry).postures; // the variant's own posture (four-finger flat pads)
     const key = Object.keys(geo).reduce((a, k) => (Math.abs(+k.slice(1) - state.angle) < Math.abs(+a.slice(1) - state.angle) ? k : a));
     const held = r.shares ? Object.keys(r.shares) : ["index", "middle"];
-    const prims = [...handScene3d(geo[key], pinchValueOf(r.act)), ...pinchBlock(geo[key], +key.slice(1), held)];
+    const prims = pinchScene3d(geo[key], +key.slice(1), held, r, pinchValueOf(r.act));
     $("figure-title").textContent = `Hand and block, 3D (${key.slice(1)} mm; drag to turn)`;
     $("figure").setAttribute("aria-label", "The ARMS hand model holding the block: muscle bellies (thick) and tendons (thin) shaded by effort");
     draw3d($("figure"), prims, state.cam, bounds3d(pinchScenes(geo, v.angleRange ?? ex.angleRange, held), state.cam, 0.02), 0.02);
   } else {
-    $("figure-title").textContent = "Block and digits, front view";
-    $("figure").setAttribute("aria-label", "The pinch block from the front with the thumb and the fingers pressing its faces");
-    renderPinchView($("figure"), { r, widths: main });
+    $("figure-title").textContent = "Block and hand, from the index finger's side";
+    $("figure").setAttribute("aria-label", "The pinch block hanging from the hand, the fingers on its left face and the thumb on its right one, with squeeze, friction and weight");
+    renderPinchView($("figure"), { r, activation: act, postures: (variant().pincer?.hand ?? ex.handModel.geometry).postures });
   }
   const bands = (variant().phases ?? ex.phases).map((p) => ({ from: p.range[0], to: p.range[1], label: p.name }));
   const xs = (s, get) => s.map((x) => [x.widthMm, get(x)]);
@@ -1329,10 +1329,10 @@ function tidyFigure() {
   const rect = svg.getBoundingClientRect();
   if (!rect.width) return;
   const k = Math.max(vb.width / rect.width, vb.height / (rect.height || vb.height));
-  // The edge and pinch figures place their labels with the scale they measured while drawing; if the
+  // The edge figures place their labels with the scale they measured while drawing; if the
   // frame has settled to another size since, draw them once more so places and sizes agree.
-  const hand3d = isPinch() ? is3d(state.exercise) : isFinger() && state.edgeView === "muscles"; // drawn and labelled as the other 3D figures
-  if ((isFinger() || isPinch()) && !hand3d) {
+  const hand3d = isFinger() && state.edgeView === "muscles"; // drawn and labelled as the other 3D figures
+  if (isFinger() && !hand3d) {
     const old = parseFloat(svg.style.getPropertyValue("--k"));
     if (!(Math.abs(k / old - 1) > 0.03)) { tidyFigure.again = false; return; }
     // Still off after a redraw: set it here.
@@ -1923,8 +1923,8 @@ function fadeEdges(svg, m) {
   const mask = mk("mask", { id, maskUnits: "userSpaceOnUse", x: vb.x, y: vb.y, width: vb.width, height: vb.height }, defs);
   mk("rect", { x: vb.x + m / 2, y: vb.y + m / 2, width: Math.max(0, vb.width - m), height: Math.max(0, vb.height - m), fill: "white", filter: `url(#${id}-blur)` }, mask);
   const g = mk("g", { mask: `url(#${id})` });
-  g.append(...svg.childNodes);
-  svg.append(defs, g);
+  g.append(...[...svg.childNodes].filter((n) => !n.matches?.("text, .label-leader"))); // the labels stay readable at the edge
+  svg.prepend(defs, g);
 }
 /** Zoom to `k`, keeping the point at (fx, fy) (fractions across and down the current view) in place. */
 function zoom3dTo(k, fx = 0.5, fy = 0.5) {
