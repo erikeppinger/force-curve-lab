@@ -253,6 +253,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 #figure path.body-edge { fill: var(--body-edge); }
 #figure path.muscle-base { fill: var(--muscle-base); }
 #figure path.muscle-on { fill: var(--muscle-on); }
+#figure path.muscle-idle { fill: var(--muted); }
+#figure .plate3d.block3d.edge3d { fill-opacity: 0.35; }
 #figure path.muscle-hold { fill: var(--muscle-hold); }
 #figure .body-edge.back { opacity: 0.55; }
 #figure .bone { stroke: var(--bone); stroke-linecap: round; }
@@ -268,6 +270,21 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 #figure .xray { opacity: 0.4; pointer-events: none; }
 #figure .scapula3d.xray { opacity: 0.75; }
 #figure .tendon-idle, #figure .muscle-idle { stroke: var(--muted); stroke-linecap: round; opacity: 0.45; }
+/* The overview (view3d.js, drawGroup): a muscle group as one shape; muscles that matter less are outlines. */
+#figure .muscle-group { cursor: pointer; }
+#figure .muscle-rim { fill: none; stroke: color-mix(in srgb, var(--mix) 45%, var(--body-edge)); stroke-width: 3; stroke-linejoin: round; }
+#figure .muscle-fill { fill: var(--mix); stroke: var(--mix); stroke-width: 1; stroke-linejoin: round; }
+#figure .muscle-tendon { fill: none; stroke: color-mix(in srgb, var(--bone) 75%, var(--body-edge)); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#figure .muscle-fibre { fill: none; stroke: color-mix(in srgb, var(--mix) 60%, var(--body-edge)); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; } /* the stroke closes the gaps between a group's heads */
+#figure .muscle-group.faint { opacity: 0.45; }
+#figure .muscle-group.faint .muscle-rim { fill: var(--muted); stroke: var(--muted); stroke-width: 3.2; }
+#figure .muscle-group.faint .muscle-fill { fill: var(--body); stroke: var(--body); }
+#figure .muscle-name { fill: var(--text); }
+#figure [data-muscle] { cursor: pointer; }
+#figure .muscle-group.hold:not(.xray) { opacity: 0.7; } /* holding still: quieter than the muscles that move the load */
+#figure .m-off { opacity: 0.12; } /* another muscle is picked out (js/focus.js) */
+button.m-name { appearance: none; background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; min-height: 0; }
+button.m-name[aria-pressed="true"] { text-decoration: underline solid; }
 #figure .muscle-idle { opacity: 0.25; } /* not part of the exercise: a hint only */
 /* Tendons (the 3D hands): thinner than the bellies and in their own colour, shaded by the force they carry. */
 #figure .tendon-base { stroke: var(--tendon-base); stroke-linecap: round; }
@@ -354,6 +371,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px
 #figure.draggable { cursor: grab; touch-action: pan-y; user-select: none; }
 .view-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; }
 .view-buttons button { min-height: 36px; padding: 4px 12px; }
+#detail-buttons [aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 /* The 3D zoom (−, +, Fit) on the camera buttons' row, set off by a gap. */
 #view-buttons:not([hidden]), #zoom3d-buttons { display: inline-flex; vertical-align: top; }
 #zoom3d-buttons { margin-left: 10px; }

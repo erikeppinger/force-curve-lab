@@ -130,6 +130,10 @@
         <button type="button" class="secondary" id="zoom3d-fit" title="Show the whole figure" disabled>Fit</button>
         <span class="info"><button type="button" class="info-btn" aria-expanded="false" aria-controls="zoom3d-info" aria-label="How to zoom and move the 3D view">i</button><span id="zoom3d-info" class="info-text" role="tooltip"><strong>Zoom the 3D view</strong><br><b>Buttons:</b> − and + zoom out and in; Fit shows the whole figure again.<br><b>Windows, Linux:</b> Ctrl + mouse wheel, or pinch on the touchpad.<br><b>Mac:</b> pinch on the trackpad, or ⌘ + scroll.<br><b>Phone, tablet:</b> pinch with two fingers; move both fingers to shift the view.<br><b>Moving the zoomed view with a mouse:</b> Shift + drag (or drag with the wheel held down). A plain drag turns the figure; a plain scroll scrolls the page.</span></span>
       </div>
+      <div id="detail-buttons" class="view-buttons" role="group" aria-label="Muscles in the figure" hidden>
+        <button type="button" class="secondary" data-detail="main">Main muscles</button>
+        <button type="button" class="secondary" data-detail="all">All muscles</button>
+      </div>
       <div id="edge-summary" class="edge-summary" hidden></div>
       <div id="edge-tabs" class="view-buttons edge-tabs" role="tablist" aria-label="Edge lift view" hidden>
         <button type="button" class="secondary" role="tab" data-edge-view="fingers">Fingers</button>
@@ -257,7 +261,7 @@
       <h2 id="intro-title">Welcome to Force Curve Lab</h2>
       <button type="button" class="intro-close" data-intro-close aria-label="Close the intro">✕</button>
     </div>
-    <p class="hint">A three-minute tour of what the site shows and where its numbers come from. Captions only, no sound.</p>
+    <p class="hint">A three-minute tour of what the site shows and where its numbers come from. It has captions and a spoken narration; if it starts silent, turn the sound on in the player.</p>
     <video id="intro-video" controls muted playsinline preload="none" poster="assets/intro/intro-poster.jpg">
       <source src="assets/intro/intro-720p.mp4" type="video/mp4">
     </video>

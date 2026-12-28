@@ -19,8 +19,10 @@ import { gravityOf } from "./physics.js";
 import { ARM_MAP, proSupOf } from "./armmodel.js";
 import { FORCE_WORD } from "./figure.js";
 import { stripRadii } from "./body3d.js";
+import { backShapes } from "./holdshapes.js";
 
 const rad = (d) => (d * Math.PI) / 180;
+const lerp3 = (a, b, t) => add3(a, sub3(b, a), t);
 
 /** Rotation turning unit vector a onto unit vector b (Rodrigues), as a function of points. */
 function turnOnto(a, b, flipAxis) {
@@ -85,6 +87,7 @@ export function chainScene3d(ex, variant, result, { activation = [], pulley, bod
   const seated = /seated/.test(variant.posture ?? "");
   // Chest on an incline bench: the legs are drawn after the turn, standing on the floor.
   const incline = variant.posture === "incline" || Boolean(variant.outOfPlane);
+  const flat = variant.posture === "supine" && F.base === "shoulder"; // on the back on a bench: the legs likewise
   // Body points relative to the base joint (right side).
   // Toes turned in (calf raise): the feet stand further apart so the toes don't meet.
   const toesIn = F.base === "knee" && yaw < 0 ? Math.sin(rad(-yaw)) * (L.footFront + 0.04) : 0;
@@ -141,7 +144,9 @@ export function chainScene3d(ex, variant, result, { activation = [], pulley, bod
     }
     if (posture === "seated") {
       lines.push({ kind: "poly", pts: [[-0.12, -0.3], [L.thigh * 0.8, -0.3], [L.thigh * 0.8, 0.3], [-0.12, 0.3]].map(([x, z]) => v3(x, -0.1, z)), cls: "plate3d bench3d" });
-      lines.push({ kind: "poly", pts: [v3(-0.17, -0.08, -0.25), v3(-0.17, L.trunk * 0.9, -0.25), v3(-0.17, L.trunk * 0.9, 0.25), v3(-0.17, -0.08, 0.25)], cls: "plate3d bench3d" }); // backrest
+      lines.push({ kind: "poly", pts: [v3(-0.12, -0.08, -0.25), v3(-0.12, L.trunk * 0.9, -0.25), v3(-0.12, L.trunk * 0.9, 0.25), v3(-0.12, -0.08, 0.25)], cls: "plate3d bench3d" }); // backrest
+      for (const z of [0.2, -0.2]) { line(v3(-0.1, -0.125, z), v3(L.thigh * 0.78, -0.125, z), 0.05, "pad"); line(v3(-0.145, -0.05, z), v3(-0.145, L.trunk * 0.88, z), 0.05, "pad"); } // the cushions
+      line(v3(0.1, -0.15, 0), v3(0.1, -L.shank - 0.08, 0), 0.05, "equipment"); // the seat's post
     }
   } else if (knee) {
     const hip = seated ? v3(-L.thigh, 0, L.hipHalfWidth) : v3(0, L.thigh, L.hipHalfWidth);
@@ -172,7 +177,7 @@ export function chainScene3d(ex, variant, result, { activation = [], pulley, bod
   } else {
     S = v3(0, 0, 0);
     P = v3(0, -L.trunk, 0);
-    for (const s of incline ? [] : [1, -1]) {
+    for (const s of incline || flat ? [] : [1, -1]) {
       const hip = v3(P.x, P.y, s * L.hipHalfWidth);
       const kn = seated ? add3(hip, v3(L.thigh, 0, 0)) : add3(hip, v3(0, -L.thigh, 0));
       const ankle = add3(kn, v3(0, -L.shank, 0));
@@ -244,7 +249,19 @@ export function chainScene3d(ex, variant, result, { activation = [], pulley, bod
   const armReady = Boolean(ex.armModel?.geometry) && !knee && !hipBase;
   const modelled = new Set([...(ex.legModel?.geometry && legReady ? Object.keys(ex.legModel.map ?? {}) : []),
     ...(armReady ? Object.keys({ ...ARM_MAP, ...ex.armModel.map }) : [])]);
+  // The shoulder blade's muscles lie on the trunk's skin, as in the big lifts (holdshapes.js).
+  const back = hipBase || knee ? null : backShapes({ S, mid: lerp3(S, P, 0.5), hips: P, up: v3(0, 1, 0), post: v3(-1, 0, 0), right: v3(0, 0, 1) });
+  const BLADE = back && { "upper-trapezius": () => back.traps().map((g) => ({ ...g, strands: g.strands.slice(0, 2) })), "lower-trapezius": () => [1, -1].map((q) => ({ ...back.lowerTrap(q), side: q > 0 ? 0 : 1 })), "serratus-anterior": () => back.serratus() };
   for (const m of ex.muscles.filter((x) => x.draw && !modelled.has(x.id))) {
+    if (BLADE?.[m.id]) {
+      const v = act[m.id] ?? 0, title = `${m.name}: ${Math.round(v * 100)}%`;
+      for (const { side, strands } of BLADE[m.id]()) if (both || side === 0) for (const s of strands) for (let i = 1; i < s.st.length; i++) {
+        const radii = [s.st[i - 1].r, s.st[i].r], o = { title, top: 50, radii, m: m.id, side, strands: [s] };
+        line(s.st[i - 1].p, s.st[i].p, 2 * Math.max(...radii), "muscle-base", o);
+        line(s.st[i - 1].p, s.st[i].p, 2 * Math.max(...radii), "muscle-on", { ...o, opacity: v });
+      }
+      continue;
+    }
     const d = m.draw;
     let a, b;
     if (d.points) [a, b] = d.points.map(([x, y]) => ({ x, y }));
@@ -262,9 +279,9 @@ export function chainScene3d(ex, variant, result, { activation = [], pulley, bod
     // when the arm moves in the frontal plane (the posterior deltoid, the lower trapezius).
     if (d.x3d) { A.x += d.x3d; B.x += d.x3d; }
     const title = `${m.name}: ${Math.round(v * 100)}%`;
-    for (const [p, q] of both ? [[A, B], [mirror(A), mirror(B)]] : [[A, B]]) {
-      line(p, q, d.w, "muscle-base", { top: 50, radii: stripRadii(d.w) });
-      line(p, q, d.w, "muscle-on", { opacity: v, title, top: 50, radii: stripRadii(d.w) });
+    for (const [side, [p, q]] of (both ? [[A, B], [mirror(A), mirror(B)]] : [[A, B]]).entries()) {
+      line(p, q, d.w, "muscle-base", { title, top: 50, radii: stripRadii(d.w), m: m.id, side });
+      line(p, q, d.w, "muscle-on", { opacity: v, title, top: 50, radii: stripRadii(d.w), m: m.id, side });
     }
   }
 
@@ -283,6 +300,7 @@ export function chainScene3d(ex, variant, result, { activation = [], pulley, bod
   }
 
   // Load and equipment.
+  let column = null; // the cable machine's column stands at the pulley
   const f = result.force, forces = [];
   const joint3 = map2(result.pose.joint);
   const joints = [{ id: "joint", at: joint3, foot: joint3, momentArm: 0 }];
@@ -292,6 +310,7 @@ export function chainScene3d(ex, variant, result, { activation = [], pulley, bod
   if (type === "cable" || type === "band") {
     const q = map2(pulley ?? variant.load.pulley);
     line(chain[2], q, type === "band" ? 0.014 : 0.008, type === "band" && !(f.mag > 0) ? "band slack" : type);
+    if (type === "cable") column = q;
     dot(q, 0.04, type === "band" ? "anchor" : "pulley");
     dot(chain[2], 0.025, "handle");
   }
@@ -321,6 +340,17 @@ export function chainScene3d(ex, variant, result, { activation = [], pulley, bod
   const ball = T(chain[2]), stepTop = ball.y - 0.03;
   // Incline: the hips on the bench's seat end, thighs down and a little back, shins upright.
   const legs = [];
+  if (flat) {
+    // Lying on a bench: the thighs level past its end, the shins down, the feet flat on the floor.
+    const away = unit3(sub3(T(P), T(S)));
+    for (const s of [1, -1]) {
+      const hip = T(v3(P.x, P.y, s * L.hipHalfWidth)), kn = add3(hip, away, L.thigh), ankle = add3(kn, v3(0, -L.shank, 0)), o = { part: s > 0 ? "legR" : "legL" }, cls = s > 0 ? "body" : "body back";
+      legs.push({ kind: "line", a: hip, b: kn, w: 0.14, cls, ...o }, { kind: "line", a: kn, b: ankle, w: 0.1, cls, ...o },
+        { kind: "line", a: add3(add3(ankle, v3(0, -0.06, 0)), away, -L.heel), b: add3(add3(ankle, v3(0, -0.06, 0)), away, L.footFront), w: 0.06, cls, ...o });
+      ys.push(ankle.y - 0.09);
+    }
+    prims.push(...legs);
+  }
   if (incline) {
     const back = unit3(v3(T(P).x - T(S).x, 0, 0));
     for (const s of [1, -1]) {
@@ -334,6 +364,7 @@ export function chainScene3d(ex, variant, result, { activation = [], pulley, bod
     }
     prims.push(...legs);
   }
+  if (hipBase && lying && variant.posture !== "quadruped") ys.push(Math.min(T(P).y, T(S).y) - 0.6); // a bench at its usual height
   const floorY = type === "reaction" ? Math.min(stepTop - STEP, Math.min(...ys) - 0.02) : Math.min(...ys) - 0.02;
   const scene = [{ kind: "poly", pts: [[-0.6, -0.7], [0.8, -0.7], [0.8, 0.7], [-0.6, 0.7]].map(([x, z]) => v3(x, floorY, z)), cls: "floor3d" }];
   if (type === "reaction") {
@@ -356,16 +387,26 @@ export function chainScene3d(ex, variant, result, { activation = [], pulley, bod
     const c = at(0.75);
     scene.push({ kind: "line", a: add3(c, front, 0.03), b: v3(c.x, floorY, 0), w: 0.05, cls: "equipment" });
   }
+  if (column) { // behind the pulley, seen from the body; from the floor to above it
+    const q = T(column), c = T(P), l = Math.hypot(q.x - c.x, q.z - c.z) || 1, x = q.x + ((q.x - c.x) / l) * 0.07, z = q.z + ((q.z - c.z) / l) * 0.07;
+    scene.push({ kind: "line", a: v3(x, floorY, z), b: v3(x, Math.max(q.y + 0.12, floorY + 1.9), z), w: 0.05, cls: "equipment" });
+  }
   if (lying && variant.posture !== "quadruped") {
     // A bench under the trunk (lying face down on a leg-curl bench: under the thighs too).
     const a = hipBase ? T(v3(0, -L.thigh * 0.8, 0)) : T(P), b = T(S), y = Math.min(a.y, b.y) - 0.125;
     scene.push({ kind: "poly", pts: [[a.x, -0.17], [b.x, -0.17], [b.x, 0.17], [a.x, 0.17]].map(([x, z]) => v3(x, y, z)), cls: "plate3d bench3d" });
+    // Its cushion, seen from the side, on two feet.
+    for (const z of [0.12, -0.12]) {
+      scene.push({ kind: "line", a: v3(a.x, y - 0.025, z), b: v3(b.x, y - 0.025, z), w: 0.05, cls: "pad" });
+      for (const t of [0.12, 0.88]) scene.push({ kind: "line", a: v3(a.x + (b.x - a.x) * t, y - 0.05, z), b: v3(a.x + (b.x - a.x) * t, floorY + 0.018, z), w: 0.035, cls: "equipment" });
+    }
   }
   // A closed chain is drawn with the ball of the foot fixed (on the step's edge, the floor at
   // y = 0): the body rises and the step stays put, as in the 2D figure.
   const D = type === "reaction" ? v3(-ball.x, -floorY, 0) : v3(0, 0, 0);
-  const M = (p) => add3(p, D);
-  const move = (p) => (p.kind === "line" ? { ...p, a: M(p.a), b: M(p.b) } : p.kind === "dot" ? { ...p, c: M(p.c) } : { ...p, pts: p.pts.map(M) });
+  const M = (p) => add3(p, D), moved = new Map(); // a strand is shared by its pieces
+  const moveStrand = (s) => { if (!moved.has(s)) moved.set(s, { ...s, st: s.st.map((q) => ({ ...q, p: M(T(q.p)) })), tendons: s.tendons.map((t) => t.map((q) => M(T(q)))) }); return moved.get(s); };
+  const move = (p) => (p.kind === "line" ? { ...p, a: M(p.a), b: M(p.b), ...(p.strands ? { strands: p.strands.map(moveStrand) } : {}) } : p.kind === "dot" ? { ...p, c: M(p.c) } : { ...p, pts: p.pts.map(M) });
   // Frames for the leg model: hip at the base (thigh = chain[0..1], shank = chain[1..2]) or the knee
   // at the base (calf raise: thigh from the hip drawn above, shank = chain[0..1], foot to the ball).
   const F3 = (p) => M(T(p));
@@ -378,12 +419,14 @@ export function chainScene3d(ex, variant, result, { activation = [], pulley, bod
   const armFrames = armReady ? { upperArm: [chain[0], chain[1]], forearm: [chain[1], chain[2]] } : null;
   const frames = legFrames || armFrames ? Object.fromEntries([...Object.entries(legFrames ?? armFrames), ["trunk", [P, S]]].map(([k, [a, b]]) => [k, { from: F3(a), to: F3(b) }])) : {};
   if (armFrames) frames.trunk.forward = R(v3(1, 0, 0));
+  if (armFrames && F.plane === "frontal") frames.upperArm.anterior = frames.trunk.forward; // raised out to the side: its front stays in front, also straight overhead
   return {
     scene: [...scene, ...prims].map(move),
     frames,
     ...(armFrames ? { armRotation: { proSup: proSupOf(ex, variant) } } : {}),
     asymmetric: !both,
-    forces: forces.map((q) => ({ ...q, at: M(T(q.at)), dir: R(q.dir) })),
+    // A weight partly out of the plane (`outOfPlane`): the whole of it, straight down.
+    forces: forces.map((q) => (type === "gravity" && variant.outOfPlane ? { ...q, at: M(T(q.at)), dir: v3(0, -1, 0), label: `weight ${Math.round((f.mag * len3(G3)) / len3(dir2(g)))} N` } : { ...q, at: M(T(q.at)), dir: R(q.dir) })),
     joints: joints.map((j) => ({ ...j, at: M(T(j.at)), foot: M(T(j.foot)) })),
   };
 }

@@ -148,3 +148,26 @@ test("push-up: the wrist muscles' ends follow the flat hand (frames.hand), not t
     assert.ok(hand && Math.min(...wristMuscles(armMusclePaths(data, rest, { proSup: r.armRotation })).flatMap((m) => m.pts.map((p) => p.y))) < -0.01);
   }
 });
+
+test("the upper arm bone never spins: no lift turns it over between neighbouring positions, and its front is the side the elbow bends to", async () => {
+  const { analyzeMulti } = await import("../js/multijoint.js"), { analyze } = await import("../js/physics.js"), { chainScene3d } = await import("../js/chain3d.js"), { readdirSync } = await import("node:fs");
+  const body = JSON.parse(readFileSync(new URL("../data/body.json", import.meta.url)));
+  for (const file of readdirSync(new URL("../data/exercises/", import.meta.url))) {
+    const ex = JSON.parse(readFileSync(new URL(`../data/exercises/${file}`, import.meta.url)));
+    if (!ex.armModel) continue;
+    for (const v of ex.variants) {
+      const [lo, hi] = v.angleRange ?? ex.angleRange, o = { loadKg: ex.defaults.loadKg, bodyMassKg: 75, body, pulley: v.load?.pulley };
+      let last = null;
+      for (let i = 0; i <= 60; i++) {
+        const a = lo + ((hi - lo) * i) / 60, r = ex.model === "multi" ? analyzeMulti(ex, v, a, o) : chainScene3d(ex, v, analyze(ex, v, a, o), { activation: [], pulley: o.pulley, body });
+        const b = armBones(r.frames);
+        if (!b) { assert.ok(!r.frames?.upperArm, `${ex.id} ${v.id}: frames incomplete`); break; } // draws no arm model
+        const { humerus, ulna } = b.bones, x = humerus.x, dot = (p, q) => p.x * q.x + p.y * q.y + p.z * q.z;
+        assert.ok(Number.isFinite(x.x), `${ex.id} ${v.id} ${a}`);
+        if (last) assert.ok(dot(x, last) > Math.cos((40 * Math.PI) / 180), `${ex.id} ${v.id} at ${a}: the bone turned over`);
+        assert.ok(-dot(ulna.y, x) > -0.03, `${ex.id} ${v.id} at ${a}: the forearm bends backwards`);
+        last = x;
+      }
+    }
+  }
+});

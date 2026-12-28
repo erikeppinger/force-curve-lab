@@ -147,6 +147,7 @@
       "hint": "0° = back straight (neutral): the whole bend is at the hips, the glutes and hamstrings do the lifting and the back muscles only hold. Rounding takes part of the bend into the lower back: for the same trunk position the hips bend less (the glutes and hamstrings work shorter, where they are weaker) and the back muscles work flexed, where they measure stronger, partly because ligaments and discs take up load. The upper body's moment about the lower back changes little (the rounded trunk sits a bit lower); mainly who carries it changes. Below 0° the lower back arches (overextends), as when people lift past straight at the top: the hips bend more for the same trunk position, and the back muscles work short, where they are weaker."
     }
   ],
+  "legModel": {"data": "data/opensim/leg-paths.json", "map": {"gluteus-maximus": ["glmax1", "glmax2", "glmax3"], "hamstrings": ["bflh", "bfsh", "semimem", "semiten"], "adductor-magnus": ["addmagDist", "addmagIsch", "addmagMid", "addmagProx"]}, "note": "Leg muscles drawn along their paths in the Rajagopal et al. 2016 model (MIT licence), shaded by the exercise muscle they belong to. Display only."},
   "trunk3d": {
     "pose": "lumbar",
     "arms": "folded",

@@ -166,11 +166,11 @@
       "hint": "0° = legs straight. Bending the knees brings the lower legs' weight (and an ankle weight) closer to the hip: a shorter lever, so a lighter lift."
     }
   ],
+  "legModel": {"data": "data/opensim/leg-paths.json", "map": {"iliopsoas": ["iliacus", "psoas"], "rectus-femoris": ["recfem"]}, "note": "Leg muscles drawn along their paths in the Rajagopal et al. 2016 model (MIT licence), shaded by the exercise muscle they belong to. Display only."},
   "trunk3d": {
     "pose": "chain",
     "note": "3D view: the trunk muscles of the OpenSim lumbar spine model (Christophy et al. 2012, MIT licence), shaded by this exercise's muscle effort. Groups the exercise doesn't load stay grey. Set on the body as it lies or hangs; the legs move, the trunk stays straight.",
     "map": {
-      "iliopsoas": ["psoas"],
       "rectus-abdominis": ["rectus-abdominis"],
       "external-oblique": ["external-oblique", "internal-oblique"]
     }

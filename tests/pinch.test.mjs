@@ -147,7 +147,7 @@ test("3D hand: the block is as wide as the exported width; the whole-hand model'
   close(val("FDPM"), r.act.FDP_middle);
   close(val("EDCI"), r.act.EXT_index);
   assert.equal(val("ECRL"), null); // wrist muscles: not in the model, drawn grey
-  const prims = handScene3d(hand.postures.w60, null, val);
+  const prims = handScene3d(hand.postures.w60, val);
   assert.ok(prims.some((p) => p.cls === "muscle-on" && /FPL|thumb flexor/.test(p.title)));
 });
 
@@ -206,7 +206,7 @@ test("3D hands: each muscle path splits into belly and tendon at the model's ten
     // The deep flexor: tendon from the wrist on (the hand frame's x: towards the fingers).
     const [belly] = splitPath(P.muscles.FDPM.path, P.muscles.FDPM.tendon);
     assert.ok(belly.every((q) => q[0] < P.joints.wrist[0]), file);
-    const prims = handScene3d(P, null, () => 0.5);
+    const prims = handScene3d(P, () => 0.5);
     assert.ok(prims.some((p) => p.cls === "tendon-on tendon-fdp") && prims.some((p) => p.cls === "muscle-on"));
     assert.ok(prims.filter((p) => p.bone).every((p) => /back/.test(p.cls))); // see-through: the far side shows
   }

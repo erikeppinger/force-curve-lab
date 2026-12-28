@@ -153,3 +153,53 @@ test("lying leg raise: straight legs stay clear of the floor; knees bent 85° lo
   close(sink(0, 85), 0.43 - 0.13, 0.02);
   assert.equal(sink(90, 85), 0);
 });
+
+test("plank sliders: at their defaults the straight beam; the same hip torque from both sides anywhere; the long lever by hand", async () => {
+  const { analyzeMulti } = await import("../js/multijoint.js");
+  const body = JSON.parse(readFileSync(new URL("../data/body.json", import.meta.url)));
+  const ex = load("plank"), base = Object.fromEntries(ex.placement.map((s) => [s.key, s.default]));
+  const run = (v, p, loadKg = 0) => analyzeMulti(ex, v, 0, { loadKg, bodyMassKg: 75, body, placement: p && { ...base, ...p } });
+  const hip = (r) => r.joints.find((j) => j.id === "hip"), low = (r) => r.joints.find((j) => j.id === "lumbar");
+  for (const v of ex.variants) {
+    close(low(run(v)).torque, low(run(v, {})).torque, 1e-9);
+    // Every corner of the sliders: finite, in balance, the hip the same from the legs' and the trunk's side.
+    for (let c = 0; c < 16; c++) {
+      const r = run(v, Object.fromEntries(ex.placement.map((s, i) => [s.key, c & (1 << i) ? s.max : s.min])), 10);
+      close(r.check.toeR + r.check.supR, r.check.weight, 1e-9);
+      close(hip(r).torque, r.check.hipFromTrunk, 1e-9);
+      assert.ok(Number.isFinite(low(r).torque) && r.segs.thigh[1].y > 0, `${v.id} ${c}`);
+    }
+  }
+  // Support 20 cm ahead: it carries less, W × com ÷ (distance to it), and the toes the rest; the hip then turns with the toes' share × its distance.
+  const v = ex.variants[0], r = run(v, { reach: 0.2 }), r0 = run(v, {});
+  const H = r.segs.thigh[1];
+  assert.ok(r.check.supR < r0.check.supR && low(r).torque > 1.4 * low(r0).torque);
+  const legsKg = 2 * 75 * (body.mass.thigh + body.mass.shank + body.mass.foot);
+  const legCom = (75 * 2 * (body.mass.foot * 0.02 + body.mass.shank * r.draw[1].b.x * body.com.shank + body.mass.thigh * (r.draw[1].b.x + (H.x - r.draw[1].b.x) * body.com.thigh))) / legsKg;
+  const byHand = (r.check.toeR * H.x - legsKg * 9.81 * (H.x - legCom)) / 2;
+  close(byHand, hip(r).torque, 0.01);
+  // Shoulder: per arm, the push less half the arm's weight, 20 cm away.
+  close(r.holding.find((h) => h.id === "shoulders").torque, (r.check.supR / 2 - ((body.mass.upperArm + body.mass.forearmHand) * 75 * 9.81) / 2) * 0.2, 0.1);
+  // Hips up: flexed at the hip; rounded: the pelvis tucks, the hips straighten.
+  assert.ok(hip(run(v, { hipLift: 0.2 })).angle > 20 && hip(run(v, { spineFlex: 30 })).angle < -10);
+});
+
+test("side plank sliders: the presets unchanged, balance and both sides agree at every corner; the raised leg by hand", async () => {
+  const { analyzeMulti } = await import("../js/multijoint.js");
+  const body = JSON.parse(readFileSync(new URL("../data/body.json", import.meta.url)));
+  const ex = load("side-plank"), base = Object.fromEntries(ex.placement.map((s) => [s.key, s.default]));
+  const run = (v, p, x = 0) => analyzeMulti(ex, v, x, { loadKg: 0, bodyMassKg: 75, body, placement: p && { ...base, ...p } });
+  const hip = (r) => r.joints.find((j) => j.id === "hip");
+  for (const v of ex.variants) {
+    close(hip(run(v)).torque, hip(run(v, {})).torque, 1e-9);
+    for (const x of [0, 40, 80]) for (let c = 0; c < 8; c++) {
+      const r = run(v, Object.fromEntries(ex.placement.map((s, i) => [s.key, c & (1 << i) ? s.max : s.min])), x);
+      close(r.check.toeR + r.check.supR, r.check.weight, 1e-9);
+      close(hip(r).torque, r.check.hipFromTrunk, 1e-9);
+      assert.ok([r.segs.thigh[1], ...r.legs3d.flatMap((l) => [l.hip, l.knee, l.ankle])].every((p) => p.y > 0), `${v.id} ${x} ${c}`);
+    }
+  }
+  // Raised just off the lower one, the upper leg hangs on the upper hip: the lower hip's torque grows by exactly that leg's.
+  const v = ex.variants[0], r0 = run(v, {}), r1 = run(v, { topLeg: 0.001 }), top = r1.holding.find((h) => h.id === "upper-hip").torque;
+  close(hip(r1).torque - hip(r0).torque, top, 0.2);
+});

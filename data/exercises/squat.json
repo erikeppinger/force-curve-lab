@@ -296,7 +296,7 @@
       "equipment": "Barbell on the front shoulders",
       "params": {
         "shinPerKnee": 0.38,
-        "barAlong": 0.97,
+        "barAlong": 1.12,
         "barOut": 0.1,
         "halfWidth": 0.2,
         "toeOut": 15,

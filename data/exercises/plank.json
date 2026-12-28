@@ -9,7 +9,7 @@
   "angleLabel": "Support height",
   "angleUnit": " cm",
   "angleRange": [0, 80],
-  "angleNote": "Height of the forearm (or hand) support above the floor: 0 = on the floor, higher = forearms on a bench, the body tilted up. The body stays straight; it's a hold, so the slider compares set-ups rather than playing a movement.",
+  "angleNote": "Height of the forearm (or hand) support above the floor: 0 = on the floor, higher = forearms on a bench, the body tilted up. The body stays straight unless you bend it under “Positioning and set-up”; it's a hold, so the slider compares set-ups rather than playing a movement.",
   "defaults": {"loadKg": 0, "variant": "forearm", "bodyMassKg": 75, "angle": 0},
   "ui": {"load": [0, 40, 1]},
   "joints": [
@@ -92,6 +92,12 @@
       "draw": {"seg": "thigh", "along": [0.06, 0.36], "offset": -0.05, "w": 0.05}
     }
   ],
+  "placement": [
+    {"key": "halfWidth", "label": "Stance: each foot (or knee) from the middle", "min": 0.04, "max": 0.45, "step": 0.01, "unit": "cm", "scale": 100, "default": 0.09, "hint": "Feet apart make the legs a little shorter seen from the side, so the body's lever changes only slightly. What a wide stance mainly gives is balance to the sides, which a two-armed plank barely needs; it isn't modelled."},
+    {"key": "hipLift", "label": "Hips above (+) / below (−) the straight line", "min": -0.1, "max": 0.3, "step": 0.01, "unit": "cm", "scale": 100, "default": 0, "hint": "Up = piked: the body gets shorter from feet to elbows, and the load on the lower back and hips falls a little (about 7% at 25 cm). Down = sagging."},
+    {"key": "spineFlex", "label": "Back rounded (+) / arched (−)", "min": -20, "max": 40, "step": 1, "unit": "°", "scale": 1, "default": 0, "hint": "The bend between the lower and the upper half of the trunk. It hardly changes the levers; see the note under the figure."},
+    {"key": "reach", "label": "Elbows (or hands) ahead of the shoulders", "min": -0.05, "max": 0.25, "step": 0.01, "unit": "cm", "scale": 100, "default": 0, "hint": "The long-lever plank: the further ahead, the more the lower back, the hips and the shoulders have to hold."}
+  ],
   "phases": [
     {
       "name": "Floor",
@@ -133,13 +139,13 @@
     }
   ],
   "hold": true,
+  "legModel": {"data": "data/opensim/leg-paths.json", "map": {"iliopsoas": ["iliacus", "psoas"], "rectus-femoris": ["recfem"]}, "note": "Leg muscles drawn along their paths in the Rajagopal et al. 2016 model (MIT licence), shaded by the exercise muscle they belong to. Display only."},
   "trunk3d": {
     "pose": "body",
     "note": "3D view: the trunk muscles of the OpenSim lumbar spine model (Christophy et al. 2012, MIT licence) set on the body (the lumbar spine straight, as held), shaded by this exercise's muscle effort. Groups the exercise doesn't load stay grey.",
     "map": {
       "rectus-abdominis": ["rectus-abdominis"],
-      "external-oblique": ["external-oblique", "internal-oblique"],
-      "iliopsoas": ["psoas"]
+      "external-oblique": ["external-oblique", "internal-oblique"]
     }
   }
 }
