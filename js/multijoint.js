@@ -489,7 +489,9 @@ function plank(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
   const lowLegs = legsOf(raise ? 1 : 2, K, A, A && { x: A.x + 0.02, y: A.y * 0.5 }), legs = [...lowLegs, ...topLeg];
   const armsAt = lerp(S, sup, 0.5);
   const plate = add(mid, { x: -t.y, y: t.x }, 0.12);
-  const items = [...legs, { at: lowerTrunkAt, kg: tp.lowerTrunk * kg }, { at: upperAt, kg: upperKg }, { at: armsAt, kg: (P.side ? 1 : 2) * (m.upperArm + m.forearmHand) * kg }, ...(loadKg > 0 ? [{ at: plate, kg: loadKg }] : [])];
+  const items = [...legs, { at: lowerTrunkAt, kg: tp.lowerTrunk * kg }, { at: upperAt, kg: upperKg }, { at: armsAt, kg: (P.side ? 1 : 2) * (m.upperArm + m.forearmHand) * kg },
+    ...(P.side ? [{ at: add(lerp(H, S, 0.6), n, 0.1), kg: (m.upperArm + m.forearmHand) * kg }] : []), // the top arm, resting along the body (as in the Copenhagen plank)
+    ...(loadKg > 0 ? [{ at: plate, kg: loadKg }] : [])];
   const W = items.reduce((t, i) => t + i.kg, 0) * G;
   const supR = (items.reduce((t, i) => t + i.kg * (i.at.x - toe.x), 0) * G) / (sup.x - toe.x);
   const toeR = W - supR;
@@ -537,6 +539,7 @@ function plank(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
       { a: { x: sup.x - 0.15, y: sup.y - 0.08 }, b: { x: sup.x - 0.15, y: 0 }, w: 0.04, cls: "equipment" }, { a: { x: sup.x + 0.35, y: sup.y - 0.08 }, b: { x: sup.x + 0.35, y: 0 }, w: 0.04, cls: "equipment" }] : [],
     balance: null,
     reactions: { toes: toeR, support: supR, weight: W },
+    arrows: beamArrows(items, [{ at: toe, N: toeR, name: end }, { at: sup, N: supR, name: what }], loadKg, knees ? "body above knees" : "body"),
     // The trunk hangs between the shoulder blades on the supporting arm(s): what the support pushes
     // up, less the arm's own weight, the serratus anterior holds against the ribcage.
     holding: [neckHold(up, tp.head * kg, P.side),
@@ -551,6 +554,13 @@ function plank(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
       ...(lift < -0.005 ? [{ warn: true, text: `The hips hang ${Math.round(-lift * 100)} cm below the line, so the ${P.side ? "trunk bends sideways over the lower hip" : "hips and lower back bend backwards"}. The levers stay almost the same, so sagging doesn't make it easier for the muscles; what the joints and ligaments then carry isn't modelled.` }] : []),
       ...(round > 0.01 ? [{ text: "Rounding the back hardly changes the levers, so the numbers hardly move. In measurements, a plank with the pelvis tucked and the shoulder blades together needs far more abdominal activity (rectus abdominis about 78% of maximum: Oliva-Lozano & Muyor 2020). That is muscle working against muscle, which this model can't compute." }] : [])],
   };
+}
+
+/** The outside forces of a body held as a beam, for the figure: its whole weight at the centre of mass, and what each support pushes up. */
+function beamArrows(items, supports, loadKg, body = "body") {
+  const kg = items.reduce((t, i) => t + i.kg, 0), at = { x: items.reduce((t, i) => t + i.kg * i.at.x, 0) / kg, y: items.reduce((t, i) => t + i.kg * i.at.y, 0) / kg };
+  return [{ at, N: kg * G, up: false, name: loadKg > 0 ? `${body} + load` : body }, ...supports.map((s) => ({ ...s, up: true }))]
+    .map((q) => ({ ...q, label: `${q.name} ${Math.round(q.N)} N` }));
 }
 
 /**
@@ -632,6 +642,7 @@ function copenhagen(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
       { a: { x: B.x - 0.2, y: B.y - 0.1 }, b: { x: B.x - 0.2, y: 0 }, w: 0.04, cls: "equipment" }, { a: { x: B.x + 0.1, y: B.y - 0.1 }, b: { x: B.x + 0.1, y: 0 }, w: 0.04, cls: "equipment" }],
     balance: null,
     reactions: { bench: benchR, elbow: elbowR, weight: W },
+    arrows: beamArrows(all.map((q) => ({ at: q.at, kg: -q.f.y / G })), [{ at: B, N: benchR, name: "bench" }, { at: E, N: elbowR, name: "forearm" }], loadKg),
     holding: [neckHold(d2, tp.head * kg, true),
       { id: "shoulder-blades", name: "Shoulder blades (serratus anterior)", kgPerSide: elbowR / G - (m.upperArm + m.forearmHand) * kg,
         note: "The supporting arm: the serratus anterior holds the ribcage up between the shoulder blades." }],

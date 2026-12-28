@@ -357,6 +357,15 @@ export function legPress3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }
 }
 
 /**
+ * The load's own weight for the figure: an arrow down from each plate or dumbbell, the value on the
+ * right one. The levers are those of the floor's push, which carries this weight and the body's.
+ */
+function hangingWeight(points, loadKg) {
+  const N = (loadKg * G) / points.length;
+  return loadKg > 0 ? points.map((at, i) => ({ at, N, label: i ? undefined : `weight ${Math.round(N)} N${points.length > 1 ? " a side" : ""}` })) : [];
+}
+
+/**
  * Squat (driver: knee flexion). Feet flat at the stance width and toe angle; the knee tracks
  * over the toes (turned by kneeTrack); the shin tilts forward by shinPerKnee × knee angle, as in
  * the side-view squat; the trunk leans until the centre of mass of body + load is over the
@@ -513,6 +522,7 @@ export function squat3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
       ...legPrims(H, K, A, add3(v3(A.x, 0.01, A.z), f, -L.heel), add3(v3(A.x, 0.01, A.z), f, L.footFront)),
       ...loadPrims,
     ],
+    weights: v.loadShape === "dumbbell" ? hangingWeight([U.bar], loadKg) : hangingWeight(both(add3(U.bar, Z, 0.62)), loadKg),
     forces: [{ at: cop, dir }, { at: mirror(cop), dir: mirror(dir) }, ...(contact ? [{ at: contact.at, dir: unit3(contact.f) }, { at: mirror(contact.at), dir: mirror(unit3(contact.f)) }] : [])],
     grf: grf.f,
     sidePush: ratio,
@@ -1315,6 +1325,7 @@ export function hinge3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
       ...legPrims(Q.H, Q.K, A, ...footPrims(A, f, L)),
       L3(add3(Q.bar, Z, -0.7), add3(Q.bar, Z, 0.7), 0.03, "equipment"), ...both(add3(Q.bar, Z, 0.62)).map((p) => dot(p, PLATE_R, "weight")),
     ],
+    weights: hangingWeight(both(add3(Q.bar, Z, 0.62)), loadKg),
     forces: [{ at: cop, dir: leg.dir }, { at: mirror(cop), dir: mirror(leg.dir) }],
     grf: leg.grf.f, sidePush: leg.ratio,
     parts: { bar: Q.bar, S: Q.S },
@@ -1445,6 +1456,7 @@ export function split3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
       ...loadPrims,
       { kind: "line", a: cop1, b: cop2, w: 0.006, cls: "line-of-action" },
     ],
+    weights: hangingWeight([1, -1].map((s) => add3(Q.bar, Z, s * (P.load === "hang" ? handZ : 0.62))), loadKg), // about the bar: the body shifts sideways,
     forces: [{ at: cop1, dir: leg.dir }],
     grf: leg.grf.f,
     info: [{ text: `Front leg carries ${Math.round((100 * frontR) / W)}% of the weight, the rear foot the rest. Pelvis shifted ${Math.abs(Math.round(sol.t * 100))} cm ${sol.t >= 0 ? "towards the front foot's side" : "towards the rear foot's side"} to balance.` }, sidePushInfo(leg),
@@ -1520,6 +1532,7 @@ export function hipThrust3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement 
       ...legPrims(H, K, A, ...footPrims(A, f, L)),
       L3(add3(bar, Z, -0.7), add3(bar, Z, 0.7), 0.03, "equipment"), ...both(add3(bar, Z, 0.62)).map((p) => dot(p, 0.2, "weight")),
     ],
+    weights: hangingWeight(both(add3(bar, Z, 0.62)), loadKg),
     forces: [{ at: midfoot, dir: leg.dir }, { at: mirror(midfoot), dir: mirror(leg.dir) }],
     grf: leg.grf.f, sidePush: leg.ratio,
     info: [{ text: `The ${Sm.y > 0.2 ? "bench" : "floor"} carries ${Math.round((100 * shoulderR) / W)}% of the weight at the shoulders, the feet the rest.` }, sidePushInfo(leg),

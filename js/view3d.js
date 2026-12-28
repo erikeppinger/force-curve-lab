@@ -171,6 +171,8 @@ export function scene3d(exercise, result, activation, shown = null) {
     line(add3(at, dir, label ? -0.1 : -0.35), add3(at, dir, label ? 0.45 : 0.9), 0.006, "line-of-action", { top: true });
     line(at, add3(at, dir, 0.28), 0.014, "force", { top: true, arrow: true, ...(label ? { label, labelCls: "force-label", labelAt: "b" } : {}) });
   }
+  // The load's weight, from the plates down (not through the floor).
+  for (const { at, label } of result.weights ?? []) line(at, add3(at, v3(0, -1, 0), Math.max(0.12, Math.min(0.28, at.y))), 0.014, "force", { top: true, arrow: true, ...(label ? { label, labelCls: "force-label", labelAt: "b" } : {}) });
   for (const j of result.joints) {
     if (j.noDraw) continue; // rows with nothing to draw (the axe chop's lower back, hips, shoulders)
     if (j.foot && !prims.some((p) => p.kind === "dot" && p.c === j.at)) prims.push({ kind: "dot", c: j.at, r: 0.022, cls: "joint", top: true });
