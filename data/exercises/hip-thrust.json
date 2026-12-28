@@ -276,6 +276,13 @@
     {
       "id": "bridge",
       "name": "Glute bridge",
+      "angleRange": [0, 59],
+      "angleNote": "Hip flexion: 0° = hips fully up (body straight from shoulders to knees), the slider's end = hips on the floor. Lifting makes the angle smaller. Torques are per leg; drag the figure to turn it.",
+      "phases": [
+        {"name": "Top", "range": [0, 20], "text": "Hips up: the bar's moment arm about the hips is set by where the floor carries the load, at the shoulders and at the feet."},
+        {"name": "Mid-range", "range": [20, 40], "text": "Hips rising."},
+        {"name": "Bottom", "range": [40, 59], "text": "Hips just off the floor: the trunk lies almost flat."}
+      ],
       "equipment": "Barbell, shoulders on the floor",
       "params": {
         "shoulder": {"x": 0, "y": 0.12},
@@ -285,7 +292,7 @@
         "kneeTrack": 0,
         "sidePush": "auto"
       },
-      "notes": "Shoulders on the floor: a much shorter range of hip motion (try 0–35°)."
+      "notes": "Shoulders on the floor: a shorter range of motion, because the hips soon meet the floor. The slider ends there; where that is depends on the feet and the body's proportions."
     },
     {
       "id": "knees-in",

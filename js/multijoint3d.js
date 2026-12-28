@@ -27,7 +27,7 @@ export const len3 = (a) => Math.sqrt(dot3(a, a));
 export const unit3 = (a) => { const l = len3(a) || 1; return v3(a.x / l, a.y / l, a.z / l); };
 export const mirror = (p) => v3(p.x, p.y, -p.z);
 const neg3 = (a) => v3(-a.x, -a.y, -a.z);
-const lerp3 = (a, b, t) => add3(a, sub3(b, a), t);
+export const lerp3 = (a, b, t) => add3(a, sub3(b, a), t);
 const rad = (d) => (d * Math.PI) / 180;
 const deg = (r) => (r * 180) / Math.PI;
 const angleBetween3 = (a, b) => deg(Math.acos(Math.max(-1, Math.min(1, dot3(unit3(a), unit3(b))))));
@@ -192,7 +192,7 @@ const trunkFrame = (pelvis, S) => {
  * `hands`: the right and left hand's load ({ at, f }) if held in the hands. No strength norms
  * yet: torques only.
  */
-export function holding({ pelvis, back, upperBack = back, S, loads = [], hands = [], elbows, armCom, hang = false, kg, body }) {
+export function holding({ pelvis, back, upperBack = back, S, loads = [], hands = [], elbows, armCom, head: drawnHead, hang = false, kg, body }) {
   const L = body.lengths, T = body.trunkParts, m = body.mass;
   const l5 = add3(pelvis, back, T.l5s1);
   const mid = add3(pelvis, back, L.trunk / 2);
@@ -203,7 +203,7 @@ export function holding({ pelvis, back, upperBack = back, S, loads = [], hands =
   const ext = (about, fs) => -moment3(about, fs).z; // + = the extensors must hold the trunk up
   // Their shapes in the figure (js/holdshapes.js), made only when they are drawn.
   const post = (d) => v3(-d.y, d.x, 0); // behind the trunk, in the side view
-  const shapes = () => backShapes({ S, mid, hips: pelvis, up: unit3(upperBack), post: post(unit3(upperBack)), postLow: post(unit3(back)), right: Z });
+  const shapes = () => backShapes({ S, mid, hips: pelvis, up: unit3(upperBack), post: post(unit3(upperBack)), postLow: post(unit3(back)), right: Z, ...(drawnHead ? { neckUp: unit3(sub3(drawnHead, S)), neckPost: post(unit3(sub3(drawnHead, S))) } : {}) }); // `head`: where it is drawn, if out of line (resting on the floor)
   const out = [
     { id: "lower-back", name: "Lower back (L5/S1, whole trunk)", torque: ext(l5, [head, upper, middle, ...arms, ...loads, ...hands]),
       note: "Back extensors holding the trunk at the lumbosacral joint: the moment of everything above it (both sides together).",
@@ -1452,6 +1452,28 @@ export function split3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
   };
 }
 
+const HIP_ON_FLOOR = 0.1; // m: the hip joint's height with the buttocks on the floor
+/** The hip thrust's posture for a trunk tilted `beta` down from the shoulders to the hips. */
+function thrustPose(v, { body, placement }) {
+  const L = body.lengths, P = { halfWidth: L.hipHalfWidth, toeOut: 0, kneeTrack: 0, ...v.params, ...placement };
+  const toe = rad(P.toeOut), f = v3(Math.cos(toe), 0, Math.sin(toe));
+  const Sm = v3(P.shoulder.x, P.shoulder.y, 0), A = v3(P.feetAt, L.ankleHeight, P.halfWidth);
+  const pose = (beta) => {
+    const e = v3(Math.cos(beta), -Math.sin(beta), 0); // shoulder → hip
+    const pelvis = add3(Sm, e, L.trunk);
+    const H = add3(pelvis, Z, L.hipHalfWidth);
+    const K = kneeOver(H, A, L, f, add3(UP, f), P.kneeTrack); // knees up, over the toes
+    const d = sub3(K, H);
+    return { e, pelvis, H, K, flex: deg(Math.atan2(e.x * d.y - e.y * d.x, e.x * d.x + e.y * d.y)) };
+  };
+  return { P, f, Sm, A, pose };
+}
+/** The hip flexion at which the hips come to rest on the floor (degrees): as far down as this set-up goes. */
+export function thrustFloor(v, { body, placement }) {
+  const { P, pose } = thrustPose(v, { body, placement });
+  return pose(Math.asin(Math.min(1, Math.max(-1, (P.shoulder.y - HIP_ON_FLOOR) / body.lengths.trunk)))).flex;
+}
+
 /**
  * Hip thrust / glute bridge in 3D (driver: hip flexion). Shoulders on the bench (or floor) at
  * `shoulder`, feet flat at `feetAt` in front, `halfWidth` from the midline, toes `toeOut`,
@@ -1461,19 +1483,7 @@ export function split3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
  */
 export function hipThrust3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
   const L = body.lengths, m = body.mass, c = body.com;
-  const P = { halfWidth: L.hipHalfWidth, toeOut: 0, kneeTrack: 0, ...v.params, ...placement };
-  const toe = rad(P.toeOut);
-  const f = v3(Math.cos(toe), 0, Math.sin(toe));
-  const Sm = v3(P.shoulder.x, P.shoulder.y, 0);
-  const A = v3(P.feetAt, L.ankleHeight, P.halfWidth);
-  const pose = (beta) => {
-    const e = v3(Math.cos(beta), -Math.sin(beta), 0); // shoulder → hip
-    const pelvis = add3(Sm, e, L.trunk);
-    const H = add3(pelvis, Z, L.hipHalfWidth);
-    const K = kneeOver(H, A, L, f, add3(UP, f), P.kneeTrack); // knees up, over the toes
-    const d = sub3(K, H);
-    return { e, pelvis, H, K, flex: deg(Math.atan2(e.x * d.y - e.y * d.x, e.x * d.x + e.y * d.y)) };
-  };
+  const { P, f, Sm, A, pose } = thrustPose(v, { body, placement });
   const sol = bisect((b) => pose(b).flex - x, rad(-60), rad(70));
   const { e, pelvis, H, K } = pose(sol.t);
   const reach = len3(sub3(A, H)) <= L.thigh + L.shank;
@@ -1487,7 +1497,7 @@ export function hipThrust3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement 
   const comX = items.reduce((s, [p, k]) => s + p.x * k, 0) / total;
   const shoulderR = (W * (comX - midfoot.x)) / (Sm.x - midfoot.x);
   const feetR = W - shoulderR;
-  const aboveFloor = H.y - 0.1 >= 0;
+  const aboveFloor = H.y >= HIP_ON_FLOOR;
   const ok = shoulderR >= 0 && feetR >= 0 && sol.ok && reach && aboveFloor;
   const leg = legFromFloor(ex, P, { H, K, A, f, cop: midfoot, Fy: feetR / 2, back: unit3(neg3(e)), kneeAngle: angleBetween3(sub3(K, H), sub3(A, K)), kg, body, variant: v });
   const shoulder = add3(Sm, Z, L.shoulderHalfWidth);
@@ -1500,7 +1510,7 @@ export function hipThrust3d(ex, v, x, { loadKg, bodyMassKg: kg, body, placement 
     // The trunk bridges from the bench to the hips: the bench's push on the shoulders and the upper
     // body's weight bend it at L5/S1 (the back extensors hold it, or the abdominals when it turns
     // the other way). The hands only steady the bar.
-    holding: holding({ pelvis, back: neg3(e), S: Sm, armCom, kg, body, loads: [{ at: Sm, f: v3(0, shoulderR, 0) }] }),
+    holding: holding({ pelvis, back: neg3(e), S: Sm, armCom, head: headOn(add3(Sm, e, -0.22)), kg, body, loads: [{ at: Sm, f: v3(0, shoulderR, 0) }] }),
     scene: [
       { kind: "poly", pts: [[-0.7, -0.5], [0.7, -0.5], [0.7, 0.5], [-0.7, 0.5]].map(([px, pz]) => v3(px, 0, pz)), cls: "floor3d" },
       ...(Sm.y > 0.2 ? [{ kind: "poly", pts: [[-0.45, -0.25], [0.02, -0.25], [0.02, 0.25], [-0.45, 0.25]].map(([px, pz]) => v3(Sm.x + px, Sm.y - 0.1, pz)), cls: "plate3d bench3d" },

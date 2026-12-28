@@ -53,13 +53,13 @@ export function armBones(frames, { proSup = 0, shoulderRot = 0 } = {}) {
   const xT = fwd ? unit(perp(fwd, yT)) : unit(cross(yT, zHint));
   const thorax = { o: S, x: xT, y: yT, z: cross(xT, yT) };
   // The elbow's axis: across the bend (upper arm × forearm), pointing to the right for a right arm
-  // bending forward. Nearly straight (under 10°, blended up to 17°), the arm's front (`anterior`, the
+  // bending forward. Nearly straight (under 9°, blended up to 30°), the arm's front (`anterior`, the
   // biceps' side) gives it, on the side the elbow bends to (it only bends one way).
   const yH = v3(-dU.x, -dU.y, -dU.z);
   const bend = cross(dU, dF);
   let straight = unit(cross(unit(perp(upperArm.anterior ?? armFront(thorax, dU), yH)), yH));
   if (len(bend) > 0.02 && dot(straight, bend) < 0) straight = v3(-straight.x, -straight.y, -straight.z);
-  const t = Math.max(0, Math.min(1, (len(bend) - 0.17) / 0.13));
+  const t = Math.max(0, Math.min(1, (len(bend) - 0.15) / 0.35));
   const zH = t > 0 ? unit(perp(add(straight, sub(unit(perp(bend, yH)), straight), t), yH)) : straight;
   const humerus = { o: S, x: cross(yH, zH), y: yH, z: zH };
   const yU = v3(-dF.x, -dF.y, -dF.z), zU = unit(perp(zH, yU));
@@ -102,8 +102,8 @@ export function armMusclePaths(data, frames, opts = {}) {
     return (surf[name] = { type: w.type, c, ax, radii, quadrant: w.quadrant });
   };
   const wrapOne = (a, b, w) => (w.type === "cylinder"
-    ? wrapOverCylinder(a, b, { c: w.c, ax: w.ax, r: w.radii[0], quadrant: w.quadrant && (w.quadrant.length === 1 ? `+${w.quadrant}` : w.quadrant) })
-    : wrapOverEllipsoid(a, b, w, w.quadrant));
+    ? wrapOverCylinder(a, b, { c: w.c, ax: w.ax, r: w.radii[0], quadrant: w.quadrant && (w.quadrant.length === 1 ? `+${w.quadrant}` : w.quadrant), soft: true })
+    : wrapOverEllipsoid(a, b, w, w.quadrant, true));
   // The hand bent at the wrist: Rodrigues' turn taking the forearm's direction onto the hand's.
   const bend = (() => {
     const h = frames.hand, u = bones.ulna, Lf = data.lengths.forearm;

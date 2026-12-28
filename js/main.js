@@ -2,7 +2,7 @@ import { analyze, sampleCurve, rangeOf, gravityOf, camOf, camChoice, belowFloor,
 import { muscleActivation, mainMuscles } from "./muscles.js";
 import { renderChart } from "./chart.js";
 import { renderFigure, figureBounds, zoomBounds, viewTitle, renderMultiFigure, multiBounds, figureInsets } from "./figure.js";
-import { analyzeMulti, sampleMulti, proportionedBody } from "./multijoint.js";
+import { analyzeMulti, sampleMulti, proportionedBody, liftRange } from "./multijoint.js";
 import { CAMERAS, scene3d, bounds3d, renderView3d, overviewScene, overviewTag } from "./view3d.js";
 import { layoutLabels, nearest } from "./labelplace.js";
 import { fetchExercise, descriptionParagraphs, bodyBackground, muscleOverlay, isBackMuscle } from "./wger.js";
@@ -170,17 +170,19 @@ function fillSelect(sel, items, includeNone) {
   for (const v of items) sel.add(new Option(v.name, v.id));
 }
 
+/** The range of motion of a case, for its set-up and body (the hip thrust ends where the hips meet the floor). */
+const rangeFor = (ex, v, o = opts(v)) => (ex.model === "multi" ? liftRange(ex, v, o) : rangeOf(ex, v));
 /** The angle slider follows the variant's range of motion (some variants have their own). */
 function applyRange(v) {
-  const [lo, hi] = rangeOf(state.exercise, v);
+  const [lo, hi] = rangeFor(state.exercise, v);
   state.angle = Math.min(hi, Math.max(lo, state.angle));
   $("angle").min = lo; $("angle").max = hi; $("angle").value = state.angle;
 }
 /** Charts span the selected variant's range and the compared one's. */
 function chartRange() {
-  const a = rangeOf(state.exercise, variant());
+  const a = rangeFor(state.exercise, variant());
   const c = compareCase();
-  const b = c ? rangeOf(c.ex, c.v) : a;
+  const b = c ? rangeFor(c.ex, c.v, c.o) : a;
   return [Math.min(a[0], b[0]), Math.max(a[1], b[1])];
 }
 
@@ -907,6 +909,7 @@ function renderPhase(ex) {
 function renderMulti() {
   const ex = state.exercise;
   const v = variant();
+  if (rangeFor(ex, v)[1] !== +$("angle").max) applyRange(v); // the set-up or the body moved the end of the range
   const r = analyzeMulti(ex, v, state.angle, opts(v));
   const act = muscleActivation(ex, v, r, state.angle);
   const { main, cmp, bounds } = curves();
@@ -1595,7 +1598,7 @@ function tick(t) {
     requestAnimationFrame(tick);
     return;
   }
-  const [lo, hi] = rangeOf(state.exercise, variant());
+  const [lo, hi] = rangeFor(state.exercise, variant());
   const speed = (hi - lo) / (state.direction > 0 ? 1.4 : 2.2); // lowering slower than lifting
   state.angle += state.direction * speed * dt;
   if (state.angle >= hi) { state.angle = hi; state.direction = -1; }
