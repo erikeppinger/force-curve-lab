@@ -378,7 +378,7 @@ export function renderView3d(svg, prims, cam, V) {
       if (withEdge && isBody(p)) edge(p, parent, cls);
       const attrs = { x1: A.x, y1: A.y, x2: B.x, y2: B.y, class: cls, "stroke-width": p.w * S };
       if (p.opacity != null) attrs["stroke-opacity"] = p.opacity.toFixed(3);
-      if (p.arrow) attrs["marker-end"] = "url(#arrow)";
+      if (p.arrow) attrs["marker-end"] = p.arrow === "friction" ? "url(#arrow-friction)" : "url(#arrow)";
       const n = el("line", attrs, parent);
       if (p.title) el("title", {}, n).textContent = p.title;
       if (p.label) {
@@ -483,6 +483,8 @@ export function renderView3d(svg, prims, cam, V) {
     return { text, leader, a, b, limbs, small: Boolean(p.small), id: n > 1 ? `${base} ${n}` : base };
   }) };
   const defs = el("defs", {}, svg);
-  const mk = el("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 5, refY: 5, markerWidth: 4, markerHeight: 4, orient: "auto-start-reverse" }, defs);
-  el("path", { d: "M0,0 L10,5 L0,10 z", class: "arrowhead" }, mk);
+  for (const [id, cls] of [["arrow", "arrowhead"], ["arrow-friction", "pf-friction-head"]]) {
+    const mk = el("marker", { id, viewBox: "0 0 10 10", refX: 5, refY: 5, markerWidth: 4, markerHeight: 4, orient: "auto-start-reverse" }, defs);
+    el("path", { d: "M0,0 L10,5 L0,10 z", class: cls }, mk);
+  }
 }

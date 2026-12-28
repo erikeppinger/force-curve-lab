@@ -23,12 +23,12 @@ export const nameOf = (n) => { const k = Object.keys(NAMES).find((p) => n.starts
 
 /**
  * Primitives for js/view3d.js. `posture`: the ARMS export's posture (joints, muscles); `valueOf(name)`:
- * each ARMS muscle's activation 0–1, or null when the statics don't model it.
+ * each ARMS muscle's activation 0–1, or null when the statics don't model it; `to`: hand frame → view.
  */
-export function handScene3d(posture, valueOf) {
-  const prims = handPrims(posture, valueOf, { v3, share: "of its maximum" });
+export function handScene3d(posture, valueOf, to = v3) {
+  const prims = handPrims(posture, valueOf, { v3: to, share: "of its maximum" });
   const w = posture.joints.wrist;
-  prims.push({ kind: "line", a: v3([w[0] - 0.08, w[1], w[2]]), b: v3(w), w: 0.05, cls: "body back" }); // forearm stub (clipped by the frame)
+  prims.push({ kind: "line", a: to([w[0] - 0.08, w[1], w[2]]), b: to(w), w: 0.05, cls: "body back" }); // forearm stub (clipped by the frame)
   return prims;
 }
 
@@ -103,40 +103,71 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const PAD = 0.008; // soft tissue between a pad's bone point and the block (half of tools/arms_pinch_span.py's 16 mm)
 
 /**
- * The block between the thumb pad and the pads of `fingers`: a see-through box `widthMm` wide.
- * The fingers' face: the posture's own (`face`, exported with the four-finger contact postures:
- * the fingers lie along it, the top edge at the last joint on it), else fitted to the pads (60%
- * along each distal phalanx), facing as the first finger's pad does (square to its distal phalanx,
- * in its bending plane), running along the knuckles, the top edge at the DIP joints. The thumb's
- * face lies `widthMm` across it. The block runs along the row (past the thumb if it sits beyond
- * the index).
+ * The block's own axes in the hand frame: c (a point on the finger pads' bones), n (across the block,
+ * from the fingers' face to the thumb's), up (along the faces), e (along the row of fingers), top
+ * (the block's top edge above c) and the finger and thumb pads. From the posture's own `face`
+ * (exported with the four-finger contact postures: the fingers lie along it), else fitted to the
+ * pads (60% along each distal phalanx), facing as the first finger's pad does (square to its distal
+ * phalanx, in its bending plane), running along the knuckles, the top edge at the DIP joints.
  */
-export function pinchBlock(posture, widthMm, fingers = ["index", "middle"]) {
+export function blockAxes(posture, fingers = ["index", "middle"]) {
   const J = posture.joints;
-  const pads = fingers.map((f) => { const [, , m, d, t] = J[f]; return add(d, mul(sub(t, d), 0.6)); });
+  const pads = fingers.map((f) => { const [, , , d, t] = J[f]; return add(d, mul(sub(t, d), 0.6)); });
   const th = J.thumb, thumb = add(th.at(-2), mul(sub(th.at(-1), th.at(-2)), 0.6));
-  let c, n, e, up, top;
-  if (posture.face) { // exported with the posture (tools/arms_pinch_contact.py): the fingers lie along it
-    const F = posture.face;
-    [c, n, up, top] = [F.point, unit(F.n), unit(F.up), F.top];
-    e = unit(cross(up, n));
-  } else {
-    const [, , m, d, t] = J[fingers[0]], ax = unit(sub(t, d));
-    n = unit(cross(cross(unit(sub(d, m)), ax), ax));
-    if (dot(n, sub(m, t)) < 0) n = mul(n, -1); // the palm side: back towards the curl
-    c = mul(pads.reduce(add), 1 / pads.length);
-    e = unit(sub(J[fingers[0]][1], J[fingers.at(-1)][1])); // along the knuckles
-    n = unit(sub(n, mul(e, dot(n, e))));
-    if (dot(sub(thumb, c), n) < 0) n = mul(n, -1);
-    up = cross(n, e);
-    if (dot(sub(J.middle[1], c), up) < 0) up = mul(up, -1); // towards the knuckles
-    top = Math.min(...fingers.map((f) => dot(sub(J[f][3], c), up)));
+  if (posture.face) {
+    const F = posture.face, n = unit(F.n), up = unit(F.up);
+    return { c: F.point, n, up, e: unit(cross(up, n)), top: F.top, pads, thumb };
   }
+  const [, , m, d, t] = J[fingers[0]], ax = unit(sub(t, d));
+  let n = unit(cross(cross(unit(sub(d, m)), ax), ax));
+  if (dot(n, sub(m, t)) < 0) n = mul(n, -1); // the palm side: back towards the curl
+  const c = mul(pads.reduce(add), 1 / pads.length);
+  const e = unit(sub(J[fingers[0]][1], J[fingers.at(-1)][1])); // along the knuckles
+  n = unit(sub(n, mul(e, dot(n, e))));
+  if (dot(sub(thumb, c), n) < 0) n = mul(n, -1);
+  let up = cross(n, e);
+  if (dot(sub(J.middle[1], c), up) < 0) up = mul(up, -1); // towards the knuckles
+  return { c, n, up, e, top: Math.min(...fingers.map((f) => dot(sub(J[f][3], c), up))), pads, thumb };
+}
+
+/**
+ * Hand frame → the hanging block's frame (m): x across the block (0 = its middle, the fingers' face on
+ * the left, the thumb's on the right), y up along the faces (0 = the finger pads), z towards the
+ * viewer on the index finger's side. A pure turn and shift: a right hand stays one.
+ */
+export function hangFrame(axes, widthMm) {
+  const { c, n, up } = axes, z = cross(n, up);
+  return (p) => { const d = sub(p, c); return { x: dot(d, n) - PAD - widthMm / 2000, y: dot(d, up), z: dot(d, z) }; };
+}
+
+/**
+ * The block between the thumb pad and the pads of `fingers`: a see-through box `widthMm` wide on
+ * `blockAxes`; the thumb's face lies `widthMm` across from the fingers'. It runs along the row (past
+ * the thumb if it sits beyond the index). `to`: hand frame → view.
+ */
+export function pinchBlock(posture, widthMm, fingers = ["index", "middle"], to = v3) {
+  const { c, n, up, e, top, pads, thumb } = blockAxes(posture, fingers);
   const along = [...pads, thumb].map((p) => dot(sub(p, c), e));
-  const N = [PAD, PAD + widthMm / 1000], E = [Math.min(...along) - 0.012, Math.max(...along) + 0.012], U = [top - 0.09, top];
-  const corner = (i, j, k) => v3(add(c, add(mul(n, N[i]), add(mul(e, E[j]), mul(up, U[k])))));
+  const N = [PAD, PAD + widthMm / 1000], E = [Math.min(...along) - 0.012, Math.max(...along) + 0.012], U = [Math.min(0, dot(sub(thumb, c), up)) - 0.055, top];
+  const corner = (i, j, k) => to(add(c, add(mul(n, N[i]), add(mul(e, E[j]), mul(up, U[k])))));
   const faces = [[[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]],
     [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]],
     [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]];
   return faces.map((fc) => ({ kind: "poly", pts: fc.map(([i, j, k]) => corner(i, j, k)), cls: "plate3d block3d", block: true }));
+}
+
+/** The pinch block and the hand holding it, the block hanging straight down, with the forces on it (r: analyzePinch's result). */
+export function pinchScene3d(posture, widthMm, fingers, r, valueOf) {
+  const axes = blockAxes(posture, fingers), to = hangFrame(axes, widthMm), w = widthMm / 1000;
+  const prims = [...handScene3d(posture, valueOf, to), ...pinchBlock(posture, widthMm, fingers, to)];
+  if (!(r?.squeezeN > 0)) return prims;
+  const block = prims.filter((p) => p.block).flatMap((p) => p.pts), z = block.reduce((s, p) => s + p.z, 0) / block.length, bottom = Math.min(...block.map((p) => p.y));
+  const y = Math.min(to(axes.thumb).y, axes.top - 0.008), arrow = (a, b, cls, label) => prims.push({ kind: "line", a, b, w: 0.004, cls, arrow: cls === "force" ? true : "friction", top: true, ...(label ? { label, labelCls: cls === "force" ? "force-label" : "pf-friction-label" } : {}) });
+  for (const [s, F, who] of [[-1, r.friction.fingers, "fingers"], [1, r.friction.thumb, "thumb"]]) {
+    arrow({ x: s * (w / 2 + 0.045), y, z }, { x: s * (w / 2), y, z }, "force", `${who} squeeze ${Math.round(r.squeezeN)} N`);
+    const l = (0.04 * F) / r.W;
+    if (F > 0) arrow({ x: s * (w / 2 - 0.004), y: y - l / 2, z }, { x: s * (w / 2 - 0.004), y: y + l / 2, z }, "pf-friction");
+  }
+  arrow({ x: 0, y: bottom, z }, { x: 0, y: bottom - 0.04, z }, "force", `weight ${Math.round(r.W)} N`);
+  return prims;
 }
