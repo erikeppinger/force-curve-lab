@@ -19,6 +19,22 @@ function grid2(t, hip, knee) {
   return (1 - u) * ((1 - w) * f[i][j] + w * f[i][j + 1]) + u * ((1 - w) * f[i + 1][j] + w * f[i + 1][j + 1]);
 }
 
+/**
+ * The muscles that matter most in a lift: in order of their mean activation over its whole range (`runs`:
+ * muscleActivation's lists along it), down to the first clear drop (the next one below DROP × the one
+ * before). How many that is depends on the lift; at least 2 and at most 6, and never one below 5%.
+ * The whole range, so the choice doesn't change during the movement; the mean, because several muscles
+ * peak at 100% with a heavy load. The limits are a drawing choice, not measured.
+ */
+const DROP = 0.6;
+export function mainMuscles(runs, { min = 2, max = 6 } = {}) {
+  const sum = new Map();
+  for (const run of runs) for (const m of run) sum.set(m.id, (sum.get(m.id) ?? 0) + (m.value ?? 0) / runs.length);
+  const list = [...sum].filter(([, v]) => v >= 0.05).sort((a, b) => b[1] - a[1]);
+  const cut = list.findIndex(([, v], i) => i >= min && v < DROP * list[i - 1][1]);
+  return list.slice(0, Math.min(max, cut < 0 ? list.length : cut)).map(([id]) => id);
+}
+
 export function muscleActivation(exercise, variant, result, angleDeg) {
   // Edge lift: the statics give each flexor tendon's tension directly; scale it by the tension
   // measured at a maximal one-finger effort.

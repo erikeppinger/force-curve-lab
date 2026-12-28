@@ -1,11 +1,10 @@
-import { stripRadii } from "./body3d.js";
 import { analyze, sampleCurve, rangeOf, gravityOf, camOf, camChoice, belowFloor, withSex, bodyWithSex } from "./physics.js";
-import { muscleActivation } from "./muscles.js";
+import { muscleActivation, mainMuscles } from "./muscles.js";
 import { renderChart } from "./chart.js";
 import { renderFigure, figureBounds, zoomBounds, viewTitle, renderMultiFigure, multiBounds, figureInsets } from "./figure.js";
 import { analyzeMulti, sampleMulti, proportionedBody } from "./multijoint.js";
-import { CAMERAS, scene3d, bounds3d, renderView3d } from "./view3d.js";
-import { placeLabels, nearest } from "./labelplace.js";
+import { CAMERAS, scene3d, bounds3d, renderView3d, overviewScene, overviewTag } from "./view3d.js";
+import { layoutLabels, nearest } from "./labelplace.js";
 import { fetchExercise, descriptionParagraphs, bodyBackground, muscleOverlay, isBackMuscle } from "./wger.js";
 import { EXTRA, MAP_BY_ID, extraOverlay } from "./bodymap-extra.js";
 import { loadRegion, regionsOf, viewsFor, renderRegionView, regionValues } from "./regions.js";
@@ -16,10 +15,13 @@ import { chainScene3d } from "./chain3d.js";
 import { trunkScene3d, trunkChainScene3d, pallofScene3d } from "./trunk3d.js";
 import { renderNumbers, renderExpertInline, muscleSourceLine, sexTag, sampleText } from "./numbers.js";
 import { handScene3d, pinchValueOf, pinchBlock } from "./handfig3d.js";
+import { edgeScene3d } from "./edgehand3d.js";
 import { analyzePinch, samplePinch } from "./pinchlift.js";
 import { renderPinchView } from "./pinchfig.js";
 import { renderWristView } from "./wristfig.js";
 import { renderAnkleView } from "./anklefig.js";
+import { markMuscles, muscleAt } from "./focus.js";
+import { holdLines } from "./holdshapes.js";
 import { hasBodyFigure, renderBodyFigure } from "./bodyfig.js";
 
 const EXERCISES = [
@@ -142,8 +144,10 @@ async function loadExercise(id) {
 }
 /** A 3D figure (drag to turn): the 3D lifts, and single-joint exercises with `figure3d`. */
 const isChain = (ex) => ex.figure3d?.kind === "chain";
-/** Exercises with a 2D/3D switch: single-joint ones with a 3D figure, and the pinch lift's 3D hand. */
-const has3dSwitch = (ex) => isChain(ex) || (ex.model === "pinch" && Boolean(ex.handModel)) || Boolean(ex.trunk3d);
+/** Exercises with a 2D/3D switch: those with a drawn 2D figure and a 3D body, and the pinch lift's 3D hand. */
+const has3dSwitch = (ex) => (hasBodyFigure(ex) && (isChain(ex) || Boolean(ex.trunk3d))) || (ex.model === "pinch" && Boolean(ex.handModel));
+/** Without a drawn 2D figure (`figure2d`) the flat view is the 3D body seen square on, from the side the lift moves in. */
+const flatCam = (ex) => (ex.solver === "pallof" ? { yaw: -90, pitch: 90 } : CAMERAS[ex.view] ?? CAMERAS.side);
 /** Core exercises showing the 3D trunk muscles (lumbar spine model) instead of the 2D figure. */
 const isTrunk3d = (ex) => Boolean(ex.trunk3d?.data) && state.chain3d;
 /** Where the 3D trunk sits for a multi-joint result (`trunk3d.pose: "lumbar"`): bent to the lower back's angle, on the pelvis. */
@@ -695,6 +699,8 @@ function compareCase() {
 
 function setExercise(id, h = {}) {
   Object.assign(zoom3d, { k: 1, ox: 0, oy: 0 }); // a new figure starts whole
+  state.focus = null;
+  if (state.exercise?.id !== id) state.cam = { ...CAMERAS["3d"] }; // each exercise starts from its own view, not the last one's
   const sexChanged = h.sex && h.sex !== state.sex;
   if (h.sex) state.sex = h.sex;
   if (h.proportions) setProportions(h.proportions);
@@ -752,11 +758,13 @@ function setExercise(id, h = {}) {
   state.liftT = null;
   // A new exercise starts paused (an animation running on the previous one doesn't carry over).
   if (state.playing) { state.playing = false; $("play").textContent = "Play"; $("play").setAttribute("aria-pressed", "false"); }
-  state.chain3d = isChain(ex) && ex.figure3d.start !== "2d";
+  const only3d = (isChain(ex) || Boolean(ex.trunk3d)) && !has3dSwitch(ex), starts2d = ex.figure3d?.start === "2d" || (Boolean(ex.trunk3d) && !isChain(ex));
+  state.chain3d = only3d || (isChain(ex) && !starts2d);
   if (isChain(ex)) state.cam = { ...(ex.figure3d.cam ?? CAMERAS["3d"]) };
+  if (only3d && (starts2d || h.cam === "2d")) state.cam = { ...flatCam(ex) };
   // A link's view (cam=…), else the exercise's own start.
   state.camName = h.cam;
-  if (h.cam === "2d") state.chain3d = false;
+  if (h.cam === "2d") state.chain3d = only3d;
   else if (h.cam) { state.cam = { ...CAMERAS[h.cam] }; state.chain3d = true; }
   syncViewButtons(ex);
   setZoom(!ex.model && !is3d(ex) && (ex.defaults.zoom ?? false));
@@ -904,26 +912,33 @@ function renderMulti() {
   const { main, cmp, bounds } = curves();
   if (isTrunk3d(ex)) {
     // The Pallof press stands up from its top view; the others sit on their 2D result (trunkPlace).
-    const scene = (res) => (ex.trunk3d.pose === "standing" ? pallofScene3d(ex.trunk3d.data, ex, v, res, act, state.body) : trunkScene3d(ex.trunk3d.data, ex, act, trunkPlace(ex, res)));
+    const { shown, named } = shownAndNamed(ex, v, main);
+    const scene = (res, set = shown) => {
+      const tag = set && overviewTag(ex, act, set), S = ex.trunk3d.pose === "standing" ? pallofScene3d(ex.trunk3d.data, ex, v, res, act, state.body, tag) : trunkScene3d(ex.trunk3d.data, ex, act, trunkPlace(ex, res), tag);
+      return tag ? overviewScene(S, tag) : S;
+    };
     const prims = scene(r);
     // A trunk that moves (back extension): bounds over the whole range, so the figure doesn't jump while animating.
     let bounds = bounds3d([prims], state.cam, 0.04);
     if (ex.trunk3d.pose) {
       const camKey = `trunk ${state.cam.yaw},${state.cam.pitch}`;
       if (curves().camKey !== camKey) {
-        const scenes = main.filter((_, i) => i % 10 === 0 || i === main.length - 1).map(scene);
+        const scenes = main.filter((_, i) => i % 10 === 0 || i === main.length - 1).map((s) => scene(s));
         Object.assign(curves(), { camKey, bounds3: bounds3d(scenes, state.cam, 0.04) });
       }
       bounds = curves().bounds3;
     }
-    draw3d($("figure"), prims, state.cam, bounds);
+    draw3d($("figure"), prims, state.cam, bounds, 0, () => (ex.trunk3d.pose ? positions(main).map((s) => scene(s, named)) : []));
   } else if (ex.view === "3d") {
     // Bounds over the whole range for this camera, so the figure doesn't jump while animating.
     const camKey = `${state.cam.yaw},${state.cam.pitch}`;
     if (curves().camKey !== camKey) {
       Object.assign(curves(), { camKey, bounds3: bounds3d(main.filter((_, i) => i % 8 === 0 || i === main.length - 1).map((s) => scene3d(ex, s, act)), state.cam) });
     }
-    draw3d($("figure"), [...scene3d(ex, r, act), ...holdingPrims(r.holding, main)], state.cam, curves().bounds3);
+    const { shown, named } = shownAndNamed(ex, v, main);
+    // In the overview the back's holding lines would lie on the erector spinae: that one shows the back; one picked muscle stands alone.
+    const heldOf = (res) => (!shown ? res.holding : state.focus ? [] : res.holding?.filter((h) => !shown.has("erector-spinae") || !/back/.test(h.id)));
+    draw3d($("figure"), [...scene3d(ex, r, act, shown), ...holdingPrims(heldOf(r), main)], state.cam, curves().bounds3, 0, () => positions(main).map((s) => [...scene3d(ex, s, act, named), ...holdingPrims(heldOf(s), main)]));
   } else {
     renderMultiFigure($("figure"), { exercise: ex, variant: v, result: r, activation: act, bounds });
   }
@@ -1021,7 +1036,7 @@ const EDGE_VIEWS = {
   fingers: { label: "The four fingers on the edge, side view: tendons, pulleys and each finger's share of the block", hint: "Each finger in its own posture on the edge (wrist straight above its pad). Tendons drawn thicker the harder they pull (FDP purple, FDS blue); pulleys coloured from green to red by their share of the cadaver breaking load; arrows: each finger's share of the block." },
   hand: { label: "The hand from the front on the edge: each finger's share, the hand's tilt and the wrist's sideways load", hint: "Palm towards you, index finger on the left. Under each finger: its share of the block (arrow) and its effort; dashed = off the edge. The edge's shape under each finger follows the bars in the controls; the curved arrow at the wrist is its sideways load." },
   arm: { label: "The arm holding the block, from the front and from the side, with shoulder and elbow loads", hint: "As taught: the straight arm rests on the front of the hip and the block hangs between the legs, so the shoulder and elbow are only pulled. Turned out or forward from there (sliders), the block acts on a lever at the shoulder and elbow (joints coloured by effort)." },
-  muscles: { label: "The hand in 3D with every muscle along its path in the ARMS hand model, at the grip's preset posture", hint: "Bones and every muscle's path from the ARMS hand model (McFarland et al. 2021; non-commercial use only). The deep and superficial finger flexors are coloured by the load the edge-lift statics puts on them (share of that finger's maximum); the other muscles are shown grey, as paths only. Thick lines are muscle bellies, thin ones tendons (their lengths from the model): in the hand nearly everything is tendon, since the long flexors' and extensors' bellies lie in the upper forearm, outside the frame; the finger flexor tendons run through the pulleys (A2, A4; not drawn). Posture: the grip's preset, not the per-finger fit. Drag to turn." },
+  muscles: { label: "The hand and forearm in 3D on the edge, with every muscle along its path in the ARMS hand model", hint: "The hand in the posture calculated for the slider's position, each finger bent to reach the edge, and the forearm hanging in the line of pull. Bones and muscle paths come from the ARMS hand model (McFarland et al. 2021; non-commercial use only) and are moved along with the fingers. Coloured: the deep and superficial finger flexors, by their load as a share of that finger's maximum. Grey: the other muscles, not calculated. Thick shapes are muscle bellies, thin lines tendons: the muscles that bend and straighten the fingers sit in the upper forearm, and only their tendons reach the hand. The block and the outline of the forearm are drawn by eye. Drag to turn." },
 };
 
 /** Edge lift: summary strip, the selected view (fingers, hand, arm), tables and per-finger charts. */
@@ -1074,9 +1089,9 @@ function renderFinger() {
   $("figure").classList.toggle("draggable", view === "muscles");
   $("zoom3d-buttons").hidden = !(view === "muscles");
   if (view === "muscles") {
-    const prims = handScene3d(ex.handModel.geometry.postures[v.id] ?? Object.values(ex.handModel.geometry.postures)[0], set.fingers);
-    // Frame the hand (bones, small margin); forearm muscle paths fade out over the margin.
-    draw3d($("figure"), prims, state.cam, bounds3d([prims.filter((p) => p.bone)], state.cam, 0.025), 0.025);
+    const prims = edgeScene3d(ex.handModel.geometry.postures[v.id] ?? Object.values(ex.handModel.geometry.postures)[0], set, { ...v.params, ...state.placement }, state.angle, { newton: hang ? r.handKg * 9.81 : effKg * 9.81, hang });
+    const V = bounds3d([prims], state.cam, 0.02), spare = Math.max(0, 0.95 * (V.y1 - V.y0) - (V.x1 - V.x0)) / 2; // room for the names beside an upright forearm
+    draw3d($("figure"), prims, state.cam, { ...V, x0: V.x0 - spare, x1: V.x1 + spare });
   } else if (view === "fingers") renderFingersView($("figure"), { set, exercise: ex, P, pipDeg: state.angle });
   else if (view === "hand") renderHandView($("figure"), { set, P });
   else renderArmView($("figure"), { arm: r.arm, P, loadKg: state.loadKg });
@@ -1157,7 +1172,7 @@ function pinchScenes(postures, [lo, hi], fingers) {
   const cache = pinchSceneCache.get(postures), id = [lo, hi, ...fingers].join();
   if (!cache.has(id)) {
     const keys = Object.keys(postures).filter((k) => +k.slice(1) >= lo && +k.slice(1) <= hi);
-    cache.set(id, keys.map((k) => [...handScene3d(postures[k], null, () => 0), ...pinchBlock(postures[k], +k.slice(1), fingers)].filter((q) => q.bone || q.block)));
+    cache.set(id, keys.map((k) => [...handScene3d(postures[k], () => 0), ...pinchBlock(postures[k], +k.slice(1), fingers)].filter((q) => q.bone || q.block)));
   }
   return cache.get(id);
 }
@@ -1189,7 +1204,7 @@ function renderPinch() {
     const geo = (variant().pincer?.hand ?? ex.handModel.geometry).postures; // the variant's own posture (four-finger flat pads)
     const key = Object.keys(geo).reduce((a, k) => (Math.abs(+k.slice(1) - state.angle) < Math.abs(+a.slice(1) - state.angle) ? k : a));
     const held = r.shares ? Object.keys(r.shares) : ["index", "middle"];
-    const prims = [...handScene3d(geo[key], null, pinchValueOf(r.act)), ...pinchBlock(geo[key], +key.slice(1), held)];
+    const prims = [...handScene3d(geo[key], pinchValueOf(r.act)), ...pinchBlock(geo[key], +key.slice(1), held)];
     $("figure-title").textContent = `Hand and block, 3D (${key.slice(1)} mm; drag to turn)`;
     $("figure").setAttribute("aria-label", "The ARMS hand model holding the block: muscle bellies (thick) and tendons (thin) shaded by effort");
     draw3d($("figure"), prims, state.cam, bounds3d(pinchScenes(geo, v.angleRange ?? ex.angleRange, held), state.cam, 0.02), 0.02);
@@ -1226,27 +1241,76 @@ function renderPinch() {
 function render() {
   renderView();
   tidyFigure();
+  const ex = state.exercise;
+  if (canFocus(ex)) markMuscles($("figure"), ex.muscles, hasOverview(ex) && !state.allMuscles ? null : state.focus);
   syncDock();
 }
 
-/** The 3D figures' force and lever labels: to a free place beside the muscles, with a thin leader when that is away from their line. Returns Map text → box. */
+/**
+ * The 3D figures' labels: each to its place for the whole lift (js/labelplace.js), with a thin leader to what it names.
+ * The places are looked for once per lift, camera and size. While the figure is turned, zoomed or a slider moves,
+ * they stay where they are, and are looked for again when that pauses. Returns Map text → box.
+ */
 function placeLabels3d(svg, vb, k) {
   const out = new Map(), g = svg.labelGuide;
   if (!g?.labels[0]?.text.isConnected) return out; // drawn by a 2D figure since
-  const inside = (q) => q.x > vb.x && q.x < vb.x + vb.width && q.y > vb.y && q.y < vb.y + vb.height;
-  const list = g.labels.map((l, i) => { const b = l.text.getBBox(); return { ...l, id: `${l.id}${i}`, width: b.width, height: b.height, up: +l.text.getAttribute("y") - b.y }; });
-  const key = `${state.exercise.id} ${variant().id}`; // same lift: labels keep their side while it moves
-  if (placeLabels3d.key !== key) { placeLabels3d.key = key; placeLabels3d.last = new Map(); }
-  const spots = placeLabels(list, g.points.filter(inside), { frame: vb, k, blocked: [...svg.querySelectorAll(".inset-box")].map((n) => n.getBBox()), last: placeLabels3d.last });
-  spots.forEach((s, i) => {
-    const { text, leader, up } = list[i], n = nearest(s, s.anchor);
-    text.setAttribute("x", s.x); text.setAttribute("y", s.y + up);
-    if (Math.hypot(n.x - s.anchor.x, n.y - s.anchor.y) > 24 * k) {
-      for (const [a, v] of Object.entries({ x1: n.x, y1: n.y, x2: s.anchor.x, y2: s.anchor.y, visibility: "visible" })) leader.setAttribute(a, v);
-    }
-    out.set(text, s);
-  });
+  curves(); // so its key below is this lift's, not the one drawn before (the labels would be placed twice)
+  const hard = `${state.exercise.id}|${variant().id}|${state.sex}|${Boolean(state.allMuscles)}|${vb.width / vb.height > 1}`, view = `${state.cam.yaw},${state.cam.pitch}`;
+  const soft = JSON.stringify([view, zoom3d, k.toFixed(3), curveCache?.key, state.zoom]);
+  let L = placeLabels3d.layout;
+  const fits = L?.hard === hard && g.labels.every((l) => L.known.has(l.id));
+  if (!fits || (L.soft !== soft && L.view !== view && !turning3d)) L = placeLabels3d.layout = { hard, soft, view, ...labelLayout(svg, vb, k) };
+  else if (L.soft !== soft) {
+    clearTimeout(placeLabels3d.timer);
+    placeLabels3d.timer = setTimeout(() => { if (placeLabels3d.layout === L && !turning3d) { placeLabels3d.layout = null; render(); } }, 250);
+  }
+  for (const l of g.labels) {
+    const { text, leader } = l, s = L.at.get(l.id);
+    if (!s) { text.remove(); leader.remove(); continue; } // no lever anywhere in this lift, or outside the zoomed view
+    const b = text.getBBox(), box = { x: vb.x + s.fx * vb.width, y: vb.y + s.fy * vb.height, width: b.width, height: b.height };
+    text.setAttribute("x", box.x); text.setAttribute("y", box.y + (+text.getAttribute("y") - b.y));
+    const p = labelAnchor(l, s.limb), n = nearest(box, p);
+    if (Math.hypot(n.x - p.x, n.y - p.y) > 16 * k) for (const [a, v] of Object.entries({ x1: n.x, y1: n.y, x2: p.x, y2: p.y, visibility: "visible" })) leader.setAttribute(a, v);
+    out.set(text, box);
+  }
   return out;
+}
+/** The point a label names: the middle of its line, or of the muscle on the limb chosen for this lift. */
+const labelAnchor = (l, limb) => l.limbs?.find((q) => q.key === limb)?.at ?? { x: (l.a.x + l.b.x) / 2, y: (l.a.y + l.b.y) / 2 };
+/** The small pictures in the corners with their text, as boxes in the figure's own units (each has its own scale). */
+function insetBoxes(svg) {
+  const m = svg.getScreenCTM()?.inverse();
+  return m ? [...svg.querySelectorAll(".inset-box")].map((n) => { const r = n.parentNode.getBoundingClientRect(); return { x: m.a * r.x + m.e, y: m.d * r.y + m.f, width: m.a * r.width, height: m.d * r.height }; }) : [];
+}
+/** Draw the lift's positions unseen, and find each label's place: `at`, Map id → { fx, fy (fractions of the frame), limb }. */
+function labelLayout(svg, vb, k) {
+  const { scenes, cam, V } = svg.sweep ?? {};
+  const guides = (scenes?.() ?? []).map((prims) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); renderView3d(s, prims, cam, V); return s.labelGuide; });
+  guides.push(svg.labelGuide);
+  const byId = new Map();
+  guides.forEach((g, i) => { for (const l of g.labels) { if (!byId.has(l.id)) byId.set(l.id, []); byId.get(l.id)[i] = l; } });
+  // The widest text of each label, measured as it is drawn.
+  const probe = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  svg.append(probe);
+  const inside = (p) => p.x > vb.x && p.x < vb.x + vb.width && p.y > vb.y && p.y < vb.y + vb.height;
+  const list = [];
+  for (const [id, seen] of byId) {
+    const all = seen.filter(Boolean);
+    if (all.every((l) => l.small)) continue;
+    const near = new Map(); // the limb nearer to the camera over the lift
+    for (const l of all) for (const q of l.limbs ?? []) near.set(q.key, (near.get(q.key) ?? 0) + q.near);
+    const limb = [...near].sort((a, b) => b[1] - a[1])[0]?.[0];
+    const anchors = guides.map((_, i) => (seen[i] ? labelAnchor(seen[i], limb) : null));
+    if (!anchors.some((p) => p && inside(p))) continue;
+    probe.setAttribute("class", all[0].text.getAttribute("class"));
+    probe.textContent = all.reduce((m, l) => (l.text.textContent.length > m.length ? l.text.textContent : m), "");
+    const b = probe.getBBox();
+    list.push({ id, limb, width: b.width, height: b.height, anchors });
+  }
+  probe.remove();
+  const at = new Map(), spots = layoutLabels(list, guides.map((g) => g.points.filter(inside)), { frame: vb, k, blocked: insetBoxes(svg) });
+  for (const l of list) { const s = spots.get(l.id); at.set(l.id, { fx: (s.x - vb.x) / vb.width, fy: (s.y - vb.y) / vb.height, limb: l.limb }); }
+  return { at, known: new Set(byId.keys()) };
 }
 
 /**
@@ -1264,10 +1328,11 @@ function tidyFigure() {
   const k = Math.max(vb.width / rect.width, vb.height / (rect.height || vb.height));
   // The edge and pinch figures place their labels with the scale they measured while drawing; if the
   // frame has settled to another size since, draw them once more so places and sizes agree.
-  if (isFinger() || isPinch()) {
+  const hand3d = isPinch() ? is3d(state.exercise) : isFinger() && state.edgeView === "muscles"; // drawn and labelled as the other 3D figures
+  if ((isFinger() || isPinch()) && !hand3d) {
     const old = parseFloat(svg.style.getPropertyValue("--k"));
     if (!(Math.abs(k / old - 1) > 0.03)) { tidyFigure.again = false; return; }
-    // Still off after a redraw: this view doesn't set its own (the 3D hand), so set it here.
+    // Still off after a redraw: set it here.
     if (tidyFigure.again) { tidyFigure.again = false; svg.style.setProperty("--k", k.toFixed(4)); return; }
     tidyFigure.again = true;
     renderView();
@@ -1295,11 +1360,14 @@ function tidyFigure() {
     boxes.push(b);
   }
 }
+const HOW_TO_PICK = "Tap a muscle, its label, or its name in the list to pick it out. ";
 function renderView() {
   // Under the 3D bodies and the single-joint 2D drawings: what is drawn and what is computed.
-  const in3d = is3d(state.exercise);
+  const in3d = is3d(state.exercise), overview = hasOverview(state.exercise) && !state.allMuscles;
+  $("detail-buttons").hidden = !hasOverview(state.exercise);
+  for (const b of $("detail-buttons").children) b.setAttribute("aria-pressed", String((b.dataset.detail === "all") === Boolean(state.allMuscles)));
   $("figure-note").hidden = isFinger() || isPinch() || (isMulti() && !in3d);
-  $("figure-note").textContent = in3d ? "The body's shape and the muscles' thickness are drawn for an average build, not measured. Arms and equipment that only hold or steady the body are placed by eye. Joints, forces and levers are computed." : `${hasBodyFigure(state.exercise) ? "The main muscles start and end where the anatomical models behind the 3D view have them. The body outline and the muscles' thickness" : "The body outline and the muscles' shapes"} are drawn for an average build, not measured, and look the same for the male and female body. Joints, forces and levers are computed; the moving limb's length follows the chosen body.`;
+  $("figure-note").textContent = in3d ? `${overview ? (state.focus ? "Shown: one muscle group; tap it again for the main muscles. " : "Filled in: the muscles that work hardest over the whole lift, down to the first clear drop in effort; the outlines are the others. Tap a muscle, its label, or its name in the list to see it alone. ") : HOW_TO_PICK}The body's shape and the muscles' thickness are drawn for an average build, not measured. Arms and equipment that only hold or steady the body are placed by eye. Joints, forces and levers are computed.` : `${HOW_TO_PICK}${hasBodyFigure(state.exercise) ? "The main muscles start and end where the anatomical models behind the 3D view have them. The body outline and the muscles' thickness" : "The body outline and the muscles' shapes"} are drawn for an average build, not measured, and look the same for the male and female body. Joints, forces and levers are computed; the moving limb's length follows the chosen body.`;
   if (isFinger()) return renderFinger();
   if (isPinch()) return renderPinch();
   if (isMulti()) return renderMulti();
@@ -1315,25 +1383,30 @@ function renderView() {
 
   if (isTrunk3d(ex)) {
     // Crunch and leg raise: the trunk model on the body, bending with the curl (bounds over the range, so it doesn't jump).
-    const scene = (res) => (ex.trunk3d.pose ? trunkChainScene3d(ex.trunk3d.data, ex, v, res, act, gravityOf(v)) : trunkScene3d(ex.trunk3d.data, ex, act));
+    const { shown, named } = shownAndNamed(ex, v, main);
+    const scene = (res, set = shown) => {
+      const tag = set && overviewTag(ex, act, set), S = ex.trunk3d.pose ? trunkChainScene3d(ex.trunk3d.data, ex, v, res, act, gravityOf(v), tag) : trunkScene3d(ex.trunk3d.data, ex, act, undefined, tag);
+      return tag ? overviewScene(S, tag) : S;
+    };
     const prims = scene(r);
     const camKey = `trunk ${state.cam.yaw},${state.cam.pitch}`;
-    if (curves().camKey !== camKey) Object.assign(curves(), { camKey, bounds3: bounds3d(main.filter((_, i) => i % 6 === 0 || i === main.length - 1).map(scene), state.cam, 0.04) });
-    draw3d($("figure"), prims, state.cam, curves().bounds3);
+    if (curves().camKey !== camKey) Object.assign(curves(), { camKey, bounds3: bounds3d(main.filter((_, i) => i % 6 === 0 || i === main.length - 1).map((s) => scene(s)), state.cam, 0.04) });
+    draw3d($("figure"), prims, state.cam, curves().bounds3, 0, () => positions(main).map((s) => scene(s, named)));
   } else if (is3d(ex)) {
     // Hip model: 3D figure with the muscles along their model paths; other single-joint exercises:
     // the 2D chain in its plane on a 3D body (chain3d.js). Bounds over the range for this camera
     // (and lean), so the figure doesn't jump while animating.
+    const { shown, named } = shownAndNamed(ex, v, main);
     const scene = isChain(ex)
-      ? (res) => scene3d(ex, chainScene3d(ex, v, res, { activation: act, pulley: state.pulley, body: state.body }), act)
-      : (res) => scene3d(ex, hipScene3d(ex, v, res, { geometry: ex.hipModel.geometry, acts: act[0]?.parts ?? {}, muscles: ex.muscles, pulley: state.pulley }), act);
+      ? (res, set = shown) => scene3d(ex, chainScene3d(ex, v, res, { activation: act, pulley: state.pulley, body: state.body }), act, set)
+      : (res, set = shown) => scene3d(ex, hipScene3d(ex, v, res, { geometry: ex.hipModel.geometry, acts: act[0]?.parts ?? {}, muscles: ex.muscles, pulley: state.pulley }), act, set);
     const camKey = `${state.cam.yaw},${state.cam.pitch}`;
     if (curves().camKey !== camKey) {
       Object.assign(curves(), { camKey, bounds3: bounds3d(main.filter((_, i) => i % 6 === 0 || i === main.length - 1).map((s) => scene(s)), state.cam) });
     }
     // Zoomed: a box around the hip, where the muscles are.
     const V = state.zoom ? { x0: -0.45, x1: 0.45, y0: -0.45, y1: 0.35 } : curves().bounds3;
-    draw3d($("figure"), scene(r), state.cam, V);
+    draw3d($("figure"), scene(r), state.cam, V, 0, () => positions(main).map((s) => scene(s, named)));
     figureInsets($("figure"), ex, v, r); // the machine's cam, the feet turned in or out, as in 2D
   } else {
     const frame = state.zoom ? zoomBounds(ex, v, main.map((s) => s.pose)) : bounds;
@@ -1397,21 +1470,47 @@ function renderView() {
 }
 
 /**
- * Holding muscles in the 3D figure (when the switch is on): their schematic lines, shaded by the
+ * The 3D overview: which muscle groups are filled in, or null for the detailed view.
+ * The main muscles over the whole lift, or the one picked in the figure or the list (`state.focus`).
+ */
+const hasOverview = (ex) => is3d(ex) && !ex.handModel; // every 3D body; not the hands
+function shownMuscles(ex, v, main) {
+  if (!hasOverview(ex) || state.allMuscles) return null;
+  if (ex.muscles.some((m) => m.id === state.focus)) return new Set([state.focus]);
+  return mainOf(main, v);
+}
+/** The muscles filled in, and those the labels' places are looked for: also the main ones, so picking one doesn't move them. */
+function shownAndNamed(ex, v, main) {
+  const shown = shownMuscles(ex, v, main);
+  return { shown, named: shown && new Set([...mainOf(main, v), ...shown]) };
+}
+/** The lift's main muscles, and nine of its positions from end to end. */
+const mainOf = (main, v) => (curves().shown ??= new Set(mainMuscles(main.filter((_, i) => i % 4 === 0).map((s) => muscleActivation(state.exercise, v, s, s.angle)))));
+const positions = (main) => Array.from({ length: 9 }, (_, i) => main[Math.round((i * (main.length - 1)) / 8)]);
+/** Figures where one muscle can be picked: all but the finger and thumb close-ups. */
+const canFocus = (ex) => !["finger", "pinch"].includes(ex.model);
+/** Pick one muscle: alone in the overview, the others dimmed elsewhere. The same one again (or null) goes back. */
+function focusMuscle(id) {
+  state.focus = id && id !== state.focus ? id : null;
+  if (!state.playing) render();
+}
+function setAllMuscles(on) {
+  state.allMuscles = on;
+  if (on) state.focus = null;
+  try { localStorage.setItem("fcl-muscles", on ? "all" : "main"); } catch { /* storage blocked: not remembered */ }
+}
+
+/**
+ * Holding muscles in the 3D figure (when the switch is on): their shapes (js/holdshapes.js), shaded by the
  * load relative to the most that muscle holds over this lift's range (no strength norms yet).
  */
 function holdingPrims(list, samples) {
   if (!list?.length || !$("holding-toggle").checked) return [];
   const size = (h) => Math.abs(h.kgPerHand ?? h.kgPerSide ?? h.torque);
-  return list.filter((h) => h.draw).flatMap((h) => {
+  return list.filter((h) => h.shape).flatMap((h) => {
     const max = Math.max(1e-9, ...samples.map((s) => size(s.holding?.find((x) => x.id === h.id) ?? { torque: 0 })));
     const rel = Math.min(1, size(h) / max);
-    const title = `${h.name}: ${Math.round(rel * 100)}% of its maximum in this lift`;
-    const radii = stripRadii(0.024);
-    return h.draw.flatMap(([a, b]) => [
-      { kind: "line", a, b, w: 0.024, radii, cls: "muscle-base", title, top: 50 },
-      { kind: "line", a, b, w: 0.024, radii, cls: "muscle-hold", opacity: rel, title, top: 50 },
-    ]);
+    return holdLines(h, rel, `${h.name}, holding: ${Math.round(rel * 100)}% of its maximum in this lift`);
   });
 }
 
@@ -1445,11 +1544,16 @@ function renderHolding(list) {
  * case's activations (single-joint exercises), shown as a thin bar in the comparison colour under each muscle.
  */
 function renderMuscles(act, cmp = null) {
-  const list = $("muscle-list");
+  const list = $("muscle-list"), pick = canFocus(state.exercise);
   if (list.children.length !== act.length) {
     list.replaceChildren(...act.map((m) => {
       const li = document.createElement("li");
       li.innerHTML = `<div class="m-head"><span class="m-name"></span><span class="m-role"></span><span class="m-val"></span></div><div class="bar"><span></span></div><div class="bar cmp-bar" hidden><span></span></div><p class="m-note"></p>`;
+      if (pick) { // its name picks it out in the figure
+        const b = Object.assign(document.createElement("button"), { type: "button", className: "m-name", title: "Pick out this muscle in the figure" });
+        b.addEventListener("click", () => focusMuscle(m.id));
+        li.querySelector(".m-name").replaceWith(b);
+      }
       li.querySelector(".m-name").textContent = m.name;
       li.querySelector(".m-role").textContent = m.role;
       li.querySelector(".m-note").textContent = m.note;
@@ -1462,6 +1566,7 @@ function renderMuscles(act, cmp = null) {
   act.forEach((m, i) => {
     const li = list.children[i];
     const c = cmp?.find((x) => x.id === m.id);
+    if (pick) li.querySelector(".m-name").setAttribute("aria-pressed", String(state.focus === m.id));
     li.querySelector(".m-val").textContent = m.value == null ? "not modelled" : `${Math.round(m.value * 100)}%${c?.value != null ? ` (compared: ${Math.round(c.value * 100)}%)` : ""}`;
     li.querySelector(".bar span").style.width = `${(m.value ?? 0) * 100}%`;
     li.querySelector(".cmp-bar").hidden = c?.value == null;
@@ -1661,6 +1766,8 @@ function bind() {
     try { localStorage.setItem("fcl-holding", $("holding-toggle").checked ? "on" : "off"); } catch {}
     render();
   });
+  try { state.allMuscles = localStorage.getItem("fcl-muscles") === "all"; } catch { /* storage blocked: the main muscles */ }
+  for (const b of $("detail-buttons").children) b.addEventListener("click", () => { setAllMuscles(b.dataset.detail === "all"); state.focus = null; render(); });
   for (const b of $("view-buttons").querySelectorAll("button")) {
     b.addEventListener("click", () => {
       if (b.dataset.cam === "flat") state.chain3d = false;
@@ -1681,11 +1788,12 @@ function bind() {
   // Shift-drag or the middle button moves the view. Pinch or Ctrl + scroll to zoom, about the pointer.
   const fig = $("figure"), redraw = () => { if (!state.playing) render(); };
   const live3d = () => fig.classList.contains("draggable");
-  let drag = null, pinch = null;
+  let drag = null, pinch = null, moved = 0; // moved: px since the press, so a turn isn't taken for a tap
   const pointers = new Map();
   fig.addEventListener("pointerdown", (e) => {
     if (!live3d()) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved = pointers.size > 1 ? Infinity : 0;
     try { fig.setPointerCapture(e.pointerId); } catch { /* not a live pointer (synthetic) */ }
     if (pointers.size === 2) {
       // Two fingers: pinch to zoom, move both to pan; the turn stops.
@@ -1714,6 +1822,8 @@ function bind() {
       return;
     }
     if (!drag) return;
+    moved = Math.max(moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
+    if (moved < 4) return; // a tap's tremble
     if (drag.pan) {
       const r = fig.getBoundingClientRect();
       pan3d((e.clientX - drag.x) / r.width, (e.clientY - drag.y) / r.height);
@@ -1732,7 +1842,19 @@ function bind() {
       if (turning3d) { turning3d = null; redraw(); } // refit to the new view
     }
   };
-  fig.addEventListener("pointerup", end);
+  // A tap on a muscle or its label picks it out; a tap beside the muscles goes back. In a figure that turns, on
+  // release and not on click: the redraw after a press replaces the shape under the pointer, so no click follows.
+  const pick = (e) => {
+    if (!canFocus(state.exercise)) return;
+    const id = muscleAt(fig, e.clientX, e.clientY, e.pointerType === "touch");
+    if (id || state.focus) focusMuscle(id);
+  };
+  fig.addEventListener("pointerup", (e) => {
+    const tap = live3d() && pointers.size === 1 && moved < 4 && e.button === 0;
+    if (tap) pick(e); // before `end`, which may redraw
+    end(e);
+  });
+  fig.addEventListener("click", (e) => { if (!live3d()) pick(e); });
   fig.addEventListener("pointercancel", end);
   fig.addEventListener("wheel", (e) => {
     // Ctrl/⌘ + wheel (also what a trackpad pinch sends): a plain wheel still scrolls the page.
@@ -1771,7 +1893,8 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // that margin instead of being cut at the frame, for scenes framed on part of what they draw (the
 // hand models' forearm muscles).
 let lastFrame3d = null, turning3d = null;
-function draw3d(svg, prims, cam, V0, fade = 0) {
+// `scenes`: gives the scenes of the lift's other positions, for the labels' places.
+function draw3d(svg, prims, cam, V0, fade = 0, scenes = null) {
   let V = V0;
   if (turning3d) {
     const cx = (V0.x0 + V0.x1) / 2, cy = (V0.y0 + V0.y1) / 2;
@@ -1780,7 +1903,9 @@ function draw3d(svg, prims, cam, V0, fade = 0) {
   lastFrame3d = V;
   const w = V.x1 - V.x0, h = V.y1 - V.y0, { k, ox, oy } = zoom3d;
   const x0 = V.x0 + ox * w, y1 = V.y1 - oy * h;
-  renderView3d(svg, prims, cam, k === 1 ? V : { x0, x1: x0 + w / k, y0: y1 - h / k, y1 });
+  const view = k === 1 ? V : { x0, x1: x0 + w / k, y0: y1 - h / k, y1 };
+  renderView3d(svg, prims, cam, view);
+  svg.sweep = { scenes, cam: { ...cam }, V: view };
   if (fade > 0) fadeEdges(svg, (fade * svg.viewBox.baseVal.width * k) / w);
   $("zoom3d-in").disabled = k >= ZOOM3D_MAX - 1e-9;
   $("zoom3d-out").disabled = $("zoom3d-fit").disabled = k === 1;
@@ -1870,8 +1995,10 @@ function renderReferences() {
 function setupIntro() {
   const dlg = $("intro"), video = $("intro-video");
   if (!dlg?.showModal) return; // very old browsers: no dialog, no intro
-  const open = () => {
+  // Opened by a click: with sound. By itself on the first visit: silent, as browsers require.
+  const open = (sound) => {
     if (!dlg.open) dlg.showModal();
+    video.muted = !sound;
     video.play().catch(() => { /* autoplay refused: the play button is there */ });
   };
   const close = () => dlg.open && dlg.close();
@@ -1881,11 +2008,11 @@ function setupIntro() {
   });
   for (const b of dlg.querySelectorAll("[data-intro-close]")) b.addEventListener("click", close);
   dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); }); // a click on the backdrop
-  $("intro-open").addEventListener("click", open);
+  $("intro-open").addEventListener("click", () => open(true));
   let seen = false;
   try { seen = localStorage.getItem("introSeen") === "1"; } catch (e) { seen = true; /* can't remember it: don't nag */ }
   if (new URLSearchParams(location.search).has("nointro")) seen = true; // e.g. an embedded page or a screenshot
-  if (!seen && !navigator.webdriver) open();
+  if (!seen && !navigator.webdriver) open(false);
 }
 
 async function init() {

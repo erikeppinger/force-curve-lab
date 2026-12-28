@@ -11,7 +11,7 @@ const v3 = ([x, y, z]) => ({ x, y: -y, z: -z });
 const SLIP = { I: "index", M: "middle", R: "ring", L: "little" };
 
 /** The muscle's finger and tendon for the app's statics ("FDPI" → index fdp), or null. */
-function tendonOf(name) {
+export function tendonOf(name) {
   const m = /^(FDP|FDS)([IMRL])$/.exec(name);
   return m ? { finger: SLIP[m[2]], tendon: m[1].toLowerCase() } : null;
 }
@@ -19,14 +19,21 @@ function tendonOf(name) {
 /** Display name of an ARMS muscle (abbreviation as in the model, with a plain name for the main ones). */
 const NAMES = { FDP: "Deep finger flexor (FDP)", FDS: "Superficial finger flexor (FDS)", EDC: "Finger extensor (EDC)", LUM: "Lumbrical", FPL: "Long thumb flexor (FPL)",
   ECRL: "Wrist extensor ECRL", ECRB: "Wrist extensor ECRB", ECU: "Wrist extensor ECU", FCR: "Wrist flexor FCR", FCU: "Wrist flexor FCU", PL: "Palmaris longus" };
-const nameOf = (n) => { const k = Object.keys(NAMES).find((p) => n.startsWith(p)); return k ? `${NAMES[k]}${n.length > k.length ? ` ${n.slice(k.length)}` : ""}` : n; };
+export const nameOf = (n) => { const k = Object.keys(NAMES).find((p) => n.startsWith(p)); return k ? `${NAMES[k]}${n.length > k.length ? ` ${n.slice(k.length)}` : ""}` : n; };
 
 /**
- * Primitives for js/view3d.js. `posture`: the ARMS export's posture (joints, muscles); `fingers`:
- * the edge-lift statics' set.fingers (res.tendons, tmax, touches). `valueOf(name)`, if given,
- * replaces that: each ARMS muscle's activation 0–1, or null when the statics don't model it.
+ * Primitives for js/view3d.js. `posture`: the ARMS export's posture (joints, muscles); `valueOf(name)`:
+ * each ARMS muscle's activation 0–1, or null when the statics don't model it.
  */
-export function handScene3d(posture, fingers, valueOf) {
+export function handScene3d(posture, valueOf) {
+  const prims = handPrims(posture, valueOf, { v3, share: "of its maximum" });
+  const w = posture.joints.wrist;
+  prims.push({ kind: "line", a: v3([w[0] - 0.08, w[1], w[2]]), b: v3(w), w: 0.05, cls: "body back" }); // forearm stub (clipped by the frame)
+  return prims;
+}
+
+/** The hand's bones and muscle paths. v3: hand frame → view; share: what a value is a share of; belly(name, muscle, points, cls, clsOn, title, value): its own drawing of a muscle's belly, or null. */
+export function handPrims(posture, valueOf, { v3, share: of, belly: ownBelly }) {
   const prims = [];
   const L = (a, b, w, cls, extra) => prims.push({ kind: "line", a: v3(a), b: v3(b), w, cls, ...extra });
   const J = posture.joints;
@@ -39,17 +46,14 @@ export function handScene3d(posture, fingers, valueOf) {
   }
   for (let i = 0; i + 1 < J.thumb.length; i++) L(J.thumb[i], J.thumb[i + 1], 0.015, "body back", { bone: true });
   L(J.wrist, J.thumb[0], 0.014, "body back", { bone: true });
-  L([J.wrist[0] - 0.08, J.wrist[1], J.wrist[2]], J.wrist, 0.05, "body back"); // forearm stub (clipped by the frame)
   // Muscles along their model paths: the belly from the origin, then the tendon (its length from
   // the model, measured back from the insertion), drawn thinner and in its own colour (the finger
   // flexors' as in the 2D finger figure: FDP, FDS); both shaded by the muscle's force (a tendon
   // carries its muscle's force).
-  const byId = Object.fromEntries((fingers ?? []).map((f) => [f.id, f]));
   for (const [name, m] of Object.entries(posture.muscles)) {
     const t = tendonOf(name);
-    const f = t && byId[t.finger];
-    const value = valueOf ? valueOf(name) : f ? (f.touches ? Math.min(1, (f.res?.tendons?.[t.tendon] ?? 0) / (f.tmax?.[t.tendon] || 1)) : 0) : null;
-    const share = value == null ? "not modelled (path only)" : `${Math.round(value * 100)}% ${valueOf ? "of its maximum" : "of this finger's maximum"}`;
+    const value = valueOf(name);
+    const share = value == null ? "not modelled (path only)" : `${Math.round(value * 100)}% ${of}`;
     const [belly, tendon] = splitPath(m.path, m.tendon ?? 0);
     const draw = (pts, w, base, on, title) => {
       for (let i = 1; i < pts.length; i++) {
@@ -57,7 +61,9 @@ export function handScene3d(posture, fingers, valueOf) {
         if (value != null) L(pts[i - 1], pts[i], w, on, { opacity: value, title, top: 20 });
       }
     };
-    draw(belly, t ? 0.0045 : 0.0035, "muscle", "muscle-on", `${nameOf(name)}, muscle: ${share}`);
+    const title = `${nameOf(name)}, muscle: ${share}`, own = ownBelly?.(name, m, belly, value == null ? "muscle-idle" : "muscle-base", "muscle-on", title, value);
+    if (own) prims.push(...own);
+    else draw(belly, t ? 0.0045 : 0.0035, "muscle", "muscle-on", title);
     draw(tendon, t ? 0.0025 : 0.002, "tendon", t ? `tendon-on tendon-${t.tendon}` : "tendon-on", `${nameOf(name)}, tendon: ${value == null ? "not modelled (path only)" : `carries ${share}`}`);
   }
   return prims;

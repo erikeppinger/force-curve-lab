@@ -12,22 +12,42 @@
 // longissimus, multifidus, quadratus-lumborum). Model frame = view3d's world: x forward, y up, z right.
 
 import { liftedWeight } from "./bodyfig.js";
-import { muscleBelly, stripRadii } from "./body3d.js";
+import { FULL, modelStrand, muscleBelly, strand, stripRadii } from "./body3d.js";
 import { legMusclePaths, LEG_MAP, LEG_MUSCLE_NAMES } from "./legmodel.js";
 
 const NAMES = { "rectus-abdominis": "Rectus abdominis", "external-oblique": "External oblique", "internal-oblique": "Internal oblique", psoas: "Psoas",
   iliocostalis: "Iliocostalis", longissimus: "Longissimus", multifidus: "Multifidus", "quadratus-lumborum": "Quadratus lumborum" };
 const WIDTH = { "rectus-abdominis": 0.02, "external-oblique": 0.005, "internal-oblique": 0.005, psoas: 0.005 };
 
+/** Places of a muscle's fascicles in its sheet: from one edge, always on to the nearest one left (per side). */
+function sideBySide(list) {
+  const mids = list.map(({ path }) => path[Math.floor(path.length / 2)].map((v, i) => (v + path[0][i] + path.at(-1)[i]) / 3)), order = [];
+  const d = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+  for (const side of new Set(list.map((f) => f.side))) {
+    const left = list.map((_, i) => i).filter((i) => list[i].side === side), c = [0, 1, 2].map((k) => left.reduce((s, i) => s + mids[i][k], 0) / left.length);
+    let at = c, sign = -1; // the first: the one farthest from the middle
+    for (let n = 0; left.length; n++) {
+      const i = left.reduce((p, q) => (sign * d(mids[q], at) < sign * d(mids[p], at) ? q : p));
+      left.splice(left.indexOf(i), 1);
+      order[i] = n; at = mids[i]; sign = 1;
+    }
+  }
+  return order;
+}
+
 /** Each lumbar group and side's activation (0–1) from the exercise's muscle activations, or null (not modelled). */
-export function trunkValues(exercise, activation) {
+export function trunkValues(exercise, activation, owners = {}) {
   const act = Object.fromEntries(activation.map((m) => [m.id, m.value]));
   const out = {};
   for (const [id, groups] of Object.entries(exercise.trunk3d?.map ?? exercise.lumbarModel?.map ?? {})) {
     if (act[id] == null) continue;
     for (const spec of groups) {
       const [g, side] = spec.split(":");
-      for (const s of side ? [side] : ["r", "l"]) out[`${g}_${s}`] = Math.max(out[`${g}_${s}`] ?? 0, act[id]);
+      for (const s of side ? [side] : ["r", "l"]) {
+        const key = `${g}_${s}`;
+        if (out[key] == null || act[id] > out[key]) owners[key] = id; // the exercise muscle it is shaded by
+        out[key] = Math.max(out[key] ?? 0, act[id]);
+      }
     }
   }
   return out;
@@ -94,7 +114,7 @@ const plus = (a, b, k = 1) => ({ x: a.x + b.x * k, y: a.y + b.y * k, z: a.z + b.
  * model to the body), plane: "sagittal" | "frontal" (see bodyFrame), result: the multi-joint result
  * (the rest of the body), arms: "folded" (across the chest) or as the result draws them }.
  */
-export function trunkScene3d(data, exercise, activation, place) {
+export function trunkScene3d(data, exercise, activation, place, tag = null) {
   const prims = [];
   const posed = place ? posedTrunk(data, -(place.flexDeg ?? 0), place.twist ?? 0) : { paths: data.paths, bodies: data.bodies };
   // `place.ribYaw` (degrees, + = to the right): the rib cage turned on beyond the model's own twist.
@@ -132,12 +152,22 @@ export function trunkScene3d(data, exercise, activation, place) {
   const top = B.torso, pel = B.pelvis;
   if (top) L([top[0] + 0.02, top[1] + 0.12, top[2] - 0.13], [top[0] + 0.02, top[1] + 0.12, top[2] + 0.13], 0.015, "body back", { part: "ribs" });
   if (pel) L([pel[0] + 0.02, pel[1] + 0.02, pel[2] - 0.12], [pel[0] + 0.02, pel[1] + 0.02, pel[2] + 0.12], 0.015, "body back", { part: "pelvis" });
-  const values = trunkValues(exercise, activation);
+  const owners = {}, values = trunkValues(exercise, activation, owners);
+  // The overview (view3d.js, `tag`): the fascicles of an exercise muscle belong to its group, wide enough to close to one shape; the rest is left out.
   for (const [g, list] of Object.entries(posed.paths)) {
-    for (const f of list) {
+    let order;
+    for (const [k, f] of list.entries()) {
       const v = values[`${g}_${f.side}`];
-      const title = `${NAMES[g] ?? g} (${f.side === "r" ? "right" : "left"}): ${v == null ? "not modelled here" : `${Math.round(v * 100)}%`}`;
+      const owner = exercise.muscles?.find((m) => m.id === owners[`${g}_${f.side}`]);
+      const title = `${NAMES[g] ?? g} (${f.side === "r" ? "right" : "left"})${owner && owner.name !== NAMES[g] ? ` · part of ${owner.name}` : ""}: ${v == null ? "not modelled here" : `${Math.round(v * 100)}%`}`;
       const w = WIDTH[g] ?? 0.003;
+      if (tag) {
+        const [cls, tags] = tag(owners[`${g}_${f.side}`], f.side === "r" ? 0 : 1) ?? [], r = Math.max(w, 0.006);
+        if (!cls) continue;
+        const st = strand(`${g} ${f.side}`, (order ??= sideBySide(list))[k], f.path.map(X), () => r, [0, 1], 6); // the fascicles of a muscle side by side: one sheet
+        for (let i = 1; i < f.path.length; i++) L(f.path[i - 1], f.path[i], 2 * r, cls, { ...tags, model: true, radii: [r, r], strands: [st] });
+        continue;
+      }
       for (let i = 1; i < f.path.length; i++) {
         L(f.path[i - 1], f.path[i], w, v == null ? "tendon-idle" : "muscle-base", { title, model: true });
         if (v != null) L(f.path[i - 1], f.path[i], w, "muscle-on", { opacity: v, title });
@@ -147,6 +177,18 @@ export function trunkScene3d(data, exercise, activation, place) {
   if (place?.result) prims.push(...bodyAround(place.result, exercise, activation, F, place));
   if (place?.result?.legs3d) prims.push(...legsAround(place.result, exercise, activation, F, place));
   return prims;
+}
+
+/** "Hip lever" for a joint's row id ("hip", "shoulder-ext"); a single joint's is just "lever". */
+export const leverName = (id) => { const w = id.split("-")[0]; return w === "joint" ? "lever" : `${{ rotation: "Trunk", lumbar: "Lower back" }[w] ?? w[0].toUpperCase() + w.slice(1)} lever`; };
+/** Joints with their levers, over everything: [{ id, momentArm, at, foot, dir: the load's direction }] in 3D. */
+export function leverLines(joints) {
+  return joints.flatMap(({ id, momentArm, at, foot, dir }) => {
+    const l = Math.hypot(dir.x, dir.y, dir.z) || 1, u = { x: dir.x / l, y: dir.y / l, z: dir.z / l }, small = !(momentArm > 0.005), top = true, chain = true;
+    return [{ kind: "dot", c: at, r: 0.022, cls: "joint", top, chain },
+      ...(small ? [] : [{ kind: "line", a: plus(foot, u, -0.12), b: plus(foot, u, 0.12), w: 0.006, cls: "line-of-action", top, chain }]),
+      { kind: "line", a: at, b: small ? at : foot, w: 0.012, cls: `moment-arm ma-${id}`, top, chain, ...(small ? { small, opacity: 0 } : {}), label: `${leverName(id)} ${Math.round(momentArm * 100)} cm` }];
+  });
 }
 
 /**
@@ -168,7 +210,7 @@ function bodyAround(r, exercise, activation, F, place) {
     return s < 0 ? low : low + 0.1 + 0.08 * Math.min(1, h / 0.2);
   };
   for (const d of r.draw) {
-    if (d.leg && r.legs3d) continue; // drawn by legsAround
+    if (d.leg && r.legs3d) { pts.push(d.a, d.b); continue; } // drawn by legsAround
     if (d.circle) { out.push({ kind: "dot", c: P(d.circle), r: d.r, cls: d.cls, part: "head" }); pts.push(d.circle); continue; }
     pts.push(d.a, d.b);
     // The trunk itself: a see-through outline, so the model's muscles show inside it.
@@ -207,6 +249,8 @@ function bodyAround(r, exercise, activation, F, place) {
     if (p.cls === "pad") line(A(p.a, 0), A(p.b, 0), p.w, p.cls);
     pts.push(p.a, p.b);
   }
+  for (const l of r.loads ?? []) if (l.kind === "plate") { out.push({ kind: "dot", c: P(l.at), r: 0.13, cls: "weight" }); pts.push(l.at); }
+  out.push(...leverLines((r.joints ?? []).filter((j) => !j.noDraw && j.foot).map((j) => ({ id: j.id, momentArm: j.momentArm, at: P(j.at), foot: P(j.foot), dir: F.W(j.resultant) }))));
   // The floor, where the 2D figure has one.
   if (!r.noFloor) {
     const xs = pts.map((p) => p.x), x0 = Math.min(...xs) - 0.25, x1 = Math.max(...xs) + 0.25;
@@ -226,9 +270,10 @@ function bodyAround(r, exercise, activation, F, place) {
     const at = (t) => ({ x: from.x + u.x * t + n.x * off, y: from.y + u.y * t + n.y * off });
     const v = act[m.id] ?? 0, title = `${m.name}: ${Math.round(v * 100)}%`;
     for (const s of legSides) {
-      const side = s + Math.sign(s) * Math.abs(off);
-      line(P(at(m.draw.along[0]), side), P(at(m.draw.along[1]), side), m.draw.w, "muscle-base", { top: 0.05, radii: stripRadii(m.draw.w) });
-      line(P(at(m.draw.along[0]), side), P(at(m.draw.along[1]), side), m.draw.w, "muscle-on", { radii: stripRadii(m.draw.w), opacity: v, title, top: 0.05 });
+      const [s0, s1] = m.draw.along.map((q) => legSide(at(q), s) + Math.sign(s) * Math.abs(off));
+      const tags = { title, top: 0.05, radii: stripRadii(m.draw.w), m: m.id, side: s > 0 ? 0 : 1 };
+      line(P(at(m.draw.along[0]), s0), P(at(m.draw.along[1]), s1), m.draw.w, "muscle-base", tags);
+      line(P(at(m.draw.along[0]), s0), P(at(m.draw.along[1]), s1), m.draw.w, "muscle-on", { ...tags, opacity: v });
     }
   }
   return out;
@@ -246,9 +291,10 @@ function legsAround(r, exercise, activation, F, place) {
   const out = [], HIP = 0.09;
   const line = (a, b, w, cls, extra) => out.push({ kind: "line", a, b, w, cls, ...extra });
   const legs = r.legs3d.map((l) => {
-    const P = (p) => plus(F.W(p), F.Z, l.side * HIP);
-    const H = P(l.hip), K = P(l.knee), A = P(l.ankle);
-    const toe = l.toe ? P(l.toe) : plus(A, F.X, 0.16), heel = l.toe ? A : plus(A, F.X, -0.05);
+    // `foot`: the foot's (or, on the knees, the knee's) distance from the middle where it isn't under the hip; `back`: a shin that long pointing back, square to the drawing.
+    const P = (p, z = HIP) => plus(F.W(p), F.Z, l.side * z), d = (p) => Math.hypot(p.x - l.hip.x, p.y - l.hip.y), out = l.foot ?? HIP;
+    const H = P(l.hip), K = P(l.knee, HIP + (out - HIP) * Math.min(1, d(l.knee) / (d(l.ankle) || 1))), A = l.back ? plus(K, F.X, -l.back) : P(l.ankle, out);
+    const toe = l.back ? plus(A, F.X, -0.14) : l.toe ? P(l.toe, out) : plus(A, F.X, 0.16), heel = l.toe || l.back ? A : plus(A, F.X, -0.05);
     return { ...l, H, K, A, toe, heel };
   });
   for (const { H, K, A, toe, heel, left } of legs) {
@@ -281,9 +327,11 @@ function legsAround(r, exercise, activation, F, place) {
       const side = l.left ? "left" : "right";
       const title = m ? `${Own} (${side}) · part of ${m.name}: ${Math.round((act[m.id] ?? 0) * 100)}%` : `${Own} (${side}, not estimated here)`;
       const q = pts.map(M);
+      const strands = m && [modelStrand(short, q, fmax, lopt, FULL)];
       if (m) for (const s of muscleBelly(short, q, fmax, lopt)) {
-        line(s.a, s.b, s.w, "muscle-base", { model: true, radii: s.radii, fan: s.fan });
-        line(s.a, s.b, s.w, "muscle-on", { opacity: act[m.id] ?? 0, title, model: true, radii: s.radii, fan: s.fan });
+        const tags = { title, model: true, radii: s.radii, fan: s.fan, m: m.id, side: l.left ? 1 : 0, strands };
+        line(s.a, s.b, s.w, "muscle-base", tags);
+        line(s.a, s.b, s.w, "muscle-on", { ...tags, opacity: act[m.id] ?? 0 });
       } else {
         for (let i = 1; i < q.length; i++) {
           line(q[i - 1], q[i], w * 0.5, "muscle-idle", { title, model: true });
@@ -296,7 +344,11 @@ function legsAround(r, exercise, activation, F, place) {
 
 const BALL_LEG = { knee: { x: -0.24, y: -0.477 }, ankle: { x: -0.67, y: -0.477 } };
 const rotZ = (th) => (p) => ({ x: p.x * Math.cos(th) - p.y * Math.sin(th), y: p.x * Math.sin(th) + p.y * Math.cos(th), z: p.z });
-const mapPrims = (prims, T) => prims.map((p) => (p.kind === "line" ? { ...p, a: T(p.a), b: T(p.b) } : p.kind === "dot" ? { ...p, c: T(p.c) } : { ...p, pts: p.pts.map(T) }));
+const mapPrims = (prims, T) => {
+  const turned = new Map(); // strands are shared by the pieces of one muscle
+  const strand = (s) => { if (!turned.has(s)) turned.set(s, { ...s, st: s.st.map((q) => ({ ...q, p: T(q.p) })), tendons: s.tendons.map((t) => t.map(T)) }); return turned.get(s); };
+  return prims.map((p) => (p.kind === "line" ? { ...p, a: T(p.a), b: T(p.b), ...(p.strands ? { strands: p.strands.map(strand) } : {}) } : p.kind === "dot" ? { ...p, c: T(p.c) } : { ...p, pts: p.pts.map(T) }));
+};
 
 /**
  * Single-joint core exercises (crunch: `trunk3d.pose` "curl"; leg raise: "chain"): the lumbar model
@@ -305,7 +357,7 @@ const mapPrims = (prims, T) => prims.map((p) => (p.kind === "line" ? { ...p, a: 
  * the crunch the model bends by the curl angle (the whole curl as lumbar bend, a simplification:
  * a real crunch curls the upper back most); in the leg raise the trunk stays straight.
  */
-export function trunkChainScene3d(data, exercise, variant, result, activation, gravity) {
+export function trunkChainScene3d(data, exercise, variant, result, activation, gravity, tag = null) {
   const curl = exercise.trunk3d.pose === "curl";
   const { base, mid, tip } = result.pose;
   const out = [];
@@ -368,17 +420,24 @@ export function trunkChainScene3d(data, exercise, variant, result, activation, g
       line(W(base, z), W(mid, z), SD?.w?.[0] ?? 0.14, cls, o);
       line(W(mid, z), W(tip, z), SD?.w?.[1] ?? 0.1, cls, o);
     }
-    // Muscles drawn on the legs (e.g. the rectus femoris), shaded by their effort.
+    // The feet, toes to the front of the shins; the hip flexors along the leg model's paths.
+    const l0 = Math.hypot(tip.x - mid.x, tip.y - mid.y) || 1, d0 = { x: (tip.x - mid.x) / l0, y: (tip.y - mid.y) / l0 }, ankle = { x: tip.x - d0.x * 0.05, y: tip.y - d0.y * 0.05 };
+    for (const z of [HIP, -HIP]) line(W(ankle, z), W({ x: tip.x - d0.y * 0.15, y: tip.y + d0.x * 0.15 }, z), 0.06, z > 0 ? "body" : "body back", { part: `leg${z > 0 ? "R" : "L"}`, chain: true, seg: "foot" });
+    const legs3d = [1, -1].map((side) => ({ hip: base, knee: mid, ankle, toe: { x: ankle.x - d0.y * 0.16, y: ankle.y + d0.x * 0.16 }, side, left: side < 0 }));
+    const F = bodyFrame("sagittal", { x: 0, y: 1 }), modelled = exercise.legModel?.geometry ? Object.keys(exercise.legModel.map) : [];
+    out.push(...legsAround({ legs3d }, exercise, activation, F, { at: base, top: { x: 0, y: 0.52 } }).filter((p) => !/(^| )body( |$)/.test(p.cls)).map((p) => ({ ...p, chain: true })));
+    // Muscles drawn on the legs without it, shaded by their effort.
     const act = Object.fromEntries(activation.map((m) => [m.id, m.value ?? 0]));
     const segs = { proximal: [base, mid], distal: [mid, tip] };
-    for (const m of exercise.muscles.filter((x) => x.draw && segs[x.draw.seg] && x.draw.along)) {
+    for (const m of exercise.muscles.filter((x) => x.draw && segs[x.draw.seg] && x.draw.along && !modelled.includes(x.id))) {
       const [from, to] = segs[m.draw.seg];
       const l = Math.hypot(to.x - from.x, to.y - from.y) || 1, u = { x: (to.x - from.x) / l, y: (to.y - from.y) / l }, n = { x: -u.y, y: u.x };
       const at = (t) => ({ x: from.x + u.x * t + n.x * (m.draw.offset ?? 0), y: from.y + u.y * t + n.y * (m.draw.offset ?? 0) });
       const v = act[m.id] ?? 0, title = `${m.name}: ${Math.round(v * 100)}%`;
       for (const z of [HIP, -HIP]) {
-        line(W(at(m.draw.along[0]), z), W(at(m.draw.along[1]), z), m.draw.w, "muscle-base", { top: 0.05, chain: true, radii: stripRadii(m.draw.w) });
-        line(W(at(m.draw.along[0]), z), W(at(m.draw.along[1]), z), m.draw.w, "muscle-on", { radii: stripRadii(m.draw.w), opacity: v, title, top: 0.05, chain: true });
+        const tags = { title, top: 0.05, chain: true, radii: stripRadii(m.draw.w), m: m.id, side: z > 0 ? 0 : 1 };
+        line(W(at(m.draw.along[0]), z), W(at(m.draw.along[1]), z), m.draw.w, "muscle-base", tags);
+        line(W(at(m.draw.along[0]), z), W(at(m.draw.along[1]), z), m.draw.w, "muscle-on", { ...tags, opacity: v });
       }
     }
   }
@@ -386,7 +445,7 @@ export function trunkChainScene3d(data, exercise, variant, result, activation, g
   const place = curl
     ? { flexDeg: result.angle ?? 0, at: W(base), up: { x: 0, y: 1 }, top: mid, plane: "sagittal" }
     : { flexDeg: 0, at: { x: 0, y: 0.1 }, up: { x: 0, y: 1 }, top: { x: 0, y: 0.52 }, plane: "sagittal" };
-  const all = [...trunkScene3d(data, exercise, activation, place), ...out];
+  const all = [...trunkScene3d(data, exercise, activation, place, tag), ...out];
   // Turn the scene so gravity points down (lying: the back on the floor), and add the floor.
   const g = gravity ?? { x: 0, y: -1 };
   // No gravity in the plane: leave the scene (and the bench legs below) unturned.
@@ -419,7 +478,7 @@ export function trunkChainScene3d(data, exercise, variant, result, activation, g
  * stood up: an upright body (or half kneeling) with the lumbar model straight on it, the arms from
  * the shoulders to the hands at the solver's hand height, and the cable level to its anchor.
  */
-export function pallofScene3d(data, exercise, variant, result, activation, body) {
+export function pallofScene3d(data, exercise, variant, result, activation, body, tag = null) {
   const L = body.lengths, P = variant.params ?? {};
   const kneel = /kneel/.test(variant.id);
   const hipY = kneel ? L.thigh + 0.05 : L.ankleHeight + L.shank + L.thigh;
@@ -452,9 +511,10 @@ export function pallofScene3d(data, exercise, variant, result, activation, body)
   }
   for (const p of result.props ?? []) {
     if (p.cls === "cable") line(T(p.a, hY), T(p.b, hY), 0.012, "cable");
-    else { const c = T({ x: (p.a.x + p.b.x) / 2, y: (p.a.y + p.b.y) / 2 }, 0); line(c, { ...c, y: hY + 0.4 }, 0.06, "equipment"); }
+    else { const c = T({ x: (p.a.x + p.b.x) / 2, y: (p.a.y + p.b.y) / 2 }, 0); line(c, { ...c, y: hY + 0.4 }, 0.06, "equipment"); out.push({ kind: "dot", c: { ...c, y: hY + 0.4 }, r: 0.04, cls: "equipment" }); } // the dot: seen from above
   }
+  out.push(...leverLines(result.joints.filter((j) => !j.noDraw).map((j) => ({ id: j.id, momentArm: j.momentArm, at: T(j.at, hY), foot: T(j.foot, hY), dir: { x: j.resultant.y, y: 0, z: j.resultant.x } }))));
   out.push({ kind: "poly", pts: [[-0.8, -1.7], [1.0, -1.7], [1.0, 0.6], [-0.8, 0.6]].map(([x, z]) => ({ x, y: 0, z })), cls: "floor3d" });
   const frame = { X: { x: 1, y: 0, z: 0 }, Y: { x: 0, y: 1, z: 0 }, Z: { x: 0, y: 0, z: 1 }, at: { x: 0, y: l5Y, z: 0 }, trunk: L.trunk - body.trunkParts.l5s1 };
-  return [...trunkScene3d(data, exercise, activation, { frame, flexDeg: 0 }), ...out];
+  return [...trunkScene3d(data, exercise, activation, { frame, flexDeg: 0 }, tag), ...out];
 }

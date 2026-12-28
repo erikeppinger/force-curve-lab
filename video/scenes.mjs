@@ -1,15 +1,20 @@
+import { existsSync, readFileSync } from "node:fs";
+
 // The demo video's scenes (script: video/script.md). Each run(api) sets up a page state, shows its
-// caption and captures frames: api.open(hash), api.js(code), api.hold(seconds), api.sweep(id, from, to, seconds).
-const cap = (api, text, top = false) => api.js(`__v.cap(${JSON.stringify(text)}, ${top}); return 1;`);
+// caption and captures frames: api.open(hash), api.js(code), api.cap(text), api.say(text), api.hold(seconds), api.sweep(id, from, to, seconds), api.tap(selector, seconds).
+const cap = (api, text) => api.cap(text);
 const hl = (api, sel) => api.js(`__v.hl(${JSON.stringify(sel ?? "")}); return 1;`);
 const to = (api, sel, block = "start") => api.js(`__v.to(${JSON.stringify(sel)}, ${JSON.stringify(block)}); return 1;`);
 // A set-up slider found by its label text (they are built by the page, without ids).
 const slider = (api, label) => api.js(`const l = [...document.querySelectorAll("#placement-sliders label")].find((x) => x.innerText.startsWith(${JSON.stringify(label)}));
   const i = l?.querySelector("input[type=range]"); if (!i) throw new Error("no slider ${label}"); i.id ||= "v-" + Math.random().toString(36).slice(2); return i.id;`);
-// Reading time: about 2.6 words a second, at least 3 s.
-const read = (text, extra = 0) => Math.max(3, text.split(/\s+/).length / 2.6) + extra;
+// The narration clips (video/voice.py writes video/voice/clips.json: text → { file, seconds }); none: captions only.
+const clips = existsSync(new URL("./voice/clips.json", import.meta.url)) ? JSON.parse(readFileSync(new URL("./voice/clips.json", import.meta.url), "utf8")) : {};
+export const clip = (text) => clips[text] ?? null;
+// How long a caption stays: the narration and a breath, else reading time, about 2.6 words a second and at least 3 s.
+const read = (text, extra = 0) => (clip(text) ? clip(text).seconds + 0.7 : Math.max(3, text.split(/\s+/).length / 2.6)) + extra;
 
-const T = {
+export const T = {
   intro: "Force Curve Lab shows where an exercise is hard, why it is hard there, and which muscles do the work. It runs in the browser, on a phone too, and needs no account.",
   lever1: "Every exercise is a lever. The weight pulls straight down; how hard it is for the joint depends on its moment arm: the horizontal distance from the elbow to that line.",
   lever2: "Move the slider, or press Play, and watch the moment arm change through the lift.",
@@ -19,9 +24,12 @@ const T = {
   muscles: "The body map shows which muscles work and how hard, estimated from the joint's effort. The close-up shows the individual muscles and how the work is shared.",
   squat1: "Squats, deadlifts, presses and rows are solved in 3D, with balance over the mid-foot. The table shows the load on each joint.",
   squat2: "Deep in the squat, the thigh rests on the calf and takes part of the load off the knee — modelled based on published data.",
+  main1: "The 3D figure fills in the muscles that do most of the work in the lift. The others are only outlined.",
+  main2: "Tap a muscle or its label to see it alone, and tap it again to go back. Its name in the list does the same.",
+  main3: "“All muscles” shows every single one.",
   setup1: "Set-up sliders change stance, grip or posture, and each ⓘ explains what it does.",
   setup2: "Every setting is in the link, so a teacher can share exactly this view.",
-  core: "Core exercises show the trunk muscles in 3D, from a published spine model. Round the back, and the work moves from the hips to the back muscles.",
+  core: "Core exercises show the trunk muscles in 3D, from a published spine model. Round the back, and the effort shifts between the lower back and the hips.",
   grip: "Grip exercises go down to the fingers: tendon forces and the loads on the finger pulleys.",
   expert: "In Expert mode, every curve and muscle share shows its measured values and the study it comes from.",
   data: "Strength curves come from published measurements, the 3D muscle paths from open musculoskeletal models, and muscle shares are checked against EMG studies.",
@@ -85,13 +93,33 @@ export const scenes = [
   } },
   { name: "squat 3D", async run(api) {
     await api.open("ex=squat&v=high-bar&kg=40&cam=3d");
-    await cap(api, T.squat1, true);
+    await cap(api, T.squat1);
     await hl(api, "#joint-table");
     await api.sweep("angle", 0, 110, read(T.squat1));
     await hl(api);
-    await cap(api, T.squat2, true);
+    await cap(api, T.squat2);
     await api.sweep("angle", 110, 150, read(T.squat2) * 0.6);
     await api.hold(read(T.squat2) * 0.4);
+  } },
+  { name: "main muscles", async run(api) {
+    await api.open("ex=squat&v=high-bar&kg=40&cam=3d");
+    await to(api, ".figure-card");
+    await hl(api, "#figure");
+    await cap(api, T.main1);
+    await api.sweep("angle", 40, 95, read(T.main1));
+    await hl(api);
+    await cap(api, T.main2);
+    const third = read(T.main2, 1) / 3;
+    await api.tap('#figure [data-muscle="quadriceps"]', third);
+    await api.tap('#figure [data-muscle="quadriceps"]', third * 0.6);
+    await api.js(`const b = [...document.querySelectorAll("button.m-name")].find((x) => x.textContent === "Gluteus maximus"); b.id = "v-name"; return 1;`);
+    await api.js(`document.getElementById("v-name").scrollIntoView({ block: "center" }); return 1;`);
+    await api.tap("#v-name", third * 0.5);
+    await to(api, ".figure-card");
+    await api.hold(third * 0.9);
+    await cap(api, T.main3);
+    await api.tap('#detail-buttons [data-detail="all"]', read(T.main3));
+    await api.js(`document.querySelector('#detail-buttons [data-detail="main"]').click(); return 1;`);
   } },
   { name: "set-up", async run(api) {
     await api.open("ex=squat&v=high-bar&kg=40&cam=3d");
@@ -150,13 +178,12 @@ export const scenes = [
     await api.open("");
     await api.js(`location.href = "docs/model.html?ex=squat"; return 1;`).catch(() => {});
     await new Promise((r) => setTimeout(r, 2500));
-    await api.js(`if (!window.__v) { ${"/* helpers are re-added by open(); here only the caption */"} } return 1;`);
-    await api.js(`const s = document.createElement("style"); s.textContent = "#v-cap{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:min(1180px,86vw);z-index:9999;background:rgba(12,14,18,.86);color:#fff;font:500 30px/1.38 system-ui,sans-serif;padding:14px 24px;border-radius:14px;text-align:center}"; document.head.append(s);
-      const c = document.createElement("div"); c.id = "v-cap"; c.textContent = ${JSON.stringify(T.data2)}; document.body.append(c); return 1;`);
     await api.hold(read(T.data2, 1));
   } },
   { name: "teaching only", async run(api) {
     await api.open("ex=biceps-curl&v=dumbbell&kg=10");
+    api.cap("");
+    api.say(T.edu);
     await api.js(`__v.title("For teaching", ${JSON.stringify(T.edu)}); return 1;`);
     await api.hold(read(T.edu, 1));
     await api.js(`__v.title("Force Curve Lab", "erikeppinger.github.io/force-curve-lab"); return 1;`);

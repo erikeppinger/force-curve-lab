@@ -1205,3 +1205,48 @@ test("deadlift with long or short arms: still balanced off the floor", () => {
     assert.ok(1 / worst < 0.88 && 1 / worst > 0.4, `${1 / worst}`);
   });
 }
+
+test("squat: the knees never fall inside the toes further than standing, and don't come in at the bottom", () => {
+  const ex = load("squat");
+  for (const v of ex.variants.filter((q) => !q.params.kneeTrack)) {
+    const toe = (v.params.toeOut * Math.PI) / 180, most = (v.params.halfWidth - body.lengths.hipHalfWidth) * Math.cos(toe) * 0.5; // the straight leg's knee: halfway (shank = thigh)
+    const [a, b] = v.angleRange ?? ex.angleRange;
+    let last = 0;
+    for (let i = 0; i <= 30; i++) {
+      const { shank } = analyzeMulti(ex, v, a + ((b - a) * i) / 30, { loadKg: 40, bodyMassKg: 75, body }).frames, K = shank.from, A = shank.to;
+      const inside = (K.x - A.x) * Math.sin(toe) - (K.z - A.z) * Math.cos(toe);
+      assert.ok(inside <= most + 0.004, `${v.id} step ${i}: ${inside} > ${most}`);
+      assert.ok(K.z > last - 0.008, `${v.id} step ${i}: the knee comes in`);
+      last = K.z;
+    }
+  }
+});
+
+test("pull-up: the body moves smoothly through the whole lift, and the chosen posture is still close to the least effort", () => {
+  const ex = load("pull-up");
+  for (const v of ex.variants) for (const loadKg of [0, 20]) {
+    const at = (x, placement = {}) => analyzeMulti(ex, v, x, { loadKg, bodyMassKg: 75, body, placement });
+    let last = null;
+    for (let x = 0; x <= 100; x++) {
+      const { trunk, thigh } = at(x).frames, now = [trunk.from, thigh.to];
+      if (last) now.forEach((p, i) => assert.ok(Math.hypot(p.x - last[i].x, p.y - last[i].y) < 0.035, `${v.id} ${loadKg} kg at ${x}%`));
+      last = now;
+    }
+    const cost = (r) => r.joints.reduce((s, j) => s + j.effort ** 2, 0);
+    for (const x of [15, 45, 75]) for (const pike of [0, 20, 40]) for (const swing of [0, 0.15]) assert.ok(cost(at(x)) <= cost(at(x, { pike, swing })) * 1.03 + 0.01, `${v.id} ${x}% ${pike} ${swing}`);
+  }
+});
+
+test("planks: every slider corner gives numbers on the shortest and the longest arms", () => {
+  for (const id of ["plank", "side-plank"]) {
+    const ex = load(id);
+    for (const [height, arms] of [[145, 0.93], [200, 1.08]]) {
+      const b = proportionedBody(body, { height, thighShin: 1, trunk: 1, arms });
+      for (const v of ex.variants) for (let c = 0; c < 2 ** ex.placement.length; c++) {
+        const placement = Object.fromEntries(ex.placement.map((s, i) => [s.key, (c >> i) & 1 ? s.max : s.min]));
+        const r = analyzeMulti(ex, v, 0, { loadKg: 0, bodyMassKg: 60, body: b, placement });
+        assert.ok(r.joints.every((j) => Number.isFinite(j.effort)), `${v.id} ${height} ${JSON.stringify(placement)}`);
+      }
+    }
+  }
+});

@@ -122,6 +122,12 @@
     }
   ],
   "hold": true,
+  "placement": [
+    {"key": "hipLift", "label": "Hips above (+) / below (−) the straight line", "min": -0.1, "max": 0.2, "step": 0.01, "unit": "cm", "scale": 100, "default": 0, "hint": "Up = hips pushed towards the ceiling, down = sagging towards the floor. Either way the body only gets a little shorter from foot to elbow, so the loads hardly change."},
+    {"key": "topLeg", "label": "Upper leg raised", "min": 0, "max": 40, "step": 1, "unit": "°", "scale": 1, "default": 0, "hint": "At 0 the upper leg rests on the lower one. Raised, the whole body hangs on the lower leg alone, and the lower hip has to hold clearly more."},
+    {"key": "reach", "label": "Elbow away from the shoulder, towards the head", "min": -0.05, "max": 0.2, "step": 0.01, "unit": "cm", "scale": 100, "default": 0, "hint": "The elbow belongs under the shoulder. Further out the body's lever gets longer, and the shoulder has to hold too."}
+  ],
+  "legModel": {"data": "data/opensim/leg-paths.json", "map": {}, "mapLeft": {"gluteus-medius": ["glmed1", "glmed2", "glmed3", "glmin1", "glmin2", "glmin3"]}, "note": "Leg muscles drawn along their paths in the Rajagopal et al. 2016 model (MIT licence), shaded by the exercise muscle they belong to. Display only."},
   "trunk3d": {
     "pose": "body",
     "note": "3D view: the trunk muscles of the OpenSim lumbar spine model (Christophy et al. 2012, MIT licence) set on the body (the lumbar spine straight, as held), shaded by this exercise's muscle effort. Groups the exercise doesn't load stay grey. Lying on the left side, facing you.",

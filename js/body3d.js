@@ -30,6 +30,12 @@ const SHAPE = {
   // Heel → toes: [share, top, sole, half-width] from the line 2 cm above the sole.
   foot: [[-0.1, 0.012, 0.008, 0.016], [0, 0.045, 0.02, 0.03], [0.25, 0.075, 0.02, 0.032], [0.5, 0.05, 0.018, 0.036], [0.8, 0.022, 0.02, 0.044], [1, 0.006, 0.02, 0.038], [1.08, -0.006, 0.016, 0.02]],
 };
+/** How far the back's surface lies behind the shoulder–hip line (m): `s` = share of the way down it, `z` = m from the midline. */
+export function trunkBack(s, z) {
+  const T = SHAPE.trunk, i = Math.max(1, T.findIndex((r, k) => k > 0 && (r[0] >= s || k === T.length - 1))), [p, q] = [T[i - 1], T[i]];
+  const t = Math.max(0, Math.min(1, (s - p[0]) / (q[0] - p[0]))), [f, b, w] = [1, 2, 3].map((k) => p[k] + (q[k] - p[k]) * t);
+  return (b - f) / 2 + ((f + b) / 2) * Math.sqrt(1 - Math.min(0.95, Math.abs(z) / w) ** 2);
+}
 // Head and neck: [up from the head's centre, front, back, half-width] (m), the 2D head's profile.
 const HEAD = [[-0.15, 0.036, 0.062, 0.056], [-0.105, 0.05, 0.058, 0.054], [-0.1, 0.078, 0.06, 0.05], [-0.062, 0.09, 0.075, 0.064], [-0.03, 0.09, 0.09, 0.073], [-0.012, 0.102, 0.095, 0.076], [0.028, 0.09, 0.1, 0.08], [0.07, 0.086, 0.09, 0.076], [0.105, 0.06, 0.062, 0.052], [0.122, 0.02, 0.025, 0.02]];
 
@@ -50,7 +56,7 @@ export function elbowPoint(shoulder, hand, pole, [l1, l2] = ARM) {
   return add(add(shoulder, u, k), n, Math.sqrt(Math.max(0, l1 * l1 - k * k)));
 }
 
-const isBody = (p) => /(^| )body( |$)/.test(p.cls ?? "");
+const isBody = (p) => !p.rings && (/(^| )body( |$)/.test(p.cls ?? "")); // `rings`: shaped already (edgehand3d.js)
 /** Which body piece a line is: `seg` if the scene names it, else by its width (the scenes share them). */
 function segOf(p, trunkEnds = []) {
   if (p.seg) return p.seg;
@@ -158,9 +164,9 @@ export function dressBody(prims) {
       const mate = arms.find((q) => q !== x && dist(q.a, q.b) >= 0.12 && [q.a, q.b].some((e) => near(e, x.a, 0.01) || near(e, x.b, 0.01)));
       if (!mate) {
         kind = "arm"; if (toSh(b) < toSh(a)) [a, b] = [b, a];
-        // A hand well within reach (the bar on the back, a handle by the seat): the arm bends at its elbow, downwards and back unless the scene says where (`pole`).
+        // A hand well within reach (the bar on the back, a handle by the seat): the arm bends at its elbow, downwards and back unless the scene says where (`elbow`).
         if (l < 0.52 && /(^| )arm( |$)/.test(x.cls)) {
-          const e = elbowPoint(a, b, x.pole ?? add({ x: 0, y: -1, z: 0 }, ahead, -0.4));
+          const e = x.elbow ?? elbowPoint(a, b, add({ x: 0, y: -1, z: 0 }, ahead, -0.4));
           x.rings = [[a, e, "upperArm"], [e, b, "forearm"]].flatMap(([p, q, k]) => rings(SHAPE[k], p, q, fwd(unit(sub(q, p)))));
           continue;
         }
@@ -177,7 +183,7 @@ export function dressBody(prims) {
   return out;
 }
 
-const MUSCLE = /(^| )(muscle|tendon)-(base|idle)( |$)/, ACTIVE = /(^| )muscle-(on|hold)( |$)/;
+const MUSCLE = /(^| )(muscle|tendon)-(base|idle|faint)( |$)/, ACTIVE = /(^| )muscle-(on|hold)( |$)/;
 const SKIN = 0.006, GROW = 0.075, SHEET = 0.45; // m of skin over a muscle; most the contour gives way (m); a broad muscle's thickness ÷ its width
 /**
  * Muscles and skin fitted to each other (the contours are drawn, a model's muscle paths are data):
@@ -272,9 +278,9 @@ const FAN = { PECM1: [0.024, 1], PECM2: [0.026, 1], PECM3: [0.026, 1], LAT1: [0.
 /**
  * A model muscle as a belly with tendons: per piece of its path the radii at even steps. The greatest
  * thickness comes from its volume (strength ÷ 60 N/cm² × fibre length) spread over the belly, drawn at 60%
- * so neighbours stay apart. pts: the path; returns [{ a, b, w, radii, fan }] (`fan`: a strand of a broad, flat muscle).
+ * so neighbours stay apart. pts: the path; returns [{ a, b, w, radii, fan }] (`fan`: a strand of a broad, flat muscle; step: m between the radii).
  */
-export function muscleBelly(name, pts, fmax, lopt = 0.08, k = 1) {
+export function muscleBelly(name, pts, fmax, lopt = 0.08, k = 1, step = 0.035) {
   const L = pts.slice(1).map((p, i) => dist(p, pts[i])), total = L.reduce((a, b) => a + b, 0) || 1;
   const [s0, s1] = BELLY[name] ?? [0.05, 0.9];
   const volume = (fmax / 6e5) * lopt; // m³
@@ -285,11 +291,78 @@ export function muscleBelly(name, pts, fmax, lopt = 0.08, k = 1) {
   const fanAt = (s) => { const t = Math.max(0, Math.min(1, fan[1] ? s : 1 - s)); return 0.004 + (k * fan[0] - 0.004) * Math.min(1, t / 0.75) ** 1.3 * (t > 0.88 ? 1 - 2.5 * (t - 0.88) : 1); };
   let done = 0;
   return L.map((l, i) => {
-    const n = Math.max(1, Math.min(8, Math.round(l / 0.035))), s = (j) => (done + (l * j) / n) / total;
+    const n = Math.max(1, Math.min(step < 0.035 ? 16 : 8, Math.round(l / step))), s = (j) => (done + (l * j) / n) / total;
     const radii = Array.from({ length: n + 1 }, (_, j) => (fan ? fanAt : at)(s(j)));
     done += l;
     return { a: pts[i], b: pts[i + 1], w: 2 * Math.max(...radii), radii, ...(fan ? { fan: true } : {}) };
   });
+}
+// The overview: strands that form one muscle, in the order they lie side by side, are joined to one sheet.
+const SHEETS = [["PECM1", "PECM2", "PECM3"], ["LAT1", "LAT2", "LAT3"], ["INFSP", "TMIN"], ["TRIlong", "TRIlat", "TRImed"], ["BIClong", "BICshort"],
+  ["glmax1", "glmax2", "glmax3"], ["glmed1", "glmed2", "glmed3"], ["glmin1", "glmin2", "glmin3"], ["addmagProx", "addmagMid", "addmagDist", "addmagIsch"], ["addbrev", "addlong"],
+  ["vaslat", "vasint", "vasmed"], ["semimem", "semiten"], ["gasmed", "gaslat"]];
+const STATIONS = 11, RIM = Array.from({ length: 8 }, (_, i) => [Math.cos((Math.PI * i) / 4), Math.sin((Math.PI * i) / 4)]);
+/** `n` points evenly along a path of points { x, y, z }, from share `s0` to share `s1` of its length. */
+function evenly(pts, n, s0 = 0, s1 = 1) {
+  const d = [0];
+  for (let i = 1; i < pts.length; i++) d.push(d[i - 1] + dist(pts[i], pts[i - 1]));
+  return Array.from({ length: n }, (_, j) => {
+    const t = d.at(-1) * (s0 + ((s1 - s0) * j) / (n - 1));
+    let i = 1;
+    while (i < pts.length - 1 && d[i] < t) i++;
+    return add(pts[i - 1], sub(pts[i], pts[i - 1]), d[i] > d[i - 1] ? (t - d[i - 1]) / (d[i] - d[i - 1]) : 0);
+  });
+}
+/** Heads in the overview: fuller than the 60% of the detailed view, so a group closes to one shape. */
+export const FULL = 1.45;
+/** A strand for the overview's shapes: `sheet` and `order` (its place in it), and stations { p, r } along its belly (`from`–`to`, shares of the path). `radius`: share of the path → m. `tendons`: the path beyond the belly's ends. */
+export const strand = (sheet, order, pts, radius, [from, to] = [0, 1], n = STATIONS) => ({
+  sheet, order, st: evenly(pts, n, from, to).map((p, i) => ({ p, r: radius(from + ((to - from) * i) / (n - 1)) })),
+  tendons: [[0, from], [to, 1]].filter(([a, b]) => b - a > 0.02).map(([a, b]) => evenly(pts, 6, a, b)),
+});
+/** The strand of a model muscle: a broad muscle's is thin (the sheet between the strands gives the width), the others are bellies as in `muscleBelly`. */
+export function modelStrand(name, pts, fmax, lopt, k) {
+  const g = SHEETS.findIndex((l) => l.includes(name)), at = { sheet: g < 0 ? name : `sheet${g}`, order: g < 0 ? 0 : SHEETS[g].indexOf(name) };
+  if (FAN[name] && g >= 0) return strand(at.sheet, at.order, pts, (s) => 0.004 + 0.007 * Math.sin(Math.PI * Math.min(1, Math.max(0, s))) ** 0.8);
+  const L = pts.slice(1).map((p, i) => dist(p, pts[i])), total = L.reduce((a, b) => a + b, 0) || 1, ends = [0];
+  for (const l of L) ends.push(ends.at(-1) + l / total);
+  const pieces = muscleBelly(name, pts, fmax, lopt, k);
+  return strand(at.sheet, at.order, pts, (s) => {
+    let i = 0;
+    while (i < pieces.length - 1 && ends[i + 1] < s) i++;
+    const R = pieces[i].radii, t = Math.max(0, Math.min(1, (s - ends[i]) / (ends[i + 1] - ends[i] || 1))) * (R.length - 1), j = Math.min(R.length - 2, Math.floor(t));
+    return R[j] + (R[j + 1] - R[j]) * (t - j);
+  }, BELLY[name] ?? [0.05, 0.9]);
+}
+const HEADS = ["DELT1", "DELT2", "DELT3"];
+/** One head of the deltoid: a sheet as far as halfway to its neighbours, so the heads (separate exercise muscles) form one cap. `path(name)`: another head's points on the same side. */
+export function deltoidHead(name, path) {
+  const i = HEADS.indexOf(name), own = evenly(path(name), STATIONS);
+  const half = (k) => { const q = HEADS[k] && path(HEADS[k]); return q ? evenly(q, STATIONS).map((p, j) => scale(add(p, own[j]), 0.5)) : null; };
+  return [half(i - 1), own, half(i + 1)].map((p, k) => p && strand(name, k, p, (s) => (k === 1 ? 0.004 + 0.009 * Math.sin(Math.PI * Math.min(1, Math.max(0, s))) ** 0.8 : 0.004))).filter(Boolean);
+}
+/**
+ * SVG paths of a muscle group: { shape, fibres, tendons }. Neighbouring strands of a sheet are joined station by station,
+ * single strands are bellies; the fibres are thin lines along (and halfway between) the strands. S: screen units per metre.
+ */
+export function sheetPath(strands, px, S) {
+  const sheets = new Map();
+  for (const s of strands) { const l = sheets.get(s.sheet); if (l) l.push(s); else sheets.set(s.sheet, [s]); }
+  let shape = "", fibres = "", tendons = "";
+  const path = (pts) => `M${pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join("L")}`, line = (pts) => { fibres += path(pts); };
+  for (const s of strands) for (const t of s.tendons) tendons += path(t.map(px));
+  for (const list of sheets.values()) {
+    const L = list.sort((a, b) => a.order - b.order).map(({ st }) => st.map(({ p, r }) => ({ c: px(p), r: r * S })));
+    const rim = L.map((st) => st.map(({ c, r }) => RIM.map(([k, l]) => [c.x + r * k, c.y + r * l])));
+    for (let j = 0; j < Math.max(1, L.length - 1); j++) {
+      const a = rim[j], b = rim[j + 1];
+      for (let i = 1; i < a.length; i++) shape += `M${hull(b ? [...a[i - 1], ...a[i], ...b[i - 1], ...b[i]] : [...a[i - 1], ...a[i]]).map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("L")}Z`;
+      const inner = (st) => st.slice(1, -1).map((q) => q.c);
+      line(inner(L[j]));
+      if (b) { const u = inner(L[j]), w = inner(L[j + 1]); line(u.map((p, i) => ({ x: (p.x + w[i].x) / 2, y: (p.y + w[i].y) / 2 }))); if (j === L.length - 2) line(w); }
+    }
+  }
+  return { shape, fibres, tendons };
 }
 /** A muscle drawn as a straight strip of width w: the same strip, tapered at both ends. */
 export const stripRadii = (w) => Array.from({ length: 8 }, (_, i) => (w / 2) * Math.max(0.28, Math.sin((Math.PI * i) / 7) ** 0.6));

@@ -8,6 +8,7 @@
 // length of its path: straight segments between its points, wrapped over the model's cylinders).
 
 import { wrapOverCylinder } from "./wrap.js";
+import { FULL, modelStrand, muscleBelly } from "./body3d.js";
 
 const rad = (d) => (d * Math.PI) / 180;
 
@@ -247,9 +248,10 @@ export function hipScene3d(exercise, variant, result, { geometry, acts, muscles,
       const pts = musclePath(part, hip, geometry.wraps).map(W);
       const a = acts[part.id] ?? 0;
       const title = `${m.name} (${part.id}): ${Math.round(a * 100)}%`;
-      for (let i = 1; i < pts.length; i++) {
-        prims.push(L3(pts[i - 1], pts[i], 0.02, "muscle-base", { title, top: 50, model: true }));
-        prims.push(L3(pts[i - 1], pts[i], 0.02, "muscle-on", { opacity: a, title, top: 50, model: true }));
+      const path = pts.map(v3), strands = [modelStrand(part.id, path, part.fmax, 0.08, FULL)];
+      for (const q of muscleBelly(part.id, path, part.fmax, 0.08, FULL)) {
+        const tags = { title, model: true, radii: q.radii, fan: q.fan, m: m.id, side: 0, strands };
+        prims.push({ kind: "line", a: q.a, b: q.b, w: q.w, cls: "muscle-base", ...tags }, { kind: "line", a: q.a, b: q.b, w: q.w, cls: "muscle-on", opacity: a, ...tags });
       }
     }
   }

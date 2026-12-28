@@ -103,3 +103,20 @@ test("no muscle's axis sticks out of the body's outline", () => {
   }
   assert.deepEqual(bad.slice(0, 10), []);
 });
+
+test("front squat: the bar and hands above the shoulder joints, the elbows ahead of them at about shoulder height", () => {
+  const ex = read("data/exercises/squat.json"), v = ex.variants.find((q) => q.id === "front");
+  ex.legModel.geometry = read(ex.legModel.data);
+  for (const x of [0, 40, 80, 100, 120]) {
+    const arms = dressBody(autoParts(build(ex, v, x))).filter((p) => isBody(p) && p.elbow);
+    assert.equal(arms.length, 2, "both arms");
+    for (const { a: S, b: hand, elbow: E } of arms) {
+      const upper = Math.hypot(E.x - S.x, E.y - S.y, E.z - S.z);
+      assert.ok(Math.abs(upper - body.lengths.upperArm) < 0.001, `${x}°: upper arm ${upper}`);
+      assert.ok(E.x > hand.x + 0.12, `${x}°: elbow ahead of the bar`);
+      assert.ok(hand.y > S.y + 0.02 && hand.y > E.y + 0.04, `${x}°: hand ${(hand.y - S.y).toFixed(2)} m above the shoulder joint`);
+      assert.ok(E.y < S.y + 0.02 && E.y > S.y - 0.12, `${x}°: elbow ${(E.y - S.y).toFixed(2)} m from shoulder height`);
+      assert.ok(E.z * S.z > 0 && Math.abs(E.z - S.z) < 0.1, `${x}°: elbow ${(E.z - S.z).toFixed(2)} m sideways of the shoulder`);
+    }
+  }
+});

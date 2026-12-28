@@ -437,58 +437,99 @@ function neckHold(dir, headKg, side = false) {
       : "Neck extensors (splenius, semispinalis, upper trapezius) holding the head in line with the trunk, face down." };
 }
 
-function plank(ex, v, x, { loadKg, bodyMassKg: kg, body }) {
-  const P = v.params;
+/**
+ * The front plank's sliders: `halfWidth` (each foot, or knee, from the middle), `hipLift` (m, hips above + or below − the
+ * straight line from the feet to the shoulders), `spineFlex` (degrees between the lower and the upper half of the trunk,
+ * + = rounded) and `reach` (m, the support ahead of the shoulders: the long-lever plank). At their defaults, and in the
+ * side plank, the body is one straight beam.
+ */
+function plank(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
+  const P = { ...v.params, ...placement };
   const L = body.lengths, m = body.mass, c = body.com, tp = body.trunkParts;
   const knees = P.support === "knees";
   const arm = P.hands ? L.upperArm + L.forearm : L.upperArm; // shoulder height above the support
   const base = knees ? { x: 0, y: 0.05 } : { x: 0, y: P.side ? 0.06 : L.footFront }; // knee / ankle above the floor
-  const len = (knees ? 0 : L.shank) + L.thigh + L.trunk;
-  const Sy = x / 100 + arm;
-  const beta = Math.asin(Math.max(-1, Math.min(Math.sin(rad(75)), (Sy - base.y) / len))); // up to 75°: a support at shoulder height isn't a plank
+  const reach = Math.min(P.reach ?? 0, 0.85 * arm), round = rad(P.spineFlex ?? 0);
+  // Feet apart: seen from the side the legs are that much shorter.
+  const legLen = (knees ? 0 : L.shank) + L.thigh, dz = Math.min(0.6 * legLen, (P.halfWidth ?? L.hipHalfWidth) - L.hipHalfWidth), narrow = Math.sqrt(1 - (dz / legLen) ** 2);
+  const most = 0.9 * Math.min(legLen * narrow, L.trunk * Math.cos(round / 2)); // as far as the legs (from the knees: the thighs) reach
+  let lift = Math.max(-most, Math.min(most, P.hipLift ?? 0));
+  const Sy = x / 100 + Math.sqrt(arm * arm - reach * reach); // the (upper) arm slants when the support is ahead
+  // Hips off the line, and the rounded trunk's straight distance: the line from the feet to the shoulders gets shorter.
+  const beam = (h) => {
+    const legRun = Math.sqrt((legLen * narrow) ** 2 - h * h), len = legRun + Math.sqrt((L.trunk * Math.cos(round / 2)) ** 2 - h * h);
+    return { legRun, len, beta: Math.asin(Math.max(-1, Math.min(Math.sin(rad(75)), (Sy - base.y) / len))) }; // up to 75°: a support at shoulder height isn't a plank
+  };
+  // Sagging stops where the belly meets the floor (hip joints 10 cm up).
+  const hipY = (h) => { const q = beam(h); return base.y + q.legRun * Math.sin(q.beta) + h * Math.cos(q.beta); };
+  while (lift < 0 && hipY(lift) < 0.1) lift = Math.min(0, lift + 0.005);
+  const { legRun, len, beta } = beam(lift);
   const u = { x: Math.cos(beta), y: Math.sin(beta) };
   const A = knees ? null : base;
-  const K = knees ? base : add(base, u, L.shank);
-  const H = add(K, u, L.thigh), S = add(H, u, L.trunk), L5 = add(H, u, tp.l5s1);
+  const n = { x: -u.y, y: u.x };
+  const H = add(add(base, u, legRun), n, lift), S = add(base, u, len);
+  const K = knees ? base : lerp(base, H, L.shank / legLen);
+  // The trunk's halves: the lower one turned up, the upper one down by half the rounding from the hip–shoulder line.
+  const t = unit(sub(S, H)), turn = (d, a) => ({ x: d.x * Math.cos(a) - d.y * Math.sin(a), y: d.x * Math.sin(a) + d.y * Math.cos(a) });
+  const low = turn(t, round / 2), up = turn(t, -round / 2), mid = add(H, low, L.trunk / 2);
+  const along = (q) => (q <= L.trunk / 2 ? add(H, low, q) : add(mid, up, q - L.trunk / 2));
+  const L5 = along(tp.l5s1);
   const toe = knees ? { x: K.x, y: 0 } : { x: A.x, y: 0 };
-  const sup = { x: S.x, y: x / 100 };
+  const sup = { x: S.x + reach, y: x / 100 };
   // Weights (both legs; side plank: one on the other in the frontal view).
-  const lowerTrunkAt = add(H, u, 0.04); // pelvis, below L5/S1 (estimate)
+  const lowerTrunkAt = along(0.04); // pelvis, below L5/S1 (estimate)
   const upperKg = (m.headTrunk - tp.lowerTrunk) * kg;
-  const upperAt = add(H, u, (m.headTrunk * c.headTrunk * L.trunk - tp.lowerTrunk * 0.04) / (m.headTrunk - tp.lowerTrunk));
-  const legs = knees
-    ? [{ at: lerp(K, H, c.thigh), kg: 2 * m.thigh * kg }]
-    : [{ at: { x: A.x + 0.02, y: A.y * 0.5 }, kg: 2 * m.foot * kg }, { at: lerp(A, K, c.shank), kg: 2 * m.shank * kg }, { at: lerp(K, H, c.thigh), kg: 2 * m.thigh * kg }];
+  const upperAt = along((m.headTrunk * c.headTrunk * L.trunk - tp.lowerTrunk * 0.04) / (m.headTrunk - tp.lowerTrunk));
+  // Side plank with the upper leg raised: it turns up about the hip and hangs on the upper hip, no longer on the lower leg.
+  const raise = P.side ? rad(P.topLeg ?? 0) : 0, up2 = (p) => add(H, turn(sub(p, H), -raise), 1);
+  const KT = up2(K), AT = A && up2(A);
+  const legsOf = (n, k2, a2, f2) => (knees ? [{ at: lerp(k2, H, c.thigh), kg: n * m.thigh * kg }]
+    : [{ at: f2, kg: n * m.foot * kg }, { at: lerp(a2, k2, c.shank), kg: n * m.shank * kg }, { at: lerp(k2, H, c.thigh), kg: n * m.thigh * kg }]);
+  const topLeg = raise ? [...legsOf(1, KT, AT, AT), ...(knees ? [{ at: KT, kg: (m.shank + m.foot) * kg }] : [])] : []; // from the knees: its shin (pointing back) comes off the floor too
+  const lowLegs = legsOf(raise ? 1 : 2, K, A, A && { x: A.x + 0.02, y: A.y * 0.5 }), legs = [...lowLegs, ...topLeg];
   const armsAt = lerp(S, sup, 0.5);
-  const plate = add(lerp(H, S, 0.5), { x: -u.y, y: u.x }, 0.12);
+  const plate = add(mid, { x: -t.y, y: t.x }, 0.12);
   const items = [...legs, { at: lowerTrunkAt, kg: tp.lowerTrunk * kg }, { at: upperAt, kg: upperKg }, { at: armsAt, kg: (P.side ? 1 : 2) * (m.upperArm + m.forearmHand) * kg }, ...(loadKg > 0 ? [{ at: plate, kg: loadKg }] : [])];
   const W = items.reduce((t, i) => t + i.kg, 0) * G;
   const supR = (items.reduce((t, i) => t + i.kg * (i.at.x - toe.x), 0) * G) / (sup.x - toe.x);
   const toeR = W - supR;
   const legSide = [{ at: toe, f: { x: 0, y: toeR } }, ...legs.map((l) => weight(l.at, l.kg))];
   const half = (fs) => fs.map((q) => ({ at: q.at, f: { x: q.f.x / 2, y: q.f.y / 2 } }));
-  const hipF = P.side ? legSide : half(legSide); // front plank: per leg; side plank: the lower hip holds both legs
+  const hipF = P.side ? [{ at: toe, f: { x: 0, y: toeR } }, ...lowLegs.map((l) => weight(l.at, l.kg))] : half(legSide); // front plank: per leg; side plank: the lower hip holds what rests on the lower leg
   const lumbar = jointTorque(L5, [...legSide, weight(lowerTrunkAt, tp.lowerTrunk * kg)], P.side ? "side-bend" : "trunk-flexion", "distal");
   const hip = jointTorque(H, hipF, P.side ? "hip-abduction" : "hip-flexion", "distal");
   const incline = deg(beta);
-  const head = add(S, u, 0.22);
+  const head = add(S, up, 0.22);
+  // Bent at the hip: + = flexed (hips up), − = extended (sagging).
+  const leg = unit(sub(H, base)), hipAngle = -deg(Math.atan2(cross(leg, low), leg.x * low.x + leg.y * low.y));
+  // The support ahead of the shoulders pushes the arms overhead: per arm, the shoulder extensors hold them (less the arm's own weight).
+  const armKg = (m.upperArm + m.forearmHand) * kg, shoulderNm = (supR / (P.side ? 1 : 2) - armKg * G / 2) * (sup.x - S.x);
   const what = P.hands ? "hands" : P.side ? "forearm" : "forearms";
   const end = knees ? "knees" : P.side ? "foot" : "toes";
   return {
     joints: {
       lumbar: { at: L5, angle: 0, ...lumbar, noDraw: true },
-      hip: { at: H, angle: 0, ...hip, noDraw: true },
+      hip: { at: H, angle: hipAngle, ...hip, noDraw: true },
     },
+    // The 3D view (js/trunk3d.js). Front plank: feet as far apart as the stance. Side plank (the body's left side down): the
+    // lower foot on the floor, the upper one on it, or that leg raised; from the knees the shins point back.
+    legs3d: P.side
+      ? [-1, 1].map((s) => {
+        const hip = add(H, n, s * L.hipHalfWidth), foot = knees ? K : A, on = (p, q) => ({ x: p.x, y: Math.max(0.045, p.y - 0.02) + (s > 0 ? q : 0) });
+        const end = on(foot, 0.09), knee = knees ? end : lerp(end, hip, L.shank / legLen), spin = (p) => (s > 0 && raise ? add(hip, turn(sub(p, hip), -raise), 1) : p);
+        return { hip, knee: spin(knee), ankle: spin(end), side: 0, left: s < 0, ...(knees ? { back: L.shank } : {}) };
+      })
+      : [1, -1].map((side) => ({ hip: H, knee: K, ankle: knees ? { x: K.x - 0.4, y: 0.06 } : A, toe: knees ? { x: K.x - 0.55, y: 0.03 } : { x: A.x + 0.02, y: 0.01 }, side, foot: L.hipHalfWidth + dz, left: side < 0 })),
     // For tests: the hip torque from the trunk's side must agree.
-    check: { weight: W, toeR, supR, hipFromTrunk: jointTorque(H, (P.side ? (q) => q : half)([{ at: sup, f: { x: 0, y: supR } }, ...items.filter((i) => !legs.includes(i)).map((i) => weight(i.at, i.kg))]), P.side ? "hip-abduction" : "hip-flexion", "proximal").torque },
+    check: { weight: W, toeR, supR, hipFromTrunk: jointTorque(H, (P.side ? (q) => q : half)([{ at: sup, f: { x: 0, y: supR } }, ...items.filter((i) => !lowLegs.includes(i)).map((i) => weight(i.at, i.kg))]), P.side ? "hip-abduction" : "hip-flexion", "proximal").torque },
     segs: { trunk: [H, S], thigh: [K, H], ...(A ? { shank: [A, K] } : {}) },
-    draw: [...(A ? [P.side ? { a: { x: A.x - 0.04, y: 0.04 }, b: { x: A.x + 0.02, y: A.y + 0.02 }, w: 0.09, cls: "body" } : { a: { x: A.x - 0.03, y: 0 }, b: { x: A.x + 0.03, y: A.y + 0.03 }, w: 0.07, cls: "body" }, { a: A, b: K, w: 0.1, cls: "body" }] : [{ a: { x: K.x - 0.4, y: 0.05 }, b: K, w: 0.1, cls: "body back" }]),
-      { a: K, b: H, w: 0.14, cls: "body" }, { a: H, b: S, w: 0.24, cls: "body", trunk: true }, { circle: head, r: 0.11, cls: "body" }],
+    draw: [...(A ? [P.side ? { a: { x: A.x - 0.04, y: 0.04 }, b: { x: A.x + 0.02, y: A.y + 0.02 }, w: 0.09, cls: "body", leg: true } : { a: { x: A.x - 0.03, y: 0 }, b: { x: A.x + 0.03, y: A.y + 0.03 }, w: 0.07, cls: "body", leg: true }, { a: A, b: K, w: 0.1, cls: "body", leg: true }] : [{ a: { x: K.x - 0.4, y: 0.05 }, b: K, w: 0.1, cls: "body back", leg: true }]),
+      { a: K, b: H, w: 0.14, cls: "body", leg: true }, ...(round ? [{ a: H, b: mid, w: 0.24, cls: "body", trunk: true }, { a: mid, b: S, w: 0.24, cls: "body", trunk: true }] : [{ a: H, b: S, w: 0.24, cls: "body", trunk: true }]), { circle: head, r: 0.11, cls: "body" }],
     // Side plank (front view): the supporting upper arm stands straight under the shoulder (the
     // forearm points at the viewer), the top arm rests along the body.
     arms: P.side
       ? [{ from: S, to: { x: sup.x, y: sup.y + 0.03 }, elbow: lerp(S, { x: sup.x, y: sup.y + 0.03 }, 0.5) },
-        { from: S, to: add(lerp(H, S, 0.15), { x: -u.y, y: u.x }, 0.1), elbow: add(lerp(H, S, 0.55), { x: -u.y, y: u.x }, 0.14) }]
+        { from: add(S, n, 0.1), to: add(lerp(H, S, 0.12), n, 0.1), elbow: add(lerp(H, S, 0.55), n, 0.11) }] // along the body's upper side, as in the Copenhagen plank
       : [{ from: S, to: P.hands ? sup : { x: sup.x + 0.28, y: sup.y + 0.03 }, elbow: P.hands ? undefined : { x: sup.x, y: sup.y + 0.03 } }],
     loads: loadKg > 0 ? [{ at: plate, kind: "plate" }] : [],
     // A bench (or box) under the forearms when the support is raised: top and two legs.
@@ -498,10 +539,17 @@ function plank(ex, v, x, { loadKg, bodyMassKg: kg, body }) {
     reactions: { toes: toeR, support: supR, weight: W },
     // The trunk hangs between the shoulder blades on the supporting arm(s): what the support pushes
     // up, less the arm's own weight, the serratus anterior holds against the ribcage.
-    holding: [neckHold(u, tp.head * kg, P.side),
+    holding: [neckHold(up, tp.head * kg, P.side),
+      ...(raise ? [{ id: "upper-hip", name: "Upper hip (gluteus medius)", torque: -topLeg.reduce((t, i) => t + i.kg * G * (i.at.x - H.x), 0), note: "Holds the raised leg up against its own weight; the lower hip then holds the body on one leg." }] : []),
+      ...(reach && P.side ? [{ id: "shoulders", name: "Shoulder (lats, chest)", torque: shoulderNm, note: "The supporting arm: with the elbow out towards the head the floor pushes the arm further out; the shoulder's adductors hold it. The floor is taken to push straight up.",
+        negative: "the elbow is towards the feet: the deltoid holds it" }] : []),
+      ...(reach && !P.side ? [{ id: "shoulders", name: "Shoulders (lats, rear delts)", torque: shoulderNm, note: "Per arm: with the support ahead of the shoulders it pushes the arms overhead; the shoulder extensors hold them. The supports are taken to push straight up; real forearms can also pull back by friction, which makes this harder.",
+        negative: "the support is behind the shoulders: the front of the shoulder holds it" }] : []),
       { id: "shoulder-blades", name: "Shoulder blades (serratus anterior)", kgPerSide: (P.side ? supR : supR / 2) / G - (m.upperArm + m.forearmHand) * kg,
         note: `Per supporting arm: the serratus anterior holds the ribcage up between the shoulder blades (as at the top of a push-up).` }],
-    info: [{ text: `The body is tilted ${Math.round(incline)}° from horizontal. The ${what} ${what === "forearm" ? "carries" : "carry"} ${Math.round((100 * supR) / W)}% of the weight, the ${end} the rest.` }],
+    info: [{ text: `The body is tilted ${Math.round(incline)}° from horizontal. The ${what} ${what === "forearm" ? "carries" : "carry"} ${Math.round((100 * supR) / W)}% of the weight, the ${end} the rest.` },
+      ...(lift < -0.005 ? [{ warn: true, text: `The hips hang ${Math.round(-lift * 100)} cm below the line, so the ${P.side ? "trunk bends sideways over the lower hip" : "hips and lower back bend backwards"}. The levers stay almost the same, so sagging doesn't make it easier for the muscles; what the joints and ligaments then carry isn't modelled.` }] : []),
+      ...(round > 0.01 ? [{ text: "Rounding the back hardly changes the levers, so the numbers hardly move. In measurements, a plank with the pelvis tucked and the shoulder blades together needs far more abdominal activity (rectus abdominis about 78% of maximum: Oliva-Lozano & Muyor 2020). That is muscle working against muscle, which this model can't compute." }] : [])],
   };
 }
 
@@ -682,7 +730,8 @@ function backExtension(ex, v, x, { loadKg, bodyMassKg: kg, body, placement }) {
       lumbar: { at: L5, angle: r, ...lumbar },
     },
     segs: { thigh: [K, H], pelvis: [H, L5], trunk: [L5, M], upperBack: [M, S] },
-    draw: [{ a: A, b: K, w: 0.1, cls: "body" }, { a: K, b: H, w: 0.14, cls: "body" }, { a: { x: A.x - 0.02, y: A.y }, b: add(A, n, 0.12), w: 0.06, cls: "body" }, // toes towards the legs' front, onto the foot plate
+    legs3d: [1, -1].map((side) => ({ hip: H, knee: K, ankle: A, toe: add(A, n, 0.12), side, left: side < 0 })),
+    draw: [{ a: A, b: K, w: 0.1, cls: "body", leg: true }, { a: K, b: H, w: 0.14, cls: "body", leg: true }, { a: { x: A.x - 0.02, y: A.y }, b: add(A, n, 0.12), w: 0.06, cls: "body", leg: true }, // toes towards the legs' front, onto the foot plate
       { a: H, b: L5, w: 0.26, cls: "body", trunk: true }, { a: L5, b: M, w: 0.26, cls: "body", trunk: true }, { a: M, b: S, w: 0.26, cls: "body", trunk: true }, { circle: head, r: 0.11, cls: "body" }],
     arms: [{ from: S, to: chest, elbow: add(lerp(S, chest, 0.5), rot(q, Math.PI / 2), -0.12) }],
     loads: loadKg > 0 ? [{ at: plateAt, kind: "plate" }] : [],

@@ -118,6 +118,7 @@ The physics (layer 1) is exact for the idealised model. Strength curves and musc
 ## Licences and credits
 
 - Exercise descriptions, images and muscle-map SVGs: [wger.de](https://wger.de), **CC-BY-SA 3.0**, with attribution. Descriptions and images are loaded at runtime; the muscle-map SVGs are copied in `assets/wger` and stay CC-BY-SA.
+- The intro video's narration: a computer voice, made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) through [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (MIT).
 - Code (HTML, CSS, JavaScript, tests, tools): **MIT**, see [`LICENSE`](LICENSE).
 - Content (exercise data, curated numbers, notes, docs): **CC BY 4.0**, see [`LICENSE-CONTENT.md`](LICENSE-CONTENT.md), except the model data below.
 - Data derived from the ARMS hand and wrist model (McFarland et al. 2021): the edge lift's 3D hand and the pinch lift (`data/opensim/arms-hand.json`, `arms-pincer.json`, `arms-pinch-hand.json`, `pinch-whole.json`). **Non-commercial use only**, under the model's licence; not covered by CC BY 4.0.

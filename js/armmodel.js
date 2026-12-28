@@ -27,6 +27,16 @@ function lookup(grid, by, grids, q) {
 }
 
 /**
+ * Where the front of an upper arm along `dU` points when it was raised from hanging straight to where it is, without
+ * turning about itself: forward for an arm out to the side, up for one held forward, back for one overhead.
+ */
+function armFront({ x, y, z }, dU) {
+  const down = v3(-y.x, -y.y, -y.z), c = dot(down, dU), axis = cross(down, dU), s = len(axis);
+  const k = s > 1e-6 ? unit(axis) : z, S = s > 1e-6 ? s : 0; // straight overhead: raised forward
+  return add(add(add(v3(0, 0, 0), x, c), cross(k, x), S), k, dot(k, x) * (1 - c));
+}
+
+/**
  * The solver's bones as frames like the model's: origin, axes (x forward, y along the bone towards
  * its upper joint, z the elbow's axis), and the joint angles the tables need. Null when a frame is
  * missing.
@@ -43,12 +53,14 @@ export function armBones(frames, { proSup = 0, shoulderRot = 0 } = {}) {
   const xT = fwd ? unit(perp(fwd, yT)) : unit(cross(yT, zHint));
   const thorax = { o: S, x: xT, y: yT, z: cross(xT, yT) };
   // The elbow's axis: across the bend (upper arm × forearm), pointing to the right for a right arm
-  // bending forward. Nearly straight, the arm's front (`anterior`, the biceps' side) gives it.
+  // bending forward. Nearly straight (under 10°, blended up to 17°), the arm's front (`anterior`, the
+  // biceps' side) gives it, on the side the elbow bends to (it only bends one way).
   const yH = v3(-dU.x, -dU.y, -dU.z);
   const bend = cross(dU, dF);
-  let zH;
-  if (len(bend) > 0.17) zH = unit(perp(bend, yH));
-  else zH = unit(cross(unit(perp(upperArm.anterior ?? thorax.x, yH)), yH));
+  let straight = unit(cross(unit(perp(upperArm.anterior ?? armFront(thorax, dU), yH)), yH));
+  if (len(bend) > 0.02 && dot(straight, bend) < 0) straight = v3(-straight.x, -straight.y, -straight.z);
+  const t = Math.max(0, Math.min(1, (len(bend) - 0.17) / 0.13));
+  const zH = t > 0 ? unit(perp(add(straight, sub(unit(perp(bend, yH)), straight), t), yH)) : straight;
   const humerus = { o: S, x: cross(yH, zH), y: yH, z: zH };
   const yU = v3(-dF.x, -dF.y, -dF.z), zU = unit(perp(zH, yU));
   const ulna = { o: E, x: cross(yU, zU), y: yU, z: zU };

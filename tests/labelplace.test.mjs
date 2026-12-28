@@ -1,32 +1,34 @@
 // The 3D figures' labels: off the muscles, off each other, inside the frame.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeLabels } from "../js/labelplace.js";
+import { layoutLabels } from "../js/labelplace.js";
 import { dressBody, muscleBelly, taperPath } from "../js/body3d.js";
 import { readFileSync } from "node:fs";
 
 const frame = { x: 0, y: 0, width: 400, height: 300 };
 const touches = (b, q) => Math.hypot(Math.max(b.x - q.x, 0, q.x - b.x - b.width), Math.max(b.y - q.y, 0, q.y - b.y - b.height)) < q.r;
-const label = (id, a, b) => ({ id, width: 70, height: 16, a, b });
+const label = (id, ...anchors) => ({ id, width: 70, height: 16, anchors });
+const patch = (x0, x1, y0, y1, kind = "muscle") => { const out = []; for (let x = x0; x <= x1; x += 8) for (let y = y0; y <= y1; y += 8) out.push({ x, y, r: 5, kind }); return out; };
+const apart = (p, q) => p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y;
 
-test("a label leaves the muscles its lever lies on, and stays in the frame", () => {
-  const points = [];
-  for (let x = 150; x <= 250; x += 8) for (let y = 120; y <= 180; y += 8) points.push({ x, y, r: 5, kind: "muscle" });
-  const [p] = placeLabels([label("lever", { x: 160, y: 150 }, { x: 240, y: 150 })], points, { frame });
-  assert.ok(!points.some((q) => touches(p, q)));
+test("a label's one place is off the muscles in every position of the lift, in the frame and close by", () => {
+  const poses = [patch(100, 180, 100, 160), patch(150, 250, 120, 180), patch(200, 300, 60, 120)];
+  const p = layoutLabels([label("lever", { x: 140, y: 130 }, { x: 200, y: 150 }, { x: 250, y: 90 })], poses, { frame }).get("lever");
+  for (const points of poses) assert.ok(!points.some((q) => touches(p, q)));
   assert.ok(p.x >= 0 && p.y >= 0 && p.x + p.width <= 400 && p.y + p.height <= 300);
+  assert.ok(Math.hypot(p.x + 35 - 200, p.y + 8 - 130) < 130);
 });
 
-test("two labels of the same line do not overlap", () => {
-  const a = { x: 200, y: 100 }, b = { x: 200, y: 160 };
-  const [p, q] = placeLabels([label("force", a, b), label("lever", a, b)], [], { frame });
-  assert.ok(p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y);
+test("labels do not overlap each other or a blocked box", () => {
+  const at = { x: 200, y: 130 }, box = { x: 180, y: 60, width: 60, height: 60 };
+  const out = [...layoutLabels(["a", "b", "c", "d"].map((id) => label(id, at)), [[]], { frame, blocked: [box] }).values()];
+  out.forEach((p, i) => { assert.ok(apart(p, box)); for (const q of out.slice(i + 1)) assert.ok(apart(p, q)); });
 });
 
-test("a label keeps its side while the figure moves a little", () => {
-  const last = new Map(), run = (d) => placeLabels([label("force", { x: 200 + d, y: 100 }, { x: 200 + d, y: 160 })], [{ x: 230 + d, y: 130, r: 4, kind: "body" }], { frame, last })[0];
-  const p = run(0), q = run(3);
-  assert.ok(Math.abs(q.x - p.x - 3) < 1e-6 && Math.abs(q.y - p.y) < 1e-6);
+test("labels one above the other name points in the same order: their leaders don't cross", () => {
+  const poses = [patch(150, 250, 40, 260)];
+  const out = layoutLabels([label("low", { x: 245, y: 200 }), label("high", { x: 245, y: 100 })], poses, { frame });
+  assert.ok(out.get("high").y < out.get("low").y);
 });
 
 test("every model muscle gets finite, tapered outlines", () => {

@@ -393,7 +393,7 @@
   "wger": null,
   "handModel": {
     "data": "data/opensim/arms-hand.json",
-    "note": "The Muscles 3D view: bones and every muscle's path (pulleys and wrapping included) from the ARMS hand and wrist model at the three grips' preset postures (tools/arms_hand_export.py, OpenSim 4.6). NON-COMMERCIAL: the ARMS model is licensed for non-commercial use only, so this view and its data file (data/opensim/arms-hand.json) are not covered by the site's CC BY licence.",
+    "note": "The Muscles 3D view: bones and every muscle's path (pulleys and wrapping included) from the ARMS hand and wrist model at the three grips' preset postures (tools/arms_hand_export.py, OpenSim 4.6), then moved with the finger bones to the posture on the edge; the paths are drawn that way, not solved again. The edge and the forearm's outline are drawn, not measured. NON-COMMERCIAL: the ARMS model is licensed for non-commercial use only, so this view and its data file (data/opensim/arms-hand.json) are not covered by the site's CC BY licence.",
     "source": "McFarland DC, Binder-Markey BI, Nichols JA, Wohlman SJ, de Bruin M, Murray WM (2021). A musculoskeletal model of the hand and wrist capable of simulating functional tasks. bioRxiv 2021.12.28.474357 (ARMS hand and wrist model 4.3, simtk.org/projects/arms_hand_model; non-commercial licence)"
   }
 }
