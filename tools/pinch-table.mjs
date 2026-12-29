@@ -5,7 +5,7 @@
 // (variant.pincer.wholeData, its own finger count: the four-finger flat-pad pinch).
 // Rerun after any change to the pincer model or its data (tests/pinch.test.mjs checks the tables
 // against the live model):
-//   node tools/pinch-table.mjs [variant id]   (only that variant's table, e.g. four-fingers)
+//   node tools/pinch-table.mjs [variant id]   (only that variant's table, e.g. four-fingers; "shared": only the shared one)
 // The widths are computed in parallel (worker threads, half the processor's threads).
 // Derived from the ARMS hand model: NON-COMMERCIAL use only (the JSON says so).
 import { readFileSync, writeFileSync } from "node:fs";
@@ -78,7 +78,7 @@ async function writeTable(id) {
 
 if (isMainThread) {
   const only = process.argv[2];
-  for (const id of only ? [only] : [null, ...ex.variants.filter((x) => x.pincer?.wholeData).map((v) => v.id)]) await writeTable(id);
+  for (const id of only ? [only === "shared" ? null : only] : [null, ...ex.variants.filter((x) => x.pincer?.wholeData).map((v) => v.id)]) await writeTable(id);
 } else {
   const S = setup(workerData.id);
   S.exV.pincer.whole = { thumbScale: workerData.scale }; // calibrated once, in the main thread

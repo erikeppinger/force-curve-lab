@@ -28,7 +28,8 @@ export const nameOf = (n) => { const k = Object.keys(NAMES).find((p) => n.starts
 export function handScene3d(posture, valueOf, to = v3) {
   const prims = handPrims(posture, valueOf, { v3: to, share: "of its maximum" });
   const w = posture.joints.wrist;
-  prims.push({ kind: "line", a: to([w[0] - 0.08, w[1], w[2]]), b: to(w), w: 0.05, cls: "body back" }); // forearm stub (clipped by the frame)
+  // Forearm stub (clipped by the frame): three lines side by side, as wide as the model's tendons run there.
+  for (const z of [-0.014, 0, 0.01]) prims.push({ kind: "line", a: to([w[0] - 0.08, w[1] + 0.005, w[2] + z]), b: to([w[0], w[1] + 0.005, w[2] + z]), w: 0.05, cls: "body back", part: "hand" });
   return prims;
 }
 
@@ -44,7 +45,7 @@ export function handPrims(posture, valueOf, { v3, share: of, belly: ownBelly }) 
     L(J.wrist, p[0], 0.012, "body back", { bone: true });
     for (let i = 0; i + 1 < p.length; i++) L(p[i], p[i + 1], [0.016, 0.014, 0.012, 0.011][i] ?? 0.011, "body back", { bone: true });
   }
-  for (let i = 0; i + 1 < J.thumb.length; i++) L(J.thumb[i], J.thumb[i + 1], 0.015, "body back", { bone: true });
+  for (let i = 0; i + 1 < J.thumb.length; i++) L(J.thumb[i], J.thumb[i + 1], 0.018, "body back", { bone: true });
   L(J.wrist, J.thumb[0], 0.014, "body back", { bone: true });
   // Muscles along their model paths: the belly from the origin, then the tendon (its length from
   // the model, measured back from the insertion), drawn thinner and in its own colour (the finger
@@ -81,6 +82,41 @@ export function splitPath(path, tendon) {
     left -= l;
   }
   return [[], path]; // all tendon
+}
+
+/**
+ * A muscle path kept inside the drawn fingers and thumb: the model's tendons run up to 13 mm from the
+ * phalanges' axes (they bow across the thumb's joints), farther than the drawn skin. Points beside a
+ * phalanx move straight towards its axis, to at most `most` metres; the palm and forearm stay as they are.
+ * Drawing only: the model's lever arms are untouched.
+ */
+export function insideSkin(path, joints, most = 0.0065) {
+  const bones = ["index", "middle", "ring", "little"].flatMap((f) => [1, 2, 3].map((i) => [joints[f][i], joints[f][i + 1]])).concat([[joints.thumb[1], joints.thumb[2]], [joints.thumb[2], joints.thumb[3]]]);
+  return path.map((p) => {
+    let best = null;
+    for (const [a, b] of bones) {
+      const u = sub(b, a), L2 = dot(u, u), t = dot(sub(p, a), u) / L2;
+      if (t < -0.35 || t > 1.1) continue;
+      const c = add(a, mul(u, t)), d = Math.hypot(...sub(p, c));
+      if (!best || d < best.d) best = { c, d };
+    }
+    return best && best.d > most && best.d < 0.016 ? add(best.c, mul(sub(p, best.c), most / best.d)) : p;
+  });
+}
+
+/** The skin between the thumb and the index finger (the web) and between the metacarpals (the palm), as lines side by side. */
+export function palmPrims(J, to) {
+  const prims = [], at = (a, b, t) => add(a, mul(sub(b, a), t)), L = (a, b, w) => prims.push({ kind: "line", a: to(a), b: to(b), w, cls: "body back", part: "hand" });
+  const rays = ["index", "middle", "ring", "little"].map((f) => J[f]), [base, mp] = J.thumb, [mc, knuckle, pip] = J.index;
+  for (let i = 0; i < 3; i++) for (const t of [0.25, 0.4, 0.55, 0.7, 0.85, 1]) L(at(rays[i][0], rays[i][1], t), at(rays[i + 1][0], rays[i + 1][1], t), 0.013);
+  // The web's free edge sags towards the wrist: its outer lines bend at their middle.
+  const N = 9;
+  for (let i = 0; i <= N; i++) {
+    const s = i / N, a = s < 0.75 ? at(mc, knuckle, 0.2 + (0.8 * s) / 0.75) : at(knuckle, pip, (0.15 * (s - 0.75)) / 0.25), b = at(base, mp, 0.15 + 0.8 * s);
+    const m = add(at(a, b, 0.5), mul(sub(at(mc, base, 0.5), at(a, b, 0.5)), 0.22 * s));
+    L(a, m, 0.011); L(m, b, 0.011);
+  }
+  return prims;
 }
 
 /**
@@ -157,9 +193,11 @@ export function pinchBlock(posture, widthMm, fingers = ["index", "middle"], to =
 }
 
 /** The pinch block and the hand holding it, the block hanging straight down, with the forces on it (r: analyzePinch's result). */
-export function pinchScene3d(posture, widthMm, fingers, r, valueOf) {
+export function pinchScene3d(model, widthMm, fingers, r, valueOf) {
+  const posture = { ...model, muscles: Object.fromEntries(Object.entries(model.muscles).map(([n, m]) => [n, { ...m, path: insideSkin(m.path, model.joints) }])) };
   const axes = blockAxes(posture, fingers), to = hangFrame(axes, widthMm), w = widthMm / 1000;
-  const prims = [...handScene3d(posture, valueOf, to), ...pinchBlock(posture, widthMm, fingers, to)];
+  const hand = handScene3d(posture, valueOf, to).map((p) => (p.cls === "body back" ? { ...p, part: "hand" } : p)); // one outline round the bones, palm and web
+  const prims = [...palmPrims(posture.joints, to), ...hand, ...pinchBlock(posture, widthMm, fingers, to)];
   if (!(r?.squeezeN > 0)) return prims;
   const block = prims.filter((p) => p.block).flatMap((p) => p.pts), z = block.reduce((s, p) => s + p.z, 0) / block.length, bottom = Math.min(...block.map((p) => p.y));
   const y = Math.min(to(axes.thumb).y, axes.top - 0.008), arrow = (a, b, cls, label) => prims.push({ kind: "line", a, b, w: 0.004, cls, arrow: cls === "force" ? true : "friction", top: true, ...(label ? { label, labelCls: cls === "force" ? "force-label" : "pf-friction-label" } : {}) });

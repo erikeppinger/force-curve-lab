@@ -25,11 +25,15 @@ import math
 import sys
 
 import opensim as osim
+from arms_thumb import load_model
 
 src, out = sys.argv[1:3]
 poses_file = sys.argv[3] if len(sys.argv) > 3 else None
-model = osim.Model(src)
-state = model.initSystem()
+POSE_FILE = {}
+if poses_file:
+    with open(poses_file, encoding="utf-8") as f:
+        POSE_FILE = json.load(f)
+model, state = load_model(src, POSE_FILE.get("thumbTurn", {"base": 0, "mp": 0}))  # the pinch postures' thumb is turned
 cs = model.getCoordinateSet()
 for i in range(cs.getSize()):
     cs.get(i).setClamped(state, False)
@@ -115,9 +119,7 @@ def grip_poses():
         yield gname, p
 
 
-if poses_file:  # read once: the postures and their block faces
-    with open(poses_file) as f:
-        POSE_DATA = json.load(f)["postures"]
+POSE_DATA = POSE_FILE.get("postures", {})  # the postures and their block faces
 POSES = ((k, v["pose"], v.get("face")) for k, v in POSE_DATA.items()) if poses_file else ((k, v, None) for k, v in grip_poses())
 for gname, p, fc in POSES:
     pose(p)

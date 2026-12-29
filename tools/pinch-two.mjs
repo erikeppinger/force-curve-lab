@@ -54,7 +54,7 @@ const picks = keys.map((k, i) => [widths[k], chain[i].q]);
 console.log("pincer.index and pincer.thumb for data/exercises/pinch-lift.json:", JSON.stringify(tables(picks)));
 if (process.env.DRY) console.log("DRY: nothing written");
 else {
-  const out = { licence: parts[0].licence, coords: parts[0].coords, postures: Object.fromEntries(keys.map((k, i) => [k, chain[i].q.posture])), widths, thumbBase: Object.fromEntries(keys.map((k, i) => [k, chain[i].q.thumbBase])) };
+  const out = { licence: parts[0].licence, thumbTurn: parts[0].thumbTurn, coords: parts[0].coords, postures: Object.fromEntries(keys.map((k, i) => [k, chain[i].q.posture])), widths, thumbBase: Object.fromEntries(keys.map((k, i) => [k, chain[i].q.thumbBase])) };
   writeFileSync(new URL("data/opensim/arms-pincer-two.json", root), `${JSON.stringify(out, null, 1)}\n`);
   console.log("wrote data/opensim/arms-pincer-two.json");
 }
