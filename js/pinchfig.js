@@ -8,7 +8,7 @@
 
 import { add, sub, unit, pct, surface } from "./closeup.js";
 import { mix, tube, belly } from "./mannequin.js";
-import { blockAxes, hangFrame } from "./handfig3d.js";
+import { blockAxes, hangFrame, insideSkin } from "./handfig3d.js";
 
 const SKIN = 0.008; // m from a finger's bone to its pad's skin (as in handfig3d.js)
 const FAR = ["little", "ring", "middle"]; // behind the index finger, the farthest first
@@ -49,7 +49,7 @@ export function pinchLayout(r, postures) {
   // Muscles: their paths blended like the joints (the ones drawn have equally many points at every width; else the nearer posture's).
   const press = A.press + (B.press - A.press) * t;
   const muscle = (name) => {
-    const [p, q] = [A, B].map(({ P, H }) => P.muscles[name]?.path.map(H));
+    const [p, q] = [A, B].map(({ P, H }) => P.muscles[name] && insideSkin(P.muscles[name].path, P.joints).map(H));
     if (!p || !q) return null;
     const pts = p.length === q.length ? p.map((u, i) => blend(u, q[i])) : (t < 0.5 ? p : q).map(place);
     return pts.map(flat);
@@ -114,7 +114,7 @@ export function renderPinchView(svg, { r, activation, postures }) {
     force({ x: 0, y: bottom }, { x: 0, y: bottom - L });
     text(0.012, bottom - 0.026, `weight ${Math.round(r.W)} N`, "force-label");
   }
-  text(-w / 2 - 0.021, press + 0.012, r.fingers > 1 ? `${r.fingers} fingers` : "finger", "ww-muted", "end");
+  text(-w / 2 - 0.021, press + 0.012, r.fingers > 1 ? `${r.touching ?? r.fingers} fingers` : "finger", "ww-muted", "end");
   text(w / 2 + 0.021, press + 0.012, "thumb", "ww-muted");
   // Muscle names on the finger side above the hand, with a thin line to each.
   const ROWS = ["Interosseus", "Adductor", "Thenar", "Finger flexor", "Thumb flexor"]; // one fixed order, so no name changes its row while the width moves

@@ -17,7 +17,7 @@
 //    fails exactly at the capacity: it shows how the load spreads over the muscles, not how
 //    strong the hand is.
 
-import { jointed, pliers, pincerGeometry, pinchHand, contactAt, thumbHeightAt } from "./pincer.js";
+import { jointed, pliers, pincerGeometry, pinchHand, contactAt, thumbHeightAt, fingersOnFace } from "./pincer.js";
 
 const G = 9.81;
 export const N0 = 10;
@@ -157,10 +157,11 @@ function tableMax(t, mm, fingers, mu) {
 }
 function analyzeWhole(ex, data, P, w, W, scale) {
   const edge = ex.pincer.fingerModel, k = WHOLE[P.fingers] ? +P.fingers : 4, fingers = WHOLE[k];
+  const patches = fingersOnFace(ex.pincer, w, fingers).length; // fingers that touch the block
   // Friction per patch at the even split of the least squeeze (n < 1: lighter patches grip relatively more).
-  const Nmin = squeezeFor(W, { mu: P.mu, n: P.n, fingers: k });
+  const Nmin = squeezeFor(W, { mu: P.mu, n: P.n, fingers: patches });
   const muAt = (Np) => (W > 0 && P.n < 1 ? P.mu * (Np / N0) ** (P.n - 1) : P.mu);
-  const mu = { thumb: +muAt(Nmin).toFixed(3), finger: +muAt(Nmin / k).toFixed(3) };
+  const mu = { thumb: +muAt(Nmin).toFixed(3), finger: +muAt(Nmin / patches).toFixed(3) };
   const t = ex.pincer.whole;
   let full;
   if (t) full = tableMax(t, w * 1000, k, mu);
@@ -176,7 +177,7 @@ function analyzeWhole(ex, data, P, w, W, scale) {
   return {
     W, squeezeN: holds ? r.squeezeN : Math.max(Nmin, squeezeAtMax), minSqueezeN: Nmin, capacityN: squeezeAtMax, effort: Wmax > 0 ? W / Wmax : Infinity, maxBlockKg: Wmax / G,
     shares: Object.fromEntries(fingers.map((id) => [id, fN > 0 ? r.digits[id].N / fN : 1 / k])),
-    perFingerN: fN / k,
+    perFingerN: fN / patches, touching: patches,
     friction: { thumb: r.digits.thumb.T, fingers: fingers.reduce((s, id) => s + r.digits[id].T, 0) },
     act: holds ? r.act : null,
   };

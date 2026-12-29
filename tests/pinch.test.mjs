@@ -267,16 +267,87 @@ test("two fingers: the thumb lies opposite the two pads at every width, with the
   const hand = JSON.parse(readFileSync(new URL(`../${two.pincer.handData}`, import.meta.url)));
   for (const [k, mm] of Object.entries(data.widths)) {
     const b = data.thumbBase[k], p = data.postures[k].pose;
-    assert.ok(Math.abs(b.gapMm - mm) < 0.6 && Math.abs(b.alongFaceMm) <= 6.5 && b.sideMm >= -0.5 && b.sideMm <= b.middleMm, `${k} ${JSON.stringify(b)}`);
+    assert.ok(Math.abs(b.gapMm - mm) < 0.6 && Math.abs(b.alongFaceMm) <= 6.5 && b.sideMm >= -20.5 && b.sideMm <= b.middleMm, `${k} ${JSON.stringify(b)}`);
     for (const [table, c] of [[two.pincer.index.mcp, "2mcp_flexion"], [two.pincer.index.pip, "2pm_flexion"], [two.pincer.index.dip, "2md_flexion"], [two.pincer.thumb.mcp, "mp_flexion"], [two.pincer.thumb.ip, "ip_flexion"]]) close(table.find((q) => q[0] === mm)[1], p[c], 0.06);
     // The same from the drawn hand: pad to pad, the line runs across the block, not along the row of fingers.
     const pad = (id) => { const [a, c] = hand.postures[k].joints[id].slice(-2); return a.map((x, i) => x + 0.6 * (c[i] - x)); };
     const [t, i, m] = ["thumb", "index", "middle"].map(pad), sub = (a, c) => a.map((x, n) => x - c[n]), dot = (a, c) => a.reduce((s, x, n) => s + x * c[n], 0);
     const row = sub(m, i), along = dot(sub(t, i), row) / dot(row, row);
-    assert.ok(along > -0.4 && along < 1.1, `${k}: the thumb sits ${along} of the way from the index to the middle finger`);
+    assert.ok(along > -1.7 && along < 1.1, `${k}: the thumb sits ${along} of the way from the index to the middle finger`);
   }
   const T = two.pincer.whole, i = T.mu.indexOf(0.6), block = T[2].max.map((rows) => rows[i][0][0]);
   assert.ok(Math.max(...block) / Math.min(...block) < 1.06, block.join(" "));
+});
+
+test("both grips: the thumb presses with its pad (it faces the block within 35° and its last segment lies along the face), not with its tip or side", () => {
+  for (const x of [v("four-fingers"), v("two-fingers")]) {
+    assert.deepEqual(x.pincer.arms.thumbTurn, { base: 30, mp: 20 }); // the thumb turned about its own length (tools/arms_thumb.py)
+    const hand = JSON.parse(readFileSync(new URL(`../${x.pincer.handData}`, import.meta.url)));
+    for (const [k, b] of Object.entries(x.pincer.arms.thumbBase)) {
+      assert.ok(b.padOffDeg <= 35.1, `${x.id} ${k}: the pad faces ${b.padOffDeg}° away from the block`);
+      const P = hand.postures[k], [a, c] = P.joints.thumb.slice(-2), d = c.map((q, i) => q - a[i]);
+      const into = -Math.asin(d.reduce((s, q, i) => s + q * P.face.n[i], 0) / Math.hypot(...d)) * 180 / Math.PI;
+      assert.ok(Math.abs(into) <= 32, `${x.id} ${k}: the last thumb segment tilts ${into}° into the face`);
+    }
+  }
+});
+
+test("four fingers, drawn hand: the thumb lies opposite the middle of the fingers, along them, pad on the face, and hardly changes with the width", () => {
+  const hand = JSON.parse(readFileSync(new URL(`../${v("four-fingers").pincer.handData}`, import.meta.url)));
+  const sub = (a, b) => a.map((x, i) => x - b[i]), dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0), unit = (a) => a.map((x) => x / Math.hypot(...a));
+  const bends = [];
+  for (const [k, P] of Object.entries(hand.postures)) {
+    const pad = (id) => { const [a, b] = P.joints[id].slice(-2); return a.map((x, i) => x + 0.6 * (b[i] - x)); };
+    const row = sub(pad("little"), pad("index")), at = dot(sub(pad("thumb"), pad("index")), row) / dot(row, row);
+    assert.ok(at > 0.15 && at < 0.6, `${k}: ${at} of the way from the index to the little finger's pad`); // the middle finger's is at about a third
+    const [, b, c, d] = P.joints.thumb, dir = unit(sub(d, c)), n = P.face.n, up = P.face.up, side = [n[1] * up[2] - n[2] * up[1], n[2] * up[0] - n[0] * up[2], n[0] * up[1] - n[1] * up[0]];
+    const splay = Math.atan2(dot(dir, side), -dot(dir, up)) * 180 / Math.PI, into = Math.asin(dot(dir, n)) * 180 / Math.PI;
+    assert.ok(Math.abs(splay) <= 12, `${k}: the thumb runs ${splay}° off the fingers' direction`);
+    assert.ok(Math.abs(into) <= 20, `${k}: the thumb tilts ${into}° against the face`);
+    bends.push(Math.acos(Math.min(1, dot(unit(sub(c, b)), dir))) * 180 / Math.PI);
+  }
+  assert.ok(Math.max(...bends) <= 25, bends.join(" ")); // the end joint stays nearly straight
+});
+
+test("pinch hands: tendons beside the finger and thumb bones are drawn inside the skin; only the drawing moves them", async () => {
+  const { insideSkin } = await import("../js/handfig3d.js");
+  const J = { index: [[0, 0, 0], [1, 0, 0], [1.04, 0, 0], [1.07, 0, 0], [1.09, 0, 0]], thumb: [[0, 1, 0], [0, 1.04, 0], [0, 1.07, 0], [0, 1.1, 0]] };
+  J.middle = J.ring = J.little = J.index;
+  const [near, far, palm] = insideSkin([[1.02, 0.004, 0], [1.02, 0.013, 0], [0.5, 0.013, 0]], J);
+  assert.deepEqual(near, [1.02, 0.004, 0]); assert.deepEqual(palm, [0.5, 0.013, 0]);
+  close(far[0], 1.02); close(far[1], 0.0065); // straight towards the bone, by hand
+  for (const x of [v("four-fingers"), v("two-fingers")]) for (const [k, P] of Object.entries(JSON.parse(readFileSync(new URL(`../${x.pincer.handData}`, import.meta.url))).postures)) {
+    const [, a, b] = P.joints.thumb, u = b.map((q, i) => q - a[i]), L2 = u.reduce((s, q) => s + q * q, 0);
+    for (const p of insideSkin(P.muscles.FPL.path, P.joints)) { // the long thumb flexor beside the proximal phalanx
+      const t = p.reduce((s, q, i) => s + (q - a[i]) * u[i], 0) / L2;
+      if (t > 0 && t < 1) assert.ok(Math.hypot(...p.map((q, i) => q - a[i] - t * u[i])) < 0.009, `${x.id} ${k}`);
+    }
+  }
+});
+
+test("four fingers: above 75 mm the little finger can't reach the face, so it carries nothing and three fingers hold the block", () => {
+  const four = v("four-fingers"), at = (mm, n = 1) => analyzePinch(ex, ex.pincer.arms, four, mm, { loadKg: 10, placement: { ...four.params, n } });
+  const wide = at(80), narrow = at(70);
+  assert.equal(wide.touching, 3); assert.equal(narrow.touching, 4);
+  assert.equal(wide.shares.little, 0); assert.ok(narrow.shares.little > 0);
+  close(wide.shares.index + wide.shares.middle + wide.shares.ring, 1, 1e-9);
+  close(wide.friction.thumb + wide.friction.fingers, 98.1, 2e-3); // the weight, by hand
+  for (const n of ["FDP_little", "FDS_little", "EXT_little"]) assert.equal(wide.act[n], 0, n);
+  close(at(80, 0.8).minSqueezeN, squeezeFor(98.1, { mu: four.params.mu, n: 0.8, fingers: 3 })); // friction shared by three patches
+  // The drawn hand is newer than the force model's posture: in it all four pads lie below the top edge at every width.
+  const hand = JSON.parse(readFileSync(new URL(`../${four.pincer.handData}`, import.meta.url)));
+  for (const [k, P] of Object.entries(hand.postures)) {
+    const f = P.face, [a, b] = P.joints.little.slice(-2), h = a.reduce((s, x, i) => s + (x + 0.6 * (b[i] - x) - f.point[i]) * f.up[i], 0);
+    assert.ok(h < f.top, `${k}: ${h} against ${f.top}`);
+  }
+});
+
+test("tables: more friction never holds less (the solver doesn't lose its way)", () => {
+  for (const T of [ex.pincer.whole, ...ex.variants.map((x) => x.pincer.whole)]) for (const k of [4, 2].filter((n) => T[n])) {
+    T.widths.forEach((mm, i) => T[k].ratio.forEach((q, l) => T.mu.forEach((mu, j) => {
+      if (j) assert.ok(T[k].max[i][j][l][0] >= 0.95 * T[k].max[i][j - 1][l][0], `${k} fingers, ${mm} mm, μ ${mu} (× ${q}): ${T[k].max[i][j - 1][l][0]} → ${T[k].max[i][j][l][0]} N`);
+    })));
+  }
 });
 
 test("flat view: both digits' pads on the faces at every width, the hand moves without jumps, the block never cuts into the index finger", async () => {

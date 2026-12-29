@@ -825,6 +825,26 @@
       "sample": "482 women and 526 men aged 20 and over"
     },
     {
+      "key": "Kuo 2014",
+      "match": "Kuo LC, Lin CJ",
+      "group": "Exercise biomechanics",
+      "citation": "Kuo LC, Lin CJ, Chen GP, Jou IM, Wang CK, Goryacheva IG, Dosaev MZ, Su FC (2014). In vivo analysis of trapeziometacarpal joint kinematics during pinch tasks. BioMed Res Int 2014:157295.",
+      "url": "https://doi.org/10.1155/2014/157295",
+      "usedFor": "Pinch lift: how far the thumb's base joint turns about its own length (40–50°, quoted there from earlier studies), the basis for the turn given to the model's thumb.",
+      "sex": "unknown",
+      "sample": "range quoted from earlier studies; TODO: their samples"
+    },
+    {
+      "key": "Hamann 2014",
+      "match": "Hamann N, Heidemann J",
+      "group": "Exercise biomechanics",
+      "citation": "Hamann N, Heidemann J, Heinrich K, Wu H, Bleuel J, Gonska C, Brüggemann GP (2014). Effect of carpometacarpal joint osteoarthritis, sex, and handedness on thumb in vivo kinematics. J Hand Surg Am 39(11):2161–2167.",
+      "url": "https://doi.org/10.1016/j.jhsa.2014.08.012",
+      "usedFor": "Pinch lift: how far the thumb's middle (MP) joint turns about its own length (34° in healthy thumbs; abstract), the basis for the turn given to the model's thumb.",
+      "sex": "both",
+      "sample": "18 healthy adults (9 women, 9 men) and 18 women with osteoarthritis of the thumb base"
+    },
+    {
       "key": "Vigouroux 2011",
       "match": "Vigouroux L, Domalain M",
       "group": "Exercise biomechanics",

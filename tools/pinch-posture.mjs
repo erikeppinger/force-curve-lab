@@ -33,7 +33,7 @@ const tablesOf = (pick) => ({
 let run = 0; // a new variant id per use: thumbScale caches by it
 const variantWith = (pick, whole) => pinchVariant(ex, { ...variant, id: `pick${run++}`, pincer: { ...variant.pincer, ...tablesOf(pick), whole } });
 const dataOf = (pick) => ({
-  licence: parts[0].licence, coords: parts[0].coords,
+  licence: parts[0].licence, thumbTurn: parts[0].thumbTurn, coords: parts[0].coords,
   postures: Object.fromEntries(keys.map((k) => [k, pose(pick, k)])), widths,
   thumbBase: Object.fromEntries(keys.map((k) => [k, candidates[k][pick[k]].thumbBase])),
 });

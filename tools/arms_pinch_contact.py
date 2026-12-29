@@ -5,8 +5,8 @@
     node tools/pinch-posture.mjs candidates.json [more.json ...]
 
 widths (optional): comma-separated block widths in mm (default 20-80 in 10 mm steps). The widths don't
-depend on each other: run one process per width at the same time, one output file each (80 mm is
-the slowest). The second step picks one thumb posture per width and writes the app's data.
+depend on each other: run one process per width at the same time, one output file each (about
+a minute). The second step picks one thumb posture per width and writes the app's data.
 
 The four-finger pinch block grip: the fingers nearly straight, lying on one face, the thumb on the
 other. For each block width (20-80 mm) the index finger takes the posture with the MOST of the
@@ -15,7 +15,8 @@ the knuckle), else bent at the PIP only (contact up to the PIP), else bent at th
 (the distal phalanx alone); within that, the least PIP + DIP bending, then the least knuckle
 bending (the hand stays above the block, its web on the top edge, as in a plate pinch; bending the
 knuckles hangs the hand off one side). For these fingers, and with the knuckles bent one step
-(5°) more, every thumb base that reaches across is written (abduction in 0.5° steps);
+(5°) more, every thumb base that reaches across with its pad facing the block (PAD_OFF; the thumb is
+turned about its own length, arms_thumb.py) at most SIDE outside the index pad is written (abduction in 0.5° steps);
 tools/pinch-posture.mjs takes the one with which the whole hand holds the largest block. (Until 2026-12-24 the thumb with the hardest squeeze of its own was taken
 here: on blocks up to 52 mm that put its pad high on the face, where the hand holds less, and the
 largest block jumped between 52 and 55 mm.) The face lies on the index's distal phalanx (its pad 60% along it, facing as the bone's
@@ -37,17 +38,18 @@ import sys
 
 import numpy as np
 import opensim as osim
+from arms_thumb import PAD_OFF, TILT, TURN, load_model, pad_off
 
 src, out = sys.argv[1:3]
 TISSUE = 0.016
 THUMB = {"mp_flexion": 3.5, "ip_flexion": 13.3}  # Vigouroux et al. 2011, wide objects
 WIDTHS = [float(x) if "." in x else int(x) for x in sys.argv[3].split(",")] if len(sys.argv) > 3 else list(range(20, 81, 10))  # wider: only the fingertips reach, with the little finger's knuckle bent back 35° at 90 mm; none at 100-110 mm
-FL, AB = (-41, 11), (-21, 21)
+FLS, ABS = np.arange(-41, 11.1, 2), np.arange(-21, 21.1, 0.5)
 KNUCKLE_STEP = 5
+SIDE = 0.022  # m: how far the thumb pad may lie to the outside of the index pad (the pads still overlap the index finger's side of the face; estimate)
 DIGITS = "2345"
 
-model = osim.Model(src)
-state = model.initSystem()
+model, state = load_model(src)
 cs = model.getCoordinateSet()
 for i in range(cs.getSize()):
     cs.get(i).setClamped(state, False)
@@ -61,7 +63,7 @@ def set_pose(values):
     for i in range(cs.getSize()):
         c = cs.get(i)
         if not c.isConstrained(state):
-            c.setValue(state, math.radians(values.get(c.getName(), 0.0)), False)
+            c.setValue(state, math.radians(values.get(c.getName(), TILT if c.getName().endswith("mcp_abduction") else 0.0)), False)
     model.assemble(state)
     model.realizePosition(state)
 
@@ -110,39 +112,49 @@ def mode_of(pip, dip):
     return "mcp" if pip == 0 and dip == 0 else "pip" if dip == 0 else "dip"
 
 
-def thumb_fit(fingers, mm, every=False):
-    """Thumb bases that put its pad `mm` across the face (within 1 mm), and the face's top edge above the
-    index pad: only the first found, or with every=True all along the abduction range. None if none."""
-    set_pose({**fingers, **THUMB})
+def towards_middle(n, up):
+    """Along the row of fingers, from the index towards the middle finger (current pose)."""
+    lat = np.cross(up, n)
+    return lat * np.sign(lat @ (g("3proxph") - g("2proxph")))
+
+
+def thumb_table():
+    """The thumb on its base's grid (abduction x flexion): pad, MP joint and the way its pad faces, in the ground
+    frame. They depend only on the thumb's own angles, so the finger search needs no further thumb poses."""
+    T = np.zeros((len(ABS), len(FLS), 3, 3))
+    for i, ab in enumerate(ABS):
+        for k, fl in enumerate(FLS):
+            T[i, k] = thumb_at(float(fl), float(ab))
+    return T
+
+
+def thumb_at(fl, ab):
+    v = {**THUMB, "cmc_flexion": fl, "cmc_abduction": ab}
+    set_pose({**v, "ip_flexion": v["ip_flexion"] + 2})
+    t1 = tip("distal_thumb")
+    set_pose(v)
+    t0, j = tip("distal_thumb"), g("distal_thumb")
+    ax = (t0 - j) / np.linalg.norm(t0 - j)
+    pulp = t1 - t0  # the tip moves to the pad's side as the IP bends
+    pulp -= (pulp @ ax) * ax
+    return pad("distal_thumb"), g("proximal_thumb"), pulp / np.linalg.norm(pulp)
+
+
+def thumb_fit(fingers, mm):
+    """Thumb bases that put its pad `mm` across the face, facing it (PAD_OFF), all along the abduction range,
+    and the face's top edge above the index pad. None if none."""
     p, n, up = face(fingers)
+    lat = towards_middle(n, up)
     top = {"mcp": g("2proxph"), "pip": g("2midph"), "dip": g("2distph")}[mode_of(fingers["2pm_flexion"], fingers["2md_flexion"])]
     top_up = (top - p) @ up
     want = mm / 1000 + TISSUE
-
-    def check(fl, ab):
-        set_pose({**fingers, **THUMB, "cmc_flexion": fl, "cmc_abduction": ab})
-        t = pad("distal_thumb")
-        ok = (t - p) @ up < top_up - 0.005 and (g("proximal_thumb") - p) @ n > want - TISSUE / 2 - 0.003
-        return (t - p) @ n - want, ok
-
+    gap = (TABLE[:, :, 0] - p) @ n - want
     found = []
-    for ab in np.arange(AB[0], AB[1] + 0.01, 0.5 if every else 2).tolist():  # along the abduction range: the flexion that reaches (sign change, then bisection)
-        prev = None
-        for fl in range(FL[0], FL[1] + 1, 4):
-            e, _ = check(fl, ab)
-            if prev is not None and (prev[1] < 0) != (e < 0):
-                lo, hi = prev[0], fl
-                for _ in range(8):
-                    mid = (lo + hi) / 2
-                    em, _ = check(mid, ab)
-                    if (em < 0) == (prev[1] < 0): lo = mid
-                    else: hi = mid
-                fl_hit = round((lo + hi) / 2, 1)
-                e, ok = check(fl_hit, ab)
-                if ok and abs(e) < 0.001:
-                    found.append({"cmc_flexion": fl_hit, "cmc_abduction": ab})
-                    if not every: return found, top_up
-            prev = (fl, e)
+    for i, k in np.argwhere(gap[:, :-1] * gap[:, 1:] < 0):  # the flexion that reaches: between the grid's points
+        u = gap[i, k] / (gap[i, k] - gap[i, k + 1])
+        q, m, pulp = TABLE[i, k] + u * (TABLE[i, k + 1] - TABLE[i, k])
+        if (q - p) @ up < top_up - 0.005 and (m - p) @ n > want - TISSUE / 2 - 0.003 and (q - p) @ lat >= -SIDE and pad_off(pulp / np.linalg.norm(pulp), n) <= PAD_OFF:
+            found.append({"cmc_flexion": round(float(FLS[k] + u * (FLS[k + 1] - FLS[k])), 1), "cmc_abduction": float(ABS[i])})
     return (found, top_up) if found else None
 
 
@@ -176,7 +188,8 @@ def fingers_for(mm):
     return None
 
 
-res = {"licence": "Derived from the ARMS hand and wrist model (McFarland DC, Binder-Markey BI, Nichols JA, Wohlman SJ, de Bruin M, Murray WM (2021). bioRxiv 2021.12.28.474357): NON-COMMERCIAL use only.",
+TABLE = thumb_table()
+res = {"thumbTurn": TURN, "licence": "Derived from the ARMS hand and wrist model (McFarland DC, Binder-Markey BI, Nichols JA, Wohlman SJ, de Bruin M, Murray WM (2021). bioRxiv 2021.12.28.474357): NON-COMMERCIAL use only.",
        "coords": COORDS, "widths": {}, "candidates": {}}
 for mm in WIDTHS:
     found = fingers_for(mm)
@@ -187,14 +200,14 @@ for mm in WIDTHS:
     out_list, bases = [], []
     for more in (0, KNUCKLE_STEP):  # the least knuckle bending, and one step more (there the thumb isn't at the edge of its reach)
         fingers = {**first, **{f"{d}mcp_flexion": first["2mcp_flexion"] + more for d in DIGITS}}
-        fit = thumb_fit(fingers, mm, every=True)
+        fit = thumb_fit(fingers, mm)
         if not fit:
             continue
         thumbs, top_up = fit
         base = others_onto_face({**fingers, **THUMB, **thumbs[0]})
         bases.append((fingers["2mcp_flexion"], [float(base[f"{d}mcp_flexion"]) for d in "345"], len(thumbs)))
         for thumb in thumbs:
-            pose = {**base, **thumb}
+            pose = {**base, **thumb, **{f"{d}mcp_abduction": TILT for d in DIGITS}}
             set_pose(pose)
             p, n, up = face(pose)
             for m in names:
@@ -207,7 +220,8 @@ for mm in WIDTHS:
                                        "max": round(muscles.get(m).getMaxIsometricForce(), 1),
                                        "arms": {c: round(muscles.get(m).computeMomentArm(state, cs.get(c)), 6) for c in COORDS}} for m in names}}
             t = pad("distal_thumb")
-            out_list.append({"posture": posture, "thumbBase": {**thumb, "gapMm": round(float((t - p) @ n - TISSUE) * 1000, 1), "alongFaceMm": round(float((t - p) @ up) * 1000, 1)}})
+            out_list.append({"posture": posture, "thumbBase": {**thumb, "gapMm": round(float((t - p) @ n - TISSUE) * 1000, 1), "alongFaceMm": round(float((t - p) @ up) * 1000, 1),
+                                                                  "sideMm": round(float((t - p) @ towards_middle(n, up)) * 1000, 1), "padOffDeg": round(float(pad_off(thumb_at(thumb["cmc_flexion"], thumb["cmc_abduction"])[2], n)), 1)}})
     res["widths"][f"w{mm}"] = mm
     res["candidates"][f"w{mm}"] = out_list
     print(f"{mm} mm: contact to the {mode.upper()}; PIP {first['2pm_flexion']}, DIP {first['2md_flexion']};",

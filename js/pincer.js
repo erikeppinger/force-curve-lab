@@ -45,23 +45,30 @@ export function boundedLeastSquares(cols, b, cost, lo, hi) {
   const s0 = Math.max(1e-12, ...cols.map((col, j) => dot(col, col) / cost[j]));
   let y = solveN(b.map((_, p) => b.map((_, q) => cols.reduce((s, col, j) => s + (col[p] * col[q]) / cost[j], 0) + (p === q ? 1e-9 * s0 : 0))), b);
   // Stop when converged, or when the residual stalls (an infeasible problem: no point iterating).
-  let bestG = Infinity, since = 0;
+  // Now and then rounding throws a step far off; so the best point is kept, and a stall away from the
+  // balance goes back there with a stiffer (damped) step.
+  let bestG = Infinity, since = 0, bestY = y, damp = 1e-9;
   for (let it = 0; it < 300; it++) {
     const t = cols.map((col) => dot(col, y));
     const x = t.map((tj, j) => xOf(j, tj));
     const g = b.map((bq, q) => cols.reduce((s, col, j) => s + col[q] * x[j], 0) - bq);
     const gn = Math.hypot(...g);
     if (gn < 1e-9 * nb) break;
-    if (gn < bestG * 0.999) { bestG = gn; since = 0; } else if (++since > 25 && gn > 1e-3 * nb) break;
+    if (gn < bestG) bestY = y;
+    if (gn < bestG * 0.999) { bestG = gn; since = 0; } else if (++since > 25 && gn > 1e-3 * nb) {
+      if (damp > 1e-4) break;
+      y = bestY; since = 0; damp *= 100;
+      continue;
+    }
     const scale = Math.max(1e-12, ...cols.map((col, j) => dot(col, col) / cost[j]));
-    const Hm = b.map((_, p) => b.map((_, q) => cols.reduce((s, col, j) => s + (x[j] > lo[j] && x[j] < hi[j] ? (col[p] * col[q]) / cost[j] : 0), 0) + (p === q ? 1e-9 * scale : 0)));
+    const Hm = b.map((_, p) => b.map((_, q) => cols.reduce((s, col, j) => s + (x[j] > lo[j] && x[j] < hi[j] ? (col[p] * col[q]) / cost[j] : 0), 0) + (p === q ? damp * scale : 0)));
     const d = solveN(Hm, g).map((v) => -v);
     let step = 1;
     const f0 = phi(y), slope = dot(g, d);
     while (step > 1e-10 && phi(y.map((v, q) => v + step * d[q])) > f0 + 1e-4 * step * slope) step /= 2;
     y = y.map((v, q) => v + step * d[q]);
   }
-  const x = cols.map((col, j) => xOf(j, dot(col, y)));
+  const x = cols.map((col, j) => xOf(j, dot(col, bestY)));
   const r = b.map((bq, q) => cols.reduce((s, col, j) => s + col[q] * x[j], 0) - bq);
   return { x, residual: Math.hypot(...r) / nb };
 }
@@ -345,8 +352,8 @@ export function handHold(ex, data, w, W, { fingers = Object.keys(FINGERS), mu = 
  * opts: fingers, mu {thumb, finger}, strength (thumb muscles), fingerStrength (finger tendons),
  * squeeze (fix the thumb's pressing force instead of the weight). Returns { holds, act, digits, squeezeN }.
  */
-export function pinchHand(ex, data, edgeEx, w, W, { fingers = Object.keys(FINGERS), mu = { thumb: 0, finger: 0 }, strength = 1, fingerStrength = 1, squeeze = null } = {}) {
-  const P = ex.pincer, M = musclesAt(data, w);
+export function pinchHand(ex, data, edgeEx, w, W, { fingers: all = Object.keys(FINGERS), mu = { thumb: 0, finger: 0 }, strength = 1, fingerStrength = 1, squeeze = null } = {}) {
+  const P = ex.pincer, M = musclesAt(data, w), fingers = fingersOnFace(P, w, all); // the others carry nothing
   const G = pincerGeometry(ex, w), a = G.angles.index;
   const bow = (pts) => interp(pts, a.pip);
   // Finger force–length: the edge-lift model's reference tensions times the ARMS flexor's force at
@@ -408,13 +415,14 @@ export function pinchHand(ex, data, edgeEx, w, W, { fingers = Object.keys(FINGER
   });
   const b = [...new Array(R).fill(0), 0, squeeze == null ? W : squeeze, ...(contact ? [0] : [])];
   const { x, residual } = boundedLeastSquares(cols, b, cost, cols.map(() => 0), hi);
-  const out = Object.fromEntries(digits.map((g) => [g.id, { N: 0, T: 0 }]));
+  const out = Object.fromEntries([...all, "thumb"].map((id) => [id, { N: 0, T: 0 }]));
+  const idle = Object.fromEntries(all.filter((id) => !fingers.includes(id)).flatMap((id) => ["FDP", "FDS", "EXT"].map((n) => [`${n}_${id}`, 0])));
   edges.forEach((e, k) => {
     const v = x[nm + k] * FU, g = digits[e.i];
     out[g.id].N += v; out[g.id].T += e.s * g.mu * v;
     if (g.seg != null) (out[g.id].segments ??= [0, 0, 0])[g.seg] += v; // N on the proximal, middle, distal phalanx
   });
-  return { holds: residual < 1e-3, act: Object.fromEntries(names.map((n, j) => [n, x[j]])), digits: out, squeezeN: out.thumb.N, residual, contact };
+  return { holds: residual < 1e-3, act: { ...idle, ...Object.fromEntries(names.map((n, j) => [n, x[j]])) }, digits: out, squeezeN: out.thumb.N, residual, contact };
 }
 
 /**
@@ -426,6 +434,12 @@ export function contactAt(P, w) {
   if (!P.contact) return null;
   const mm = w * 1000;
   return P.contact.reduce((best, c) => (Math.abs(c[0] - mm) < Math.abs(best[0] - mm) ? c : best))[1];
+}
+
+/** The fingers that reach the face at width w: all of them, less those the variant's `offFace` ({contact mode: [ids]}) says hang above the block's edge. */
+export function fingersOnFace(P, w, fingers) {
+  const off = P.offFace?.[contactAt(P, w)] ?? [];
+  return fingers.filter((id) => !off.includes(id));
 }
 
 /** The thumb pad's height on the face above the index pad (m) at width w (tools/arms_pinch_contact.py, linear between widths). */
