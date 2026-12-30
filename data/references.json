@@ -730,7 +730,7 @@
       "group": "Two-joint muscles and grip",
       "citation": "McFarland DC, Binder-Markey BI, Nichols JA, Wohlman SJ, de Bruin M, Murray WM (2021). A musculoskeletal model of the hand and wrist capable of simulating functional tasks. bioRxiv 2021.12.28.474357.",
       "url": "https://doi.org/10.1101/2021.12.28.474357",
-      "usedFor": "Edge lift: the Muscles 3D view (bones and muscle paths of the ARMS hand model). NON-COMMERCIAL licence: this view and its data aren't covered by the site's CC BY licence.",
+      "usedFor": "Edge lift: the Muscles 3D view (bones and muscle paths of the ARMS hand model). Wrist wrench: the strap side's grip shares, from our hand model built on its muscle paths. NON-COMMERCIAL licence: this view, these shares and their data aren't covered by the site's CC BY licence.",
       "sex": "unknown",
       "sample": "model; TODO: sex of the source data"
     },
@@ -1594,6 +1594,17 @@
       "sex": "both",
       "sample": "6 men, 6 women, 18–35 years",
       "uses": "the men's mean, scaled to full grip with the whole group's change"
+    },
+    {
+      "key": "Seo 2007",
+      "match": "The effect of torque direction and cylindrical handle diameter",
+      "group": "Strength curves",
+      "citation": "Seo NJ, Armstrong TJ, Ashton-Miller JA, Chaffin DB (2007). The effect of torque direction and cylindrical handle diameter on the coupling between the hand and a cylindrical handle. J Biomech 40(14):3236–3243.",
+      "url": "https://doi.org/10.1016/j.jbiomech.2007.04.023",
+      "usedFor": "Wrist wrench: check of our hand model, measured twisting strength of the hand on round handles in both directions.",
+      "sex": "both",
+      "sample": "6 men, 6 women, 21–35 years",
+      "uses": "the men's values"
     },
     {
       "key": "Seo & Armstrong 2008",

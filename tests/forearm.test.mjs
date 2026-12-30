@@ -136,7 +136,7 @@ test("measured per-head shares split the hamstrings: RDL from Ono et al. (EMG), 
   close(curl["semimembranosus"], 0.5 * 33.27 / 57.99, 0.01); // Messer Table, Nordic
 });
 
-test("wrist wrench: the strap hangs a handle radius beside the grip at every angle; grip = weight ÷ (1.8 μ) against grip strength", async () => {
+test("wrist wrench: the strap hangs a handle radius beside the grip at every angle; grip = weight ÷ (1.8 μ × strap side) against grip strength", async () => {
   const { analyze, gripDemand, G } = await import("../js/physics.js");
   for (const id of ["wrist-curl", "reverse-wrist-curl"]) {
     const ex = JSON.parse(readFileSync(new URL(`../data/exercises/${id}.json`, import.meta.url)));
@@ -147,7 +147,7 @@ test("wrist wrench: the strap hangs a handle radius beside the grip at every ang
       // Arm hanging: the hand's grip point is L·sin θ to the side, the strap another d/2 beyond it.
       const L = ex.segments.distal;
       assert.ok(Math.abs(r.loadTorque - 10 * G * (L * Math.sin((a * Math.PI) / 180) + d / 2)) < 1e-9, `${id} ${handle} @${a}`);
-      assert.ok(Math.abs(r.grip.needN - (10 * G) / (ex.gripStrength.turn * 0.8)) < 1e-9);
+      assert.ok(Math.abs(r.grip.needN - (10 * G) / (ex.gripStrength.turn * (id === "wrist-curl" ? 0.225 : 1.36))) < 1e-9);
       // Thicker handle and a bent wrist: less grip strength.
       // Size factor only inside the measured ±1 cm, held beyond.
       if (a === 0) assert.ok(Math.abs(r.grip.capacityN - ex.gripStrength.maxN * ex.gripStrength.perCmThicker ** Math.max(-1, Math.min(1, (d - ex.gripStrength.fitDiameter) * 100))) < 1e-9);
@@ -161,12 +161,13 @@ test("wrist wrench: the strap hangs a handle radius beside the grip at every ang
   }
 });
 
-test("wrist wrench: a hold at the wrist straight, its own phases covering the range without gaps", () => {
+test("wrist wrench: a hold at its usual wrist angle, its own phases covering the range without gaps", () => {
   for (const id of ["wrist-curl", "reverse-wrist-curl"]) {
     const ex = JSON.parse(readFileSync(new URL(`../data/exercises/${id}.json`, import.meta.url)));
     const v = ex.variants.find((x) => x.id === "wrist-wrench");
     const [lo, hi] = v.angleRange ?? ex.angleRange;
-    assert.equal(v.hold.angle, 10); // slight flexion or extension, as demonstrated
+    // Palm side: slight flexion, as demonstrated. Back of the hand: curled until the strap runs under the wrist, asin(3.02 ÷ 8.5) ≈ 21°.
+    assert.equal(v.hold.angle, id === "wrist-curl" ? 10 : -20);
     assert.equal(v.phases[0].range[0], lo);
     assert.equal(v.phases.at(-1).range[1], hi);
     v.phases.slice(1).forEach((p, i) => assert.equal(p.range[0], v.phases[i].range[1], `${id}: phases join`));
@@ -188,7 +189,7 @@ test("wrist wrench: the most the hand pulls is where the wrist's or the grip's e
   }
 });
 
-test("wrist wrench: strength while gripping hard (Seo et al. 2008), and a typical man's best near what competitors lift", async () => {
+test("wrist wrench: strength while gripping hard (Seo et al. 2008), and a typical man's best on the hard side below what competitors lift", async () => {
   const { analyze } = await import("../js/physics.js");
   const at = (id, a) => { const ex = JSON.parse(readFileSync(new URL(`../data/exercises/${id}.json`, import.meta.url))), v = ex.variants.find((x) => x.id === "wrist-wrench");
     return analyze(ex, v, a, { loadKg: 10, bodyMassKg: 75, peakTorqueNm: ex.defaults.peakTorqueNm, placement: { handle: "2.375", mu: 0.6 } }); };
@@ -196,8 +197,32 @@ test("wrist wrench: strength while gripping hard (Seo et al. 2008), and a typica
   close(at("wrist-curl", 0).capacity, 13.7 * 12.2 / ((9.1 + 9.1 + 10.6 + 10.4 + 12.2) / 5), 0.1);
   close(at("reverse-wrist-curl", 0).capacity, 8.4 * 6.0 / ((6.6 + 6.5 + 6.4 + 5.8 + 6.0) / 5), 0.1);
   // GripSport results, men, 2⅜ in: yearly averages 33–41 kg, record 60 kg.
+  // They are stronger and bigger-handed than a typical man, so the hard side has to come out lower.
   const best = at("wrist-curl", 10).grip.maxKg;
-  assert.ok(best > 30 && best < 45, `${best}`);
+  assert.ok(best > 10 && best < 33, `${best}`);
+});
+
+test("wrist wrench: strap side: by hand, wrist straight, μ 0.6, a 5.3 cm handle: 500 N × 1.8 × 0.21 or 0.81; the switch leads to the other side and back", async () => {
+  const { analyze, G } = await import("../js/physics.js");
+  const read = (id) => JSON.parse(readFileSync(new URL(`../data/exercises/${id}.json`, import.meta.url)));
+  const max = (id, a, handle, mu = 0.6) => { const ex = read(id), v = ex.variants.find((x) => x.id === "wrist-wrench");
+    return analyze(ex, v, a, { loadKg: 10, bodyMassKg: 75, peakTorqueNm: ex.defaults.peakTorqueNm, placement: { handle, mu } }).grip; };
+  const fit = String(0.053 / 0.0254);
+  close(max("wrist-curl", 0, fit).gripMaxKg, 189 / G, 1e-9); // 19.3 kg
+  close(max("reverse-wrist-curl", 0, fit).gripMaxKg, 729 / G, 1e-9); // 74.3 kg
+  // At each side's usual hold the grip limits, not the wrist; bent back, the extensors would.
+  assert.equal(max("wrist-curl", 10, "2.375").limit, "grip");
+  assert.equal(max("reverse-wrist-curl", -20, "2.375").limit, "grip");
+  assert.equal(max("reverse-wrist-curl", 10, "2.375").limit, "wrist");
+  // More friction never makes a hand hold less.
+  for (const [id, a] of [["wrist-curl", 10], ["reverse-wrist-curl", -20]]) for (let mu = 0.3; mu < 1.49; mu += 0.05) assert.ok(max(id, a, "2.375", mu + 0.05).gripMaxKg >= max(id, a, "2.375", mu).gripMaxKg - 1e-9, `${id} μ ${mu}`);
+  for (const id of ["wrist-curl", "reverse-wrist-curl"]) {
+    const ex = read(id), sw = ex.placement.find((s) => s.key === "strap");
+    assert.deepEqual(sw.links[sw.default], { exercise: id, variant: "wrist-wrench" });
+    assert.equal(ex.variants.find((v) => v.id === "wrist-wrench").grip.side, sw.default);
+    for (const [side] of sw.options) assert.equal(read(sw.links[side].exercise).variants.find((v) => v.id === sw.links[side].variant).grip.side, side);
+    assert.deepEqual(ex.gripStrength.sides, read("wrist-curl").gripStrength.sides);
+  }
 });
 
 test("wrist wrench: its load range holds the default load and the most a typical hand pulls", async () => {

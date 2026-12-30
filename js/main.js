@@ -368,7 +368,8 @@ function setPlacement(v, override = {}) {
   };
   // A slider the variant has no preset for starts at its default, else its low end (or first choice).
   const preset = (s) => v.params?.[s.key] ?? s.default ?? (s.type === "choice" ? s.options[0][0] : s.min);
-  state.placement = Object.fromEntries(spec.map((s) => [s.key, fromLink(s) ?? preset(s)]));
+  // A choice with `links` is no setting: each option is a variant of its own (the wrist wrench's strap side).
+  state.placement = Object.fromEntries(spec.filter((s) => !s.links).map((s) => [s.key, fromLink(s) ?? preset(s)]));
   const edgeSpecs = spec.filter((s) => s.widget === "edge");
   $("placement-sliders").replaceChildren(...spec.flatMap((s) => {
     if (s.widget === "edge") return s === edgeSpecs[0] ? [edgeBars(edgeSpecs)] : [];
@@ -380,8 +381,15 @@ function setPlacement(v, override = {}) {
       const sel = Object.assign(document.createElement("select"), { id: `pl-${s.key}` });
       label.htmlFor = sel.id;
       for (const [v, text] of s.options) sel.append(new Option(text, v));
-      sel.value = state.placement[s.key];
-      sel.addEventListener("change", () => { state.placement[s.key] = sel.value; writeHash(); render(); });
+      sel.value = s.links ? s.default : state.placement[s.key];
+      if (s.links) sel.addEventListener("change", () => {
+        // The other variant (maybe in another exercise), with this one's handle and friction and its own load.
+        const to = s.links[sel.value];
+        setExercise(to.exercise, { variant: to.variant, placement: { ...state.placement } });
+        writeHash(); render();
+        $(`pl-${s.key}`)?.focus(); // the controls were rebuilt
+      });
+      else sel.addEventListener("change", () => { state.placement[s.key] = sel.value; writeHash(); render(); });
       const row = Object.assign(document.createElement("span"), { className: "label-row" });
       row.append(s.label, ...(s.hint ? [infoTip(s.hint, s.label.toLowerCase())] : []));
       label.append(row, sel);
@@ -1454,7 +1462,7 @@ function renderView() {
   $("ro-arm").textContent = r.force.mag > 0 ? `${Math.abs(r.momentArm * 100).toFixed(1)} cm` : "—";
   $("ro-limb").hidden = !r.limbs.length;
   $("ro-limb").textContent = limbText(ex, r)
-    + (r.grip ? ` Grip: the strap turns the handle, so the hand needs ${Math.round(r.grip.needN)} N of grip (weight ÷ (${r.grip.turn} × μ ${r.grip.mu.toFixed(2)})), ${Math.round(r.grip.effort * 100)}% of its grip strength at this wrist angle and handle size${r.grip.sizeHeld ? " (grip strength by handle size is measured only from 4.3 to 6.3 cm; beyond that it is held at the edge value, so a thicker handle is probably harder than shown)" : ""}. The most this hand pulls here: ${r.grip.maxKg.toFixed(1)} kg, limited by the ${r.grip.limit} (wrist ${r.grip.wristMaxKg == null ? "no load at this angle" : r.grip.wristMaxKg.toFixed(1) + " kg"}, grip ${r.grip.gripMaxKg.toFixed(1)} kg).` : "");
+    + (r.grip ? ` Grip: the strap turns the handle, so the hand needs ${Math.round(r.grip.needN)} N of grip (weight ÷ (${r.grip.turn} × μ ${r.grip.mu.toFixed(2)} × ${r.grip.side.toFixed(2)} for the strap's side)), ${Math.round(r.grip.effort * 100)}% of its grip strength at this wrist angle and handle size${r.grip.sizeHeld ? " (grip strength by handle size is measured only from 4.3 to 6.3 cm; beyond that it is held at the edge value, so a thicker handle is probably harder than shown)" : ""}. The most this hand pulls here: ${r.grip.maxKg.toFixed(1)} kg, limited by the ${r.grip.limit} (wrist ${r.grip.wristMaxKg == null ? "no load at this angle" : r.grip.wristMaxKg.toFixed(1) + " kg"}, grip ${r.grip.gripMaxKg.toFixed(1)} kg).` : "");
   $("ro-effort").textContent = `${(r.effort * 100).toFixed(0)}%`;
   $("ro-effort").classList.toggle("over", r.effort > 1);
   // The wrist wrench: plates heavier than the most the hand pulls stay on the floor (an overcoming isometric).

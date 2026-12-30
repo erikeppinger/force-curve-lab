@@ -8,7 +8,7 @@ import { add, sub, unit, pct, toScreen, surface } from "./closeup.js";
 
 // One frame per posture, the same at every wrist angle and handle size.
 const FRAMES = {
-  wrench: { x0: -0.17, x1: 0.21, y0: -0.3, y1: 0.2 },
+  wrench: { x0: -0.17, x1: 0.21, y0: -0.32, y1: 0.2 },
   hanging: { x0: -0.17, x1: 0.21, y0: -0.225, y1: 0.2 },
   seated: { x0: -0.19, x1: 0.2, y0: -0.225, y1: 0.16 },
 };
@@ -137,5 +137,8 @@ export function renderWristView(svg, { exercise, variant, result, activation }) 
     text(strapX + (left ? -0.015 : flex ? 0.03 : 0.02), top - 0.045, words, "force-label", left ? "end" : "start");
     text(FRAME.x0 + 0.01, FLOOR - 0.022, "↻ the strap turns the handle", "force-label");
     text(FRAME.x0 + 0.01, FLOOR - 0.044, `↺ your grip ${lifted ? "holds it" : "has to hold it"} (${pct(g.effort)} of its strength)`, "ww-grip-label");
+    // The strap's side: how far from the knuckles the weight hangs, which the finger joints have to hold.
+    const off = Math.abs(strapX - knuckle.x) * 100;
+    text(FRAME.x0 + 0.01, FLOOR - 0.066, `weight hangs ${off.toFixed(off < 1 ? 1 : 0)} cm from the knuckles: ${variant.grip.side === "back" ? "easy" : "hard"} side`, "ww-muted");
   }
 }
