@@ -224,8 +224,8 @@
       "driver": "jointEffort",
       "joint": "hip-frontal",
       "weight": [[0, 1], [160, 1]],
-      "note": "Work when the plate's push tends to spread the thighs apart: wide stances and toes out.",
-      "source": "Escamilla RF, Francisco AC, Kayes AV, Speer KP, Moorman CT (2002). An electromyographic analysis of sumo and conventional style deadlifts. Med Sci Sports Exerc 34(4):682–688. doi:10.1097/00005768-200204000-00019 (13 football players, 12RM)",
+      "note": "Work when the plate's push tends to spread the thighs apart: wide stances and toes out. A study that estimated the muscle forces of eight exercises ranks the gracilis among the highest in the deadlift (Collings et al. 2026, abstract only). This isn't shown here yet.",
+      "source": "Escamilla RF, Francisco AC, Kayes AV, Speer KP, Moorman CT (2002). An electromyographic analysis of sumo and conventional style deadlifts. Med Sci Sports Exerc 34(4):682–688. doi:10.1097/00005768-200204000-00019 (13 football players, 12RM); Collings TJ, Horsman A, Hams AH, McGill A, Watts D, Hambly MJ, Barrett RS, Diamond LE, Bourne MN (2026). Hip adductor muscle forces during strength training and rehabilitation exercises. Med Sci Sports Exerc 58(8):1751–1763. doi:10.1249/MSS.0000000000004002 (abstract only: 15 injury-free people, eight exercises, ranked by peak muscle force from a model driven by measured muscle activity)",
       "sign": 1,
       "draw3d": {"seg": "thigh", "side": "medial", "along": [0.03, 0.25], "offset": 0.05, "w": 0.05}
     },

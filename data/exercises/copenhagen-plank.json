@@ -214,8 +214,8 @@
           0.8
         ]
       ],
-      "note": "The largest adductor; not measured in the Copenhagen studies, its share is an estimate.",
-      "source": "TODO: no measurement of the adductor magnus in the Copenhagen plank found",
+      "note": "The largest adductor. In a muscle model driven by measured activity, the long-lever Copenhagen plank gave it one of the highest forces of eight exercises (Collings et al. 2026, abstract only). Its share here is an estimate.",
+      "source": "Collings TJ, Horsman A, Hams AH, McGill A, Watts D, Hambly MJ, Barrett RS, Diamond LE, Bourne MN (2026). Hip adductor muscle forces during strength training and rehabilitation exercises. Med Sci Sports Exerc 58(8):1751–1763. doi:10.1249/MSS.0000000000004002 (abstract only: 15 injury-free people, eight exercises, ranked by peak muscle force from a model driven by measured muscle activity); TODO: the share itself is not measured",
       "draw": {
         "seg": "thigh",
         "along": [
