@@ -1880,6 +1880,16 @@
       "sample": "40 male elite soccer players (38 analysed)"
     },
     {
+      "key": "Collings 2026",
+      "match": "Collings TJ",
+      "group": "Muscle activity",
+      "citation": "Collings TJ, Horsman A, Hams AH, McGill A, Watts D, Hambly MJ, Barrett RS, Diamond LE, Bourne MN (2026). Hip adductor muscle forces during strength training and rehabilitation exercises. Med Sci Sports Exerc 58(8):1751–1763.",
+      "url": "https://doi.org/10.1249/MSS.0000000000004002",
+      "usedFor": "Copenhagen plank: adductor magnus among the highest forces of eight exercises; deadlift: gracilis too (abstract only, a ranking, no shares taken from it).",
+      "sex": "unknown",
+      "sample": "15 injury-free participants (sex not given in the abstract)"
+    },
+    {
       "key": "O'Connor 2025",
       "match": "O'Connor C",
       "group": "Strength data",
